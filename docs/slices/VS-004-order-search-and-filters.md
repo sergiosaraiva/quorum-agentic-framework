@@ -115,6 +115,7 @@ Hard: `VS-001` (all rungs; waived for R1 by `OD-006` and for R2 by `OD-008`; wai
 | 2026-11-28 | Pre-push QG recheck (QG-5, QG-6; owner delegation). QG-5: the Decision summary JWT row and plan step 9 now open with the corrected `jwt.IncludeErrorDetails = env.IsDevelopment();` form. QG-6: with no proxy the Angular dev server answers `/api/orders`, so a browser reaches only the `failed` state; plan step 11 and coverage rows 31 and UX-9 now say so, and the 401 state is covered by CM-17 only. No criterion changed (main session) |
 | 2026-11-28 | Local AI review round 1 (owner delegation): UX-7 and CM-31 now keep the not-applied hint hidden until the next submit or Clear filters, matching UXA-5; criterion 13, the S2b Total row and P-3 cite `BC-005` for two fraction digits only (`en-US` grouping is a design choice); the SEC-002 residual now cites the accepted-risk record `OD-037`; `OD-036` narrows its manual check to the `failed` state. No criterion changed in substance (main session) |
 | 2026-11-28 | Local AI review round 2 (owner delegation): criterion 29 notes that the accepted residual is `OD-037`. No criterion changed in substance (main session) |
+| 2026-11-28 | Local AI review round 3: `OD-037` rows added to the R3 risks table and the S5 decisions table; the R3 Deferred Playwright row calls the mocked rung a browser-level UI check and a deliberate exception to the real-API rule (`OD-036`). No criterion changed (main session) |
 
 ---
 
@@ -429,7 +430,7 @@ Out: amount filter (`OD-002`, `OD-015`), selectable sort (`OD-010`), visibility 
 
 | Item | Why deferred | Revisit when |
 |------|--------------|--------------|
-| End-to-end journey (Playwright) | needs an authenticated state, which needs the token source (`TQ-024`, answered: no sign-in flow in R3). [Updated 2026-11-28, RD-2: a Playwright rung with `page.route` mocks (`OD-036`); the authenticated journey waits for the token source (`TQ-024`)] | the token source exists (its own slice or task); the mocked rung does not wait for it (`OD-036`) |
+| End-to-end journey (Playwright) | needs an authenticated state, which needs the token source (`TQ-024`, answered: no sign-in flow in R3). [Updated 2026-11-28, RD-2: a Playwright rung with `page.route` mocks (`OD-036`); the authenticated journey waits for the token source (`TQ-024`)] [Updated 2026-11-28, local AI review round 3: the mocked rung is a browser-level UI check, not the end-to-end journey; it is a deliberate exception to the real-API rule of `frontend/CLAUDE.md` and the `writing-playwright-e2e-tests` skill, under `OD-036`, and it does not count as journey coverage. The authenticated journey runs against a real API] | the token source exists (its own slice or task); the mocked rung does not wait for it (`OD-036`) |
 | URL and state persistence (deep links, back button, refresh) | no record supports it; `OD-012` cuts against a customer name in a page URL; `BQ-010` (answered) keeps the name out of the URL and storage; no router in the app | the owner asks |
 | Page-size choice, deep paging | server default is enough; the page cap is a recorded limit (`OD-030`) | a recorded user need |
 | Sign-in flow | provider not chosen (`TQ-024`, answered: R3 has none) | an identity provider is chosen |
@@ -1041,6 +1042,7 @@ Criterion 3 (AND) is the server's; CM-5 shows that the screen sends all filters 
 | `TQ-025` | TQ (answered) | tech-lead | no | `Cache-Control: no-store` on the `/api/orders` group, in R3 (option 1). [Updated 2026-11-28, review round 2: the JWT error details are `TQ-026`] |
 | `TQ-026` | TQ (answered) | tech-lead | no | `JwtBearerOptions.IncludeErrorDetails` false outside Development, in R3 (plan step 9) |
 | `OD-036` | OD (accepted risk, expires 2027-05-28) | tech-lead | no | No e2e suite yet: the real Enter key, real-browser `badInput`, the keyboard-only journey, UX-9 and UX-10 are deferred to a Playwright rung |
+| `OD-037` | OD (accepted risk, expires 2027-05-28) | privacy-owner | no | The customer name is visible in the browser's network panel, network logging and Resource Timing (the GET kept by `BQ-010`); re-decide when client telemetry is added. [Added 2026-11-28, local AI review round 3] |
 | risk | - | - | no | The integration factory replaces the JWT challenge with its test scheme, so no integration test sees a real JWT 401. IT-3 asserts the configured option on a container-free factory (`Testing` and `Development` variants), which fails without the change; the JWT challenge itself is not exercised end to end. [Updated 2026-11-28, review round 2: IT-4 dropped] |
 | risk | - | - | no | A half-typed date has the value `''`, so it neither shows Clear filters nor the not-applied hint until submit, where the `badInput` check catches it (Low) |
 | deviation | - | - | no | No app-wide error interceptor (Decision summary); revisit at the second feature |
@@ -1079,6 +1081,7 @@ No new BQ or TQ: each choice above is conventional and changes no behaviour in t
 | TQ-025 | TQ | tech-lead | none (added 2026-11-28 by the R3 review round: `Cache-Control: no-store` and JWT error details) | yes (2026-11-28): answered, option 1; in R3 (plan steps 8 and 9) [Updated 2026-11-28, review round 2: the JWT error details are cited from `TQ-026`; `TQ-025` covers step 8] |
 | TQ-026 | TQ | tech-lead | none (added 2026-11-28, review round 2: JWT error details outside Development) | yes (2026-11-28): answered; in R3 (plan step 9) |
 | OD-036 | OD (accepted risk, expires 2027-05-28) | tech-lead | none (added 2026-11-28: no e2e suite yet; the Playwright coverage follows in its own rung) | decided |
+| OD-037 | OD (accepted risk, expires 2027-05-28) | privacy-owner | none (added 2026-11-28, local AI review round 1: the customer name in client-side views of the request URL, from the `BQ-010` addendum) | decided |
 
 Result for R3: S1-S5 done (S2b included; S3 on 2026-11-28, "S3 Design (R3)"). No readiness blocker is open (`TQ-017` is open and non-blocking), so R3 is `Ready for R3`. The S2b UX pass was approved by the owner under the in-session delegation of 2026-11-28; the owner approved the mockup the same way, and the mockup file is not in the repository. The slice status in `INDEX.md` stays `In progress` (R1 and R2 are merged).
 

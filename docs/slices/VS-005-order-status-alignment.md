@@ -65,7 +65,7 @@ Hard: `VS-001` (the orders entity and endpoints; still `In progress` in `INDEX.m
 
 | Rung | Files | PR |
 |------|-------|----|
-| R1 (single rung: the slice is small) | `src/Infrastructure/Persistence` (entity constants, configuration), `src/Infrastructure/Migrations/*AlignOrderStatusesToBc001*`, `src/Api/Features/Orders/OrdersService.cs`, `tests/Api.IntegrationTests` (migration, endpoint, seed), `tests/Api.UnitTests`, frontend spec fixture, this file, `INDEX.md`, question records | - |
+| R1 (single rung: the slice is small) | `src/Infrastructure/Persistence` (entity constants, configuration), `src/Infrastructure/Migrations/*AlignOrderStatusesToBc001*`, `src/Api/Features/Orders/OrdersService.cs`, `tests/Api.IntegrationTests` (migration, endpoint, seed), `tests/Api.UnitTests`, frontend spec fixture, this file, `INDEX.md`, question records | [#9](https://github.com/sergiosaraiva/quorum-agentic-framework/pull/9) (merged with VS-004 R2; merge commit `51bffe5`) |
 
 ## Revision log
 
@@ -74,6 +74,7 @@ Hard: `VS-001` (the orders entity and endpoints; still `In progress` in `INDEX.m
 | 2026-11-20 | Spec and readiness analysis created; implementation on branch `feat/vs005-vs004-r2`; `TQ-010`, `BQ-009` recorded (code-engineer and requirements-analyst; independent review pending) |
 | 2026-11-20 | Owner decisions: `TQ-010` answered (`OD-007`), dependency waiver (`OD-008`); `BQ-009` stays open, non-blocking (code-engineer) |
 | 2026-11-20 | `BQ-009` answered (`OD-013`): `BC-001` now has a sixth state, `cancelled`; the code vocabulary adds it only when a cancellation feature is built, so this slice's five states and the migration abort on a cancelled row are unchanged (documentation-curator) |
+| 2026-11-28 | Rungs table: the PR of R1 set to #9 (merge commit `51bffe5`, "Merge pull request #9"), it was `-` (documentation-curator) |
 
 ---
 

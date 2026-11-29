@@ -15,11 +15,12 @@ A user can create an order (customer name, total amount, currency) and see it in
 | Amounts have two decimals and carry a currency code; one currency per order | `BC-005`, `OD-001`, `BQ-017` |
 | The create-order screen is part of this slice | `BQ-016` |
 | Total is entered by the caller; no order lines | `BQ-019`, `OD-039` |
-| Amount bounds; allowed name characters | `BQ-020`; `BQ-022`, `OD-020` |
-| Any authenticated caller may create and see orders | `BQ-021`, `OD-040`, `OD-011` |
+| Amount bounds; name length; allowed name characters | `BQ-020`; `BQ-028`; `BQ-022`, `OD-020` |
+| Any authenticated caller may see orders; creating also needs a token with a usable subject claim | `OD-011`; `BQ-021`, `OD-040`, narrowed by `BQ-018` |
+| `orders` is the policy seam for all orders endpoints; from R2 `orders-create` is where create-only rights attach | `OD-011`, `BQ-021` (History) |
 | The customer name is personal data; its client handling | `OD-012`, `BQ-010`, `BQ-023` |
 
-Gaps: every question found by the S1 analysis is answered (`BQ-016` to `BQ-023`, `TQ-027` to `TQ-032`), as are those of the S2b pass (`BQ-024` to `BQ-026`) and the `BC-005` chunk follow-up (`BQ-027`). The S3 design recorded what the R2 migration does with existing rows: it aborts (`TQ-033`).
+Gaps: every question found by the S1 analysis is answered (`BQ-016` to `BQ-023`, `TQ-027` to `TQ-032`), as are those of the S2b pass (`BQ-024` to `BQ-026`), the `BC-005` chunk follow-up (`BQ-027`) and the name length (`BQ-028`). One question is open and non-blocking: retention of `created_by` (`BQ-029`). The S3 design recorded what the R2 migration does with existing rows: it aborts (`TQ-033`).
 
 ## Rungs ladder
 
@@ -35,28 +36,28 @@ Search, filters and the list screen are specified in [VS-004](VS-004-order-searc
 
 | # | Given / when / then | Test |
 |---|---------------------|------|
-| 1 | Given an authenticated caller and a valid body, when `POST /api/orders` is called, then 201 and the order can be read by its id | integration: `Create_ValidRequest_ReturnsCreatedAndIsReadable` |
-| 2 | Given a create, then the 201 has `Location: /api/orders/{id}` | integration: new in R3 |
-| 3 | Given a create, then the 201 body equals what `GET /api/orders/{id}` returns | integration: `Create_TwoDecimalPlaces_ResponseEqualsStoredValue` (total only); other fields new in R3; `createdAt` precision pending probe P-2 |
+| 1 | Given an authenticated caller and a valid body, when `POST /api/orders` is called, then 201 and the order can be read by its id (as built at `8ca36e9`) | integration: `Create_ValidRequest_ReturnsCreatedAndIsReadable` |
+| 2 | Given a create, then the 201 has `Location: /api/orders/{id}` (as built at `8ca36e9`) | integration: new in R3 |
+| 3 | Given a create, then the 201 body equals what `GET /api/orders/{id}` returns (as built per the baseline audit; unverified until P-2) | integration: `Create_TwoDecimalPlaces_ResponseEqualsStoredValue` (total only); other fields new in R3; `createdAt` precision pending probe P-2 |
 | 4 | Given a create, then the status is `draft` (`OD-007`) | integration: `Create_ValidRequest_ReturnsCreatedAndIsReadable` |
-| 5 | Given a create, then `createdAt` and `updatedAt` come from the injected `TimeProvider` and are equal | integration: new in R3 |
-| 6 | Given a body that also sends `id`, `status` or `createdAt`, then they are ignored | integration: new in R3 |
-| 7 | Given a name with surrounding whitespace, then it is stored trimmed | integration: new in R3 |
-| 8 | Given a name of 200 characters, then it is accepted | integration: new in R3 |
-| 9 | Given a name of 201 characters, then 400 | integration: `Create_CustomerNameOf201Characters_ReturnsValidationProblem` (asserts the status only; the `customerName` key is new in R3) |
-| 10 | Given an empty or whitespace-only name, then 400 keyed `customerName` | integration: `Create_InvalidRequest_ErrorKeysAreExactlyTheCamelCaseMemberNames` (empty); whitespace-only new in R3 |
-| 11 | Given a missing or `null` name, then 400 keyed `customerName` | integration: new in R3; pending probe P-3 |
+| 5 | Given a create, then `createdAt` and `updatedAt` come from the injected `TimeProvider` and are equal (as built at `8ca36e9`) | integration: new in R3 |
+| 6 | Given a body that also sends `id`, `status` or `createdAt`, then they are ignored (as built at `8ca36e9`) | integration: new in R3 |
+| 7 | Given a name with surrounding whitespace, then it is stored trimmed (as built at `8ca36e9`) | integration: new in R3 |
+| 8 | Given a name of 200 characters, then it is accepted (`BQ-028`) | integration: new in R3 |
+| 9 | Given a name of 201 characters, then 400 (`BQ-028`) | integration: `Create_CustomerNameOf201Characters_ReturnsValidationProblem` (asserts the status only; the `customerName` key is new in R3) |
+| 10 | Given an empty or whitespace-only name, then 400 keyed `customerName` (as built at `8ca36e9`) | integration: `Create_InvalidRequest_ErrorKeysAreExactlyTheCamelCaseMemberNames` (empty); whitespace-only new in R3 |
+| 11 | Given a missing or `null` name, then 400 keyed `customerName` (as built per the baseline audit; unverified until P-3) | integration: new in R3; pending probe P-3 |
 | 12 | Given a name containing NUL, then 400 keyed `customerName` (`OD-020`); other control and bidirectional characters are accepted (`BQ-022`) | integration: `Create_CustomerNameWithNul_ReturnsValidationProblemKeyedCustomerName`; unit: `NoNulCharacter_RejectsOnlyU0000` (covers a control character; a bidirectional one is new in R3) |
-| 13 | Given a total with more than two decimals, then 400 keyed `totalAmount` | integration: `Create_MoreThanTwoDecimalPlaces_ReturnsValidationProblem` |
+| 13 | Given a total with more than two decimals, then 400 keyed `totalAmount` (`BC-005`, `BQ-020`) | integration: `Create_MoreThanTwoDecimalPlaces_ReturnsValidationProblem` |
 | 14 | Given a total of 0.01 or 1000000000, then accepted; negative, 0 or 1000000000.01, then 400 (`BQ-020`) | integration: `Create_InvalidAmount_ReturnsValidationProblem` (0, status only); the other values new in R3 |
 | 15 | Given several invalid fields, then one 400 whose keys are the camelCase field names (`OD-019`) | integration: `Create_InvalidRequest_ErrorKeysAreExactlyTheCamelCaseMemberNames` |
-| 16 | Given invalid JSON, then 400 problem details without exception text (`OD-016`) | integration: `Post_InvalidJsonBody_InDevelopment_Returns400ProblemDetailsWithoutExceptionText` |
-| 17 | Given no credentials, when create, get or list is called, then 401 | integration: `Create_WithoutCredentials_ReturnsUnauthorized`, `GetById_WithoutCredentials_ReturnsUnauthorized`, `List_WithoutCredentials_ReturnsUnauthorized` |
-| 18 | Given the orders endpoints, then each carries the `orders` policy, which requires an authenticated user (`OD-011`, `BQ-021`) | integration: `OrdersEndpoints_AllCarryTheNamedOrdersPolicy`, `OrdersPolicy_IsRegisteredAndRequiresAnAuthenticatedUser`, `EveryMappedEndpoint_InDevelopment_OutsideTheAnonymousAllowList_RequiresAuthorization` |
-| 19 | Given an unknown order id, then 404 | integration: `GetById_Unknown_ReturnsNotFoundWithCacheControlNoStore` |
-| 20 | Given an id that is not a GUID, then 404 | integration: new in R3 |
-| 21 | Given a create, get or list response, then `Cache-Control: no-store` (`TQ-025`) | integration: `Create_Created_HasCacheControlNoStore`, `List_Ok_HasCacheControlNoStore`, `GetById_Unknown_ReturnsNotFoundWithCacheControlNoStore`; a 200 get is new in R3 |
-| 22 | Given a created order, when listed, then it appears | integration: new in R3 |
+| 16 | Given invalid JSON in the Development environment, then 400 problem details without exception text (`OD-016`) | integration: `Post_InvalidJsonBody_InDevelopment_Returns400ProblemDetailsWithoutExceptionText` |
+| 17 | Given no credentials, when create, get or list is called, then 401 (`OD-011`) | integration: `Create_WithoutCredentials_ReturnsUnauthorized`, `GetById_WithoutCredentials_ReturnsUnauthorized`, `List_WithoutCredentials_ReturnsUnauthorized` |
+| 18 | Given the orders endpoints, then each carries the `orders` policy, which requires an authenticated user (`OD-011`, `BQ-021`); from R2 `POST` also carries `orders-create` (`BQ-018`) | integration: `OrdersEndpoints_AllCarryTheNamedOrdersPolicy`, `OrdersPolicy_IsRegisteredAndRequiresAnAuthenticatedUser`, `EveryMappedEndpoint_InDevelopment_OutsideTheAnonymousAllowList_RequiresAuthorization` |
+| 19 | Given an unknown order id, then 404 (as built at `8ca36e9`) | integration: `GetById_Unknown_ReturnsNotFoundWithCacheControlNoStore` |
+| 20 | Given an id that is not a GUID, then 404 (as built at `8ca36e9`) | integration: new in R3 |
+| 21 | Given a response produced inside the orders group's filter chain (200, 201, a handler's 400, 404), then it has `Cache-Control: no-store` (`TQ-025`); 401, 403, 413, 429 and 503 are produced outside it and carry no order data | integration: `Create_Created_HasCacheControlNoStore`, `List_Ok_HasCacheControlNoStore`, `List_InvalidFilter_HasCacheControlNoStore`, `GetById_Unknown_ReturnsNotFoundWithCacheControlNoStore`; a 200 get and a create 400 are new in R3 |
+| 22 | Given a created order, when listed, then it appears (as built at `8ca36e9`) | integration: new in R3 |
 | 23 | Given orders, when listed, then newest first, then by id (`OD-010`) | integration: `List_NoFilter_ReturnsSameAsUnfilteredOrderAndTotal`, `List_EqualCreatedAt_AreOrderedByIdAscending` |
 | 24 | Given paging values, then defaults and clamping apply, and malformed values or a page above the cap give 400 (`OD-016`, `OD-025`, `OD-030`) | unit: `NormalizePaging_*`, `ComputeSkip_HugePage_DoesNotOverflow`; integration: `List_EmptyPaging_UsesDefaults`, `List_PageSizeOutOfRange_IsClampedNotRejected`, `List_MalformedPaging_ReturnsValidationProblemKeyedByParameter`, `List_PageAboveMaxPageNumber_Returns400KeyedPageWithFixedMessage` |
 | 25 | Given a user over the list rate or concurrency limit, then 429 problem details (`OD-018`, `OD-029`) | integration: `List_BeyondPermitLimit_Returns429ProblemDetailsWithRetryAfter`, `List_LimitIsPerUser_AnotherUserIsUnaffected`, `List_ConcurrentRequestsOverTheLimit_Returns429AndOtherUsersAreUnaffected` |
@@ -67,56 +68,57 @@ Search, filters and the list screen are specified in [VS-004](VS-004-order-searc
 | # | Given / when / then | Test |
 |---|---------------------|------|
 | 27 | Given a create with `currency` missing, `null` or empty, then 400 keyed `currency` and nothing is stored (`BQ-017`) | integration |
-| 28 | Given a `currency` that is not exactly three uppercase letters A to Z (`eur`, `EU`, `EURO`, `E1R`, a padded value, a non-ASCII letter, a trailing newline), then 400 keyed `currency` | unit + integration |
+| 28 | Given a `currency` that is not exactly three uppercase letters A to Z (`eur`, `EU`, `EURO`, `E1R`, a padded value, a non-ASCII letter, a trailing newline), then 400 keyed `currency` (`BQ-017`) | unit + integration |
 | 29 | Given three uppercase letters that are not an ISO 4217 code (`ZZZ`), then accepted (`BQ-017`, `OD-038`) | integration |
-| 30 | Given the migrated database, then `currency` is `char(3) NOT NULL` with no default, and a direct insert without it or with a wrong shape is refused | integration |
-| 31 | Given a create with a currency, then the 201, the get and the list items return it unchanged, and `models.ts` mirrors the response | integration + component |
-| 32 | Given the list screen, then each row's Total cell shows the currency, a no-break space and the amount in the existing two-decimal `en-US` format (`EUR 1,250.00`), the header stays `Total`, and an item without a string `currency` gives the list's failed state | component |
+| 30 | Given the migrated database, then `currency` is `char(3) NOT NULL` with no default, and a direct insert without it or with a wrong shape is refused (`BQ-017`) | integration |
+| 31 | Given a create with a currency, then the 201, the get and the list items return it unchanged, and the response fields in `models.ts` equal those of `OrderResponse` (`BQ-017`) | integration; unit: `OrdersFrontendParityTests.FrontendOrderResponseFields_EqualOrderResponseProperties` (new) |
+| 32 | Given the list screen, then each row's Total cell shows the currency, a no-break space and the amount in the existing two-decimal `en-US` format (`EUR 1,250.00`), the header stays `Total`, and an item without a string `currency` gives the list's failed state (`BC-005`, `BQ-017`) | component |
 | 33 | Given a token with `NameIdentifier`, then `created_by` holds it; given only `sub`, then `created_by` holds `sub` (`BQ-018`, `OD-026`) | integration |
-| 34 | Given a body that sends `createdBy`, then it is ignored; the value comes from the token | integration |
-| 35 | Given any create, get or list response, then it carries no creator field | integration |
-| 36 | Given a token with neither claim, or a value longer than 255 characters, when create is called, then 403 and nothing is stored; a value of 255 is accepted; list and get stay available to a token with neither claim (`BQ-018`, `OD-026`) | integration |
-| 37 | Given an empty order table, when the one new migration runs, then `currency` and `created_by` (`varchar(255)`) are added and the model has no pending changes | integration: `Model_MatchesTheMigrations_HasNoPendingChanges` (stays green) plus a new migration test |
+| 34 | Given a body that sends `createdBy`, then it is ignored; the value comes from the token (`BQ-018`) | integration |
+| 35 | Given any create, get or list response, then it carries no creator field (`BQ-018`) | integration |
+| 36 | Given a token with neither claim, or a value longer than 255 characters, when create is called, then 403 and nothing is stored; a value of 255 is accepted; a blank `NameIdentifier` with a `sub` stores the `sub`, and a blank `NameIdentifier` without a `sub` gets 403 (WA-1); list and get stay available to a token with neither claim (`BQ-018`, `OD-026`) | integration; unit: an `OrdersAuthorization.CreatorId` theory (blank cases) |
+| 37 | Given an empty order table, when the one new migration runs, then `currency` and `created_by` (`varchar(255)`) are added and the model has no pending changes (`BQ-017`, `BQ-018`, `TQ-033`) | integration: `Model_MatchesTheMigrations_HasNoPendingChanges` (stays green) plus a new migration test |
 | 38 | Given any order row, when the migration runs, then it fails with a message citing `TQ-033`, nothing is changed and it is not recorded as applied | integration (own container) |
 
 ### R3: create hardening and observability
 
 | # | Given / when / then | Test |
 |---|---------------------|------|
-| 39 | Given a name that is within 200 characters only after trimming, then accepted and stored trimmed; over 200 after trimming, then 400 keyed `customerName` (`TQ-027`) | integration |
+| 39 | Given a name that is within 200 characters only after trimming, in a body within the size cap, then accepted and stored trimmed; over 200 after trimming, then 400 keyed `customerName` (`TQ-027`, `BQ-028`) | integration |
 | 40 | Given a user over `RateLimiting:PermitLimit` creates per window, then 429 of the list's shape with `Retry-After`, and nothing is stored; another user is unaffected (`TQ-028`) | integration |
-| 41 | Given more than `RateLimiting:ConcurrentRequestsPerUser` creates of one user in flight, then 429 of the same shape (no `Retry-After`, `OD-029`) | integration |
+| 41 | Given more than `RateLimiting:ConcurrentRequestsPerUser` creates of one user in flight, then 429 of the same shape (no `Retry-After`, `OD-029`, `TQ-028`) | integration |
 | 42 | Given the create budget is used up, then the list is still served, and the reverse (`TQ-028`) | integration |
-| 43 | Given repeated reads by id, then neither limit applies | integration: `OtherOrdersEndpoints_AreNotRateLimitedByTheListPolicy` (window), `OtherOrdersEndpointsAreNotLimitedByConcurrency` (concurrency); R3 extends both to the create policy |
-| 44 | Given a create body larger than `Orders:MaxCreateRequestBytes`, then 413 problem details and nothing is stored (`TQ-029`) | integration (see P-4 under S5) |
-| 45 | Given the default 8192, then a 200-character name written fully as `\u` escapes is accepted | integration |
-| 46 | Given an invalid `Orders:MaxCreateRequestBytes`, then the host fails at start; the default is 8192 | unit + integration |
+| 43 | Given repeated reads by id, then neither limit applies (`TQ-028`, `OD-029`) | integration: `OtherOrdersEndpoints_AreNotRateLimitedByTheListPolicy` (window), `OtherOrdersEndpointsAreNotLimitedByConcurrency` (concurrency); R3 extends both to the create policy |
+| 44 | Given a create body whose declared `Content-Length` exceeds `Orders:MaxCreateRequestBytes`, then 413 problem details; given an oversize body with no declared length (chunked), then 413, which may carry no problem body; nothing is stored in either case (`TQ-029`) | integration (see P-4 and P-8 under S5) |
+| 45 | Given the default 8192, then an unpadded body with a 200-character name written fully as `\u` escapes is accepted (`TQ-029`, `BQ-028`) | integration |
+| 46 | Given an invalid `Orders:MaxCreateRequestBytes`, then the host fails at start; the default is 8192 (`TQ-029`) | unit + integration |
 | 47 | Given the host configuration, then console logs are JSON and include scopes (`TQ-031`) | integration |
-| 48 | Given a successful create, then one structured application log is written with the order id; a rejected create writes none | integration (captured logger) |
+| 48 | Given a successful create, then one structured application log is written with the order id; a rejected create writes none (`TQ-031`) | integration (captured logger) |
 | 49 | Given a create or a name search, then no log message, state or scope contains the customer name or the subject id (`OD-012`, `BQ-018`) | integration (captured logger) |
-| 50 | Given a 429 or a 5xx response, then the built-in .NET meters count it with its route and status | integration (`MeterListener`) |
+| 50 | Given a 429 or a 5xx response, then the built-in .NET meters count it with its route and status (`TQ-031`) | integration (`MeterListener`) |
+| 66 | Given a request that no limit applies to has been served first (a health check or a read by id), when a token with neither `NameIdentifier` nor `sub` has more than `RateLimiting:ConcurrentRequestsPerUser` list requests in flight, then 429 (`OD-026`, `OD-029`; numbered after R4, so that the numbers already cited stay) | integration (own host) |
 
 ### R4: Angular create-order form (refined by the S2b UX pass)
 
-Exact texts are those of the Microcopy table under [S2b UX](#s2b-ux).
+Exact texts are those of the Microcopy table under [S2b UX](#s2b-ux). A screen detail with no record of its own comes from the S2b define pass and is unverified in KB.
 
 | # | Given / when / then | Test |
 |---|---------------------|------|
-| 51 | Given the screen, then a form landmark named "New order" above the list offers Customer name, Currency and Total, in that order, each label resolving to a `new-` id with no duplicate id; the currency is a free text input (WA-3), empty at render and after a success, with no default or preselection (`BQ-017`), no `maxlength`, `placeholder`, `datalist` or `text-transform`; name and currency have `autocomplete="off"` | component |
-| 52 | Given values that pass the checks of criterion 64, when one submit event is dispatched, then exactly one `POST /api/orders` is sent to `API_BASE_URL` with the JSON body `customerName`, `totalAmount`, `currency`: name and currency as typed, the total as a JSON number (`'1250.5'` gives `1250.5`, `' 0.01 '` gives `0.01`); typing sends nothing | component |
+| 51 | Given the screen, then a form landmark named "New order" above the list offers Customer name, Currency and Total, in that order, each label resolving to a `new-` id with no duplicate id; the currency is a free text input (WA-3), empty at render and after a success, with no default or preselection (`BQ-017`), no `maxlength`, `placeholder`, `datalist` or `text-transform`; all three fields have `autocomplete="off"` (`BQ-023` for the name; the other two from the S2b pass), `spellcheck="false"` and `aria-required="true"`; the currency has `autocapitalize="characters"`; "All fields are required." stands above the fields, and the currency and total have their S2b hints, linked by `aria-describedby` | component |
+| 52 | Given values that pass the checks of criterion 64, when one submit event is dispatched, then exactly one `POST /api/orders` is sent to `API_BASE_URL` with the JSON body `customerName`, `totalAmount`, `currency`: name and currency as typed, the total as a JSON number (`'1250.5'` gives `1250.5`, `' 0.01 '` gives `0.01`); typing sends nothing (`BQ-016`, `BQ-025`) | component |
 | 53 | Given a request in flight, then Create order has `aria-disabled="true"` and stays focusable, the fields are `readonly`, the status says the order is being created, and a second submit event sends nothing (`TQ-030`) | component |
-| 54 | Given any 2xx with a valid order body, then the status shows the success text built from the body (`EUR 1,250.00`), with the filter sentence when a filter is applied; the three fields clear; focus goes to the form's Customer name; one list `GET` is sent for page 1 with the applied filters, never typed-not-applied ones, superseding a list request in flight; if that reload fails the list shows its own error and the success text stays | component |
+| 54 | Given any 2xx with a valid order body, then the status shows the success text built from the body (`EUR 1,250.00`), with the filter sentence when a filter is applied; the three fields clear; focus goes to the form's Customer name; one list `GET` is sent for page 1 with the applied filters, never typed-not-applied ones, superseding a list request in flight; if that reload fails the list shows its own error and the success text stays (`BQ-016`, `OD-010`) | component |
 | 55 | Given a 400 with the key `customerName`, `currency` or `totalAmount`, then each server message is shown as text next to its field (`BQ-024`), the field is `aria-invalid` and described by it, the alert shows the summary and any other keys' messages, and the first invalid field has focus; a 400 without those keys (or without `errors`) shows the alert-level text with the server's messages; the values are kept | component |
-| 56 | Given a 401, then the screen says the user is not signed in; the values are kept and nothing is retried | component |
-| 57 | Given a 403, then the screen says the user may not create orders; the values are kept and nothing is retried | component |
-| 58 | Given a 429, then the screen says there were too many requests, shows the `Retry-After` seconds when readable ("a moment" otherwise), keeps the values and retries nothing | component |
-| 59 | Given a 413, or another 4xx than 400, 401, 403 and 429, then the screen shows the fixed Microcopy text for that case, saying the order was not created (413 and "Other 4xx" differ), keeps the values and retries nothing | component |
-| 60 | Given a failure of unknown outcome (status 0, any 5xx including 503, a 2xx with an invalid body, a non-HTTP error), then the screen says to check the list before trying again (plus the filter sentence when a filter is applied), keeps the values, sends one list `GET` for page 1 with the applied filters and never sends the `POST` again, also after timers advance; the form has no control that re-sends it (`TQ-030`) | component |
+| 56 | Given a 401, then the screen says the user is not signed in; the values are kept and nothing is retried (`TQ-024`) | component |
+| 57 | Given a 403, then the screen says the user may not create orders; the values are kept and nothing is retried (`BQ-018`) | component |
+| 58 | Given a 429, then the screen says there were too many requests, shows the `Retry-After` seconds when readable ("a moment" otherwise), keeps the values and retries nothing (`TQ-028`, `OD-029`) | component |
+| 59 | Given a 413, or another 4xx than 400, 401, 403 and 429, then the screen shows the fixed Microcopy text for that case, saying the order was not created (413 and "Other 4xx" differ), keeps the values and retries nothing (`TQ-029`) | component |
+| 60 | Given a failure of unknown outcome (status 0, any 5xx including 503, a 2xx with an invalid body, a non-HTTP error), then the screen says to check the list before trying again (plus the filter sentence when a filter is applied), keeps the values, sends one list `GET` for page 1 with the applied filters and never sends the `POST` again by itself, also after timers advance; the form has no Try again or retry control; only a new user submit sends a `POST` (`TQ-030`) | component |
 | 61 | Given a typed name, then it is never written to a URL, router state, web storage, a cookie, the console or client telemetry, and an `HttpErrorResponse` is never rendered or logged (`BQ-023`) | component (spies) |
-| 62 | Given the API client, then the request type in `models.ts` mirrors `CreateOrderRequest` | component (service) + unit (parity) |
-| 63 | Given the form, then every control has a label, the form owns one `role="status"` and one `role="alert"` that exist from first render and are never removed, and it submits through its submit event | component (role and label queries) |
+| 62 | Given the API client, then the request type in `models.ts` mirrors `CreateOrderRequest` (`frontend/CLAUDE.md`, Contract check) | component (service) + unit (parity) |
+| 63 | Given the form, then every control has a label, the form owns one `role="status"` and one `role="alert"` that exist from first render and are never removed, and it submits through its submit event (`BQ-016`; `frontend` skill) | component (role and label queries) |
 | 64 | Given a name or currency blank after trim, a blank total, or a trimmed total that is not `^\d+(\.\d{1,2})?$` (`1,250`, `1.005`, `12e3`), when submitted, then no request is sent, the message for each field is shown and linked by `aria-describedby`, the alert shows the summary and the first invalid field has focus (`BQ-025`) | component |
-| 65 | Given each row of the S2b state matrix, then it is reachable and shows its exact text | component |
+| 65 | Given each row of the S2b state matrix, then it is reachable and shows its exact text (`BQ-016`) | component |
 
 ### Pending probe (no outcome asserted yet)
 
@@ -132,7 +134,7 @@ A name containing a lone surrogate (`"\ud800"`) may answer 500 (probe P-1). The 
 
 ## Scope
 
-In: the baseline endpoints (R1); currency and creator with one migration, and the currency on the list screen (R2); create limits, body cap, trim-then-validate, JSON logs, the create log, the meter test and the missing tests (R3); the create-order form (R4).
+In: the baseline endpoints (R1); currency and creator with one migration, and the currency on the list screen (R2); create limits, the limiter-key fix (criterion 66), body cap, trim-then-validate, JSON logs, the create log, the meter test and the missing tests (R3); the create-order form (R4).
 
 Out: editing a draft and all state transitions, with their audit trail (`BC-001`; `VS-005` Scope); search and filters (`VS-004`).
 
@@ -143,8 +145,9 @@ Deferred:
 | Order lines, tax, computed total | `BQ-019`, `OD-039` | before or at the `VS-002` pickup (`BC-002` copies lines) |
 | ISO 4217 membership or an accepted-currency list | `BQ-017`, `OD-038` | `OD-038` expiry or first billing use |
 | Amount filter | `OD-015` says it is reconsidered when the currency column lands; not part of this slice | as a new scope item |
-| Retention of `created_by` | undecided (`BQ-018`) | privacy role, before the first deployment holding real data |
-| Per-caller rights to create | `BQ-021`, `OD-040` | before non-staff identities can obtain tokens |
+| Retention of `created_by` | open (`BQ-029`); working assumption: kept as long as the order | privacy role, before the first deployment holding real data |
+| Per-caller rights to create (they attach at `orders-create`) | `BQ-021`, `OD-040` | before non-staff identities can obtain tokens |
+| User-facing wording of the server validation messages | `BQ-024`: shown as is | at the real-user test due before release (`BQ-015`) |
 | Idempotency | `TQ-030`, `OD-041` | `OD-041` expiry |
 | OTLP export, dashboards, alarms, deployment-side log redaction | `TQ-031`, `OD-042`, `OD-027` | `{{DEPLOY_TARGET}}` selection |
 | Playwright journey, 320 px, axe, real Enter key | `TQ-032`, `OD-043` (`TQ-023`, `TQ-024`) | a Playwright rung |
@@ -161,10 +164,10 @@ S3 design (solution-architect, 2026-11-29, against `8ca36e9`). This is the singl
 | Decision | Chosen | Rejected, and why |
 |----------|--------|-------------------|
 | Rows that exist at migration time (`TQ-033`) | the migration aborts when `order` has any row; single step; migrate first, then start the API (precedent `OD-007`) | nullable columns (breaks `NOT NULL`, `BQ-017`); a placeholder or default (invents a value, `OD-015`); deleting rows; expand and contract (nothing to backfill from) |
-| Where the 403 lives | a second authorization policy, `orders-create`, on `POST` only, in `OrdersAuthorization`. It requires a usable creator id (`WA-1`). The authorization middleware runs it, so a token without one is refused before the limiter, the body and validation. List and get keep only `orders`. It is also the seam `OD-040` names for per-caller rights to create | a check in the handler (runs after body binding and spends the create budget); a requirement on `orders` (would also refuse list and get, against criterion 36) |
-| Second rate-limit policy (`TQ-028`) | `orders-create`: a fixed window built from the same `RateLimiting` values. The `GlobalLimiter` covers both policy names and partitions concurrency by (policy, user), so each policy has its own slots | the `GlobalLimiter` as it is: it matches the list policy only and partitions by user alone, so list and create would share slots (`TQ-028` option 3) |
-| Body cap (`TQ-029`) | two parts with one value, `Orders:MaxCreateRequestBytes`, read once at mapping. (1) The built-in `IRequestSizeLimitMetadata` on `POST` (`RequestSizeLimitAttribute`): the server stops any longer body while it is read, chunked bodies included. Outside Development the framework likely answers that itself with a bare 413, which never reaches `DatabaseTimeoutProblem.SelectStatusCode` (see the `Program.cs` comment on `BadHttpRequestException`; P-8). (2) A small middleware, `src/Api/Common/RequestBodyLimit.cs`, registered after `UseRateLimiter`. When the endpoint carries that metadata and the declared `Content-Length` is larger, it answers 413 through `IProblemDetailsService` before binding. Criterion 44 asserts case (2) with length-declared content (`PostAsJsonAsync` declares no length); P-4 records case (1) | an endpoint filter (it runs after binding); one server-wide limit (not per endpoint) |
-| Trim, then validate (`TQ-027`) | `CreateOrderRequest.Normalized()` trims the name. The endpoint validates the normalized request, and the service stores it as given (its `Trim` moves out) | trimming after validation (the code at `8ca36e9`) |
+| Where the 403 lives | a second authorization policy, `orders-create`, on `POST` only, in `OrdersAuthorization`. It requires a usable creator id (`WA-1`). The authorization middleware runs it, so a token without one is refused before the limiter, the body and validation. List and get keep only `orders`. `orders` stays the seam for all orders endpoints; `orders-create` is where create-only rights attach (`OD-040` History) | a check in the handler (runs after body binding and spends the create budget); a requirement on `orders` (would also refuse list and get, against criterion 36) |
+| Second rate-limit policy (`TQ-028`) | `orders-create`: a fixed window built from the same `RateLimiting` values. The `GlobalLimiter` covers both policy names and its partition key is the pair (policy, user), so each policy has its own slots. A request that no limit applies to gets the pair (empty, empty), which no limited request can produce because a limited key always carries a policy name. At `8ca36e9` the no-limit partition and the limited partition of a user without a subject claim both use the key `anonymous`, so whichever is created first wins and such a user can run without a concurrency limit (criterion 66) | the `GlobalLimiter` as it is: it matches the list policy only and partitions by user alone, so list and create would share slots (`TQ-028` option 3) |
+| Body cap (`TQ-029`) | two parts with one value, `Orders:MaxCreateRequestBytes`, read once at mapping. (1) The built-in `IRequestSizeLimitMetadata` on `POST` (`RequestSizeLimitAttribute`): the server stops any longer body while it is read, chunked bodies included. Outside Development the framework likely answers that itself with a bare 413, which never reaches `DatabaseTimeoutProblem.SelectStatusCode` (see the `Program.cs` comment on `BadHttpRequestException`; P-8). (2) A small middleware, `src/Api/Common/RequestBodyLimit.cs`, registered after `UseRateLimiter`. When the endpoint carries that metadata and the declared `Content-Length` is larger, it answers 413 through `IProblemDetailsService` before binding. Criterion 44 asserts case (2) with length-declared content (`PostAsJsonAsync` declares no length) and case (1) by status and no stored row; P-4 and P-8 record what case (1) answers. Nothing is stored in either case, and a bare 413 is accepted for case (1) (`TQ-029`) | an endpoint filter (it runs after binding); one server-wide limit (not per endpoint) |
+| Trim, then validate (`TQ-027`) | `CreateOrderRequest.Normalized()` trims the name null-safely (`CustomerName?.Trim()`), so a missing or `null` name reaches validation and stays a 400, never a 500 (criterion 11); a `!`, if the compiler needs one, carries the comment of Immutable Rule 4. The endpoint validates the normalized request, and the service stores it as given (its `Trim` moves out) | trimming after validation (the code at `8ca36e9`) |
 | Logs (`TQ-031`) | `src/Api/appsettings.json`: `Logging:Console:FormatterName` `json` and `Logging:Console:FormatterOptions:IncludeScopes` `true`. One source-generated `[LoggerMessage]` in `OrdersService` (made `partial`) after `SaveChangesAsync`, carrying the order id only | an OpenTelemetry package (`OD-042`) |
 | Meters (`TQ-031`) | the built-in meter `Microsoft.AspNetCore.Hosting`, histogram `http.server.request.duration`, tags `http.route` and `http.response.status_code` (names pending P-7) | a custom counter (duplicates the built-in) |
 | Create form placement | a standalone `OrderCreateComponent` (selector `app-order-create`), a sibling placed above `<app-orders>` (UXB-3), wired by the app shell `frontend/src/app/app.ts`. It outputs `created` after a success and after an unknown outcome; the shell then calls the public `OrdersComponent.refresh()`, which sends page 1 with the applied filters through the existing `send` path. For the filter sentence, the shell binds the list's public read-only `filtersApplied` signal to the form's input of the same name | a child inside `OrdersComponent` (the list spec's helpers take the first `role` and label and match `/api/orders` by URL only, UXB-3); a signal store (one event and one flag, one consumer each); a routed page (the app has no router) |
@@ -176,11 +179,11 @@ Simplicity: the extras are one authorization policy, one rate-limit policy, one 
 | Layer | Change |
 |-------|--------|
 | Data | `Order.Currency` is `char(3) NOT NULL` with check `ck_order_currency`, `currency ~ '^[A-Z]{3}$'` (P-5). `Order.CreatedBy` is `varchar(255) NOT NULL`. Both are `required`, with the constants `Order.CurrencyLength` and `Order.CreatedByMaxLength`, and the check text is built once in `OrderConfiguration`, like `StatusCheck`. There is one migration, `AddOrderCurrencyAndCreator`. First, a `DO` block raises `VS-001: % order row(s) exist; currency and created_by have no value to give them (TQ-033, OD-015). Migrate an empty order table.` Then it adds both columns with no `defaultValue` (the scaffolder emits `defaultValue: ""` for a required string; remove it, P-6), then the check. One transaction, so an abort changes nothing and records nothing. A row inserted after the check still fails `ADD COLUMN ... NOT NULL`. Down drops the check and both columns and is lossy (`TQ-033`). No index |
-| API | R2: `CreateOrderRequest.Currency` with `[Required]` and a new `[CurrencyCode]` (length 3 and every character `char.IsAsciiLetterUpper`, so a padded value or a trailing newline fails; the message never echoes input). `OrderResponse.Currency`; no response carries the creator. `OrdersAuthorization.CreatorId(ClaimsPrincipal)` returns the first non-blank of `NameIdentifier` and `sub`, or null when there is none or it is longer than 255. `AddOrdersPolicy` registers `orders-create` next to `orders`, so `Program.cs` is unchanged in R2. The policy and the handler both use `CreatorId`; in the handler, a null throws (the policy makes that unreachable, so no `!` is needed). The service becomes `OrdersService.CreateAsync(request, createdBy, ct)`. R3: `OrdersRateLimit.CreatePolicyName`; `OrdersOptions.MaxCreateRequestBytes` `[Range(2048, 1_048_576)]`, default 8192 (the lower bound keeps the largest valid body, criterion 45, under the cap); named amount bounds on `CreateOrderRequest` citing `BQ-020`; `Normalized()`; the create log |
-| Frontend | R2: `OrderResponse.currency` in `models.ts`; the `isOrder` guard in `orders-response.ts` requires it; the total cell in `orders.component.html` shows it as the currency, U+00A0 and the amount (S2b). R4: `CreateOrderRequest` and a one-line `CREATE_ORDER_FIELDS` in `models.ts`; `OrdersApiService.create` (`POST` with a JSON body to `API_BASE_URL` + `/orders`, never retried); `order-create-response.ts` maps a create answer to a state: success (any 2xx with a valid order), field errors, other 400, 401, 403, 413, 429 with `Retry-After`, other 4xx, or unknown outcome (status 0, a 5xx, a 2xx with an invalid body, a non-HTTP error). It reuses the helpers of `orders-response.ts`, now exported; `waitText` moves there from `orders.component.ts`. `classifyOrdersError` stays list-only: its keys are filter keys and its 503 is a retry state. `OrderCreateComponent`, `OrdersComponent.refresh()` and `filtersApplied`, and the shell wiring as under Decisions |
+| API | R2: `CreateOrderRequest.Currency` with `[Required]` and a new `[CurrencyCode]` (length 3 and every character `char.IsAsciiLetterUpper`, so a padded value or a trailing newline fails; the message never echoes input). `OrderResponse.Currency`; no response carries the creator. `OrdersAuthorization.CreatorId(ClaimsPrincipal)` returns the first non-blank of `NameIdentifier` and `sub`, or null when there is none or it is longer than 255. `AddOrdersPolicy` registers `orders-create` next to `orders`, so `Program.cs` is unchanged in R2. R2 also updates the `OrdersAuthorization` doc comment: `orders` is the seam for all orders endpoints, `orders-create` is where create-only rights attach. The policy and the handler both use `CreatorId`; in the handler, a null throws (the policy makes that unreachable, so no `!` is needed). The service becomes `OrdersService.CreateAsync(request, createdBy, ct)`. R3: `OrdersRateLimit.CreatePolicyName`; `OrdersOptions.MaxCreateRequestBytes` `[Range(2048, 1_048_576)]`, default 8192 (the lower bound keeps the largest unpadded valid body, criterion 45, under the cap; a body padded beyond the cap gets 413); named amount bounds on `CreateOrderRequest` citing `BQ-020`; `Normalized()`; the create log |
+| Frontend | R2: `OrderResponse.currency` and a one-line `ORDER_RESPONSE_FIELDS` in `models.ts`, checked against `Dtos.cs` by `OrdersFrontendParityTests`; the `isOrder` guard in `orders-response.ts` requires it; the total cell in `orders.component.html` shows it as the currency, U+00A0 and the amount (S2b). R4: `CreateOrderRequest` and a one-line `CREATE_ORDER_FIELDS` in `models.ts`; `OrdersApiService.create` (`POST` with a JSON body to `API_BASE_URL` + `/orders`, never retried); `order-create-response.ts` maps a create answer to a state: success (any 2xx with a valid order), field errors, other 400, 401, 403, 413, 429 with `Retry-After`, other 4xx, or unknown outcome (status 0, a 5xx, a 2xx with an invalid body, a non-HTTP error). It reuses the helpers of `orders-response.ts`, now exported; `waitText` moves there from `orders.component.ts`. `classifyOrdersError` stays list-only: its keys are filter keys and its 503 is a retry state. `OrderCreateComponent`, `OrdersComponent.refresh()` and `filtersApplied`, and the shell wiring as under Decisions |
 | Ops | Migrate first, then start the new API; an old instance or a client without `currency` fails after the migration (`BQ-017`, `OD-024`). A local database that holds orders is emptied or recreated before migrating. New keys in `src/Api/appsettings.json`: `Orders:MaxCreateRequestBytes` and the two `Logging:Console` keys. There is no deployment configuration (`{{DEPLOY_TARGET}}`) and no infrastructure change. The R2 migration is reviewed before any shared environment (Immutable Rule 2) |
 
-Test identity: `TestAuthHandler` reads a new header, `X-Test-Subject-Claim`: `sub` issues only `sub`, `none` issues no subject claim, and without the header it issues `NameIdentifier` as today. Long values go through `X-Test-User`.
+Test identity: `TestAuthHandler` reads a new header, `X-Test-Subject-Claim`: `sub` issues only `sub`, `none` issues no subject claim, and without the header it issues `NameIdentifier` as today. Long values go through `X-Test-User`. The blank-claim cases of criterion 36 are covered by a unit test of `OrdersAuthorization.CreatorId`, which takes a `ClaimsPrincipal`.
 
 ### Risks
 
@@ -197,23 +200,23 @@ Test identity: `TestAuthHandler` reads a new header, `X-Test-Subject-Claim`: `su
 
 ## Dependencies
 
-Hard: none. Soft: none. Dependents: `VS-002`, `VS-004`, `VS-005` (their waivers: `OD-006`, `OD-008`, `OD-035`).
+Hard: none. Soft: none. Dependents: `VS-002` (no waiver), and `VS-004` and `VS-005` (waivers `OD-006`, `OD-008`, `OD-035`).
 
 ## Rungs
 
 | Rung | Content | Criteria | Files | PR |
 |------|---------|----------|-------|----|
 | R1 | baseline: create, list and get endpoints, entity, `InitialCreate` | 1-26 | built: `src/Api/Features/Orders/`, `src/Infrastructure/` | n/a (example) |
-| R2 | currency and creator: entity, one migration, create and response contract, the `orders-create` policy (403), `models.ts`, list shows currency | 27-38 | `src/Infrastructure/Persistence/Entities/Order.cs`, `Persistence/Configurations/OrderConfiguration.cs`, `Migrations/<timestamp>_AddOrderCurrencyAndCreator.cs` (and `.Designer.cs`, `AppDbContextModelSnapshot.cs`); `src/Api/Features/Orders/{Dtos,OrdersService,OrdersEndpoints,OrdersAuthorization}.cs`; `frontend/src/app/features/orders/{models.ts,orders-response.ts,orders.component.html}` and its specs | - |
-| R3 | rate and concurrency limit, body cap, trim-then-validate, amount constants, JSON logs, create log, meter test, missing behaviour tests | 39-50, and every "new in R3" test above | `src/Api/Features/Orders/{OrdersRateLimit,OrdersEndpoints,Dtos,OrdersService}.cs`, `src/Api/Options/{OrdersOptions,RateLimitingOptions}.cs` (the latter comments only), `src/Api/Common/RequestBodyLimit.cs`, `src/Api/Program.cs`, `src/Api/appsettings.json`; no frontend change | - |
+| R2 | currency and creator: entity, one migration, create and response contract, the `orders-create` policy (403), `models.ts`, list shows currency | 27-38 | `src/Infrastructure/Persistence/Entities/Order.cs`, `Persistence/Configurations/OrderConfiguration.cs`, `Migrations/<timestamp>_AddOrderCurrencyAndCreator.cs` (and `.Designer.cs`, `AppDbContextModelSnapshot.cs`); `src/Api/Features/Orders/{Dtos,OrdersService,OrdersEndpoints,OrdersAuthorization}.cs` (the last also its doc comment); `frontend/src/app/features/orders/{models.ts,orders-response.ts,orders.component.html}` and its specs; `tests/Api.UnitTests/OrdersFrontendParityTests.cs`; docs: `src/Api/CLAUDE.md` (Endpoints row: the second policy on create), the `VS-004` spec (CM-6 catalogue row and a revision-log row) | - |
+| R3 | rate and concurrency limit, the limiter-key fix, body cap, trim-then-validate, amount constants, JSON logs, create log, meter test, missing behaviour tests | 39-50, 66, and every "new in R3" test above | `src/Api/Features/Orders/{OrdersRateLimit,OrdersEndpoints,Dtos,OrdersService}.cs`, `src/Api/Options/{OrdersOptions,RateLimitingOptions}.cs` (the latter comments only), `src/Api/Common/RequestBodyLimit.cs`, `src/Api/Program.cs`, `src/Api/appsettings.json`; no frontend change; docs: `src/Api/CLAUDE.md` (Limits row: limits are per user and per policy, create has its own; the body cap; Errors row for the 413 if needed), the `VS-004` spec (a clarification, written in R3, that its contract line "Rate limit: the list endpoint only" changes, with a revision-log row) | - |
 | R4 | Angular create-order form; the PR records a manual headless-browser check with a mocked API (`TQ-032`) | 51-65 | `frontend/src/app/features/orders/`: `order-create.component.{ts,html,css,spec.ts}`, `order-create-response.ts` (and spec), `models.ts`, `orders-api.service.ts` (and spec), `orders-response.ts` (exports, `waitText`), `orders.component.{ts,spec.ts}`; `frontend/src/app/app.ts` and `app.spec.ts` (new); `tests/Api.UnitTests/OrdersFrontendParityTests.cs` | - |
 
-Each rung merges on its own and leaves the product working. R2 changes the create contract and the frontend response type in the same PR; no TypeScript create request exists until R4, which adds it with a parity test. R3 changes no shape and only adds 413 and 429 to create. R4 adds frontend files, a public method and signal on the list component, and one parity test.
+Each rung merges on its own and leaves the product working. R2 changes the create contract and the frontend response type in the same PR; no TypeScript create request exists until R4, which adds it with a parity test. R3 changes no shape; it adds 413 and 429 to create, and a caller without a subject claim is now always concurrency limited on the list (criterion 66). R4 adds frontend files, a public method and signal on the list component, and one parity test.
 
 | Rung | New tests | Amended tests |
 |------|-----------|---------------|
-| R2 | a new `OrderCurrencyAndCreatorMigrationTests` with its own container: criterion 37 (column types, `NOT NULL`, `column_default` null), 38 (migrate to `AlignOrderStatusesToBc001`, insert with the old columns, migrate forward: the error cites `TQ-033`, the row is unchanged, the migration is not applied), 30 (a raw insert without `currency`, or with `eur`, `EU`, `E1R` or `ÉUR`, is refused, P-5), and a Down test. In `OrdersEndpointsTests`: 27-29, 31, 33-36 (using `X-Test-Subject-Claim` and values of 255 and 256 characters; the row count is unchanged after a 403). Unit: a `CurrencyCode` theory (28). Component: `EUR 1,250.00` in the rows (32); the guard rejects an item without a currency | the `OrdersEndpointsTests` bodies gain `currency`; `OrdersSearchTests.SeedAsync` sets `Currency` and `CreatedBy`; in `OrderStatusMigrationTests`, every `MigrateToAsync(null)` targets `StatusMigration` (they test the status migration and insert the old column set; `InsertRawAsync` stays); the `LoadMeasurementTests` seed `INSERT` adds both columns (P-9); the frontend fixtures gain `currency` |
-| R3 | `RateLimitAndTimeoutTests`, where `TinyLimitsApiFactory` gains `HoldCreateRoute` under the create policy, with its own hold pair: 40, 41, 42 (both directions, window and concurrency), and 43 for create. A new `BodySizeLimitTests`: 44 and 45 on the shared factory, and the chunked case on a Kestrel factory (P-4, P-8). 46: `OptionsValidationTests` and `HostStartValidationTests`. A new `ObservabilityTests`: 47 (the host's bound `ConsoleLoggerOptions` and `JsonConsoleFormatterOptions`), 48-49 (a test `CapturingLoggerProvider` with `ISupportExternalScope` checks messages, state and scope values), 50 (`MeterListener`; a 429 from create and a 500 from `BoomRoute`). `OrdersEndpointsTests`: 39, every "new in R3" row, P-1 | none |
+| R2 | a new `OrderCurrencyAndCreatorMigrationTests` with its own container: criterion 37 (column types, `NOT NULL`, `column_default` null), 38 (migrate to `AlignOrderStatusesToBc001`, insert with the old columns, migrate forward: the error cites `TQ-033`, the row is unchanged, the migration is not applied), 30 (a raw insert without `currency`, or with `eur`, `EU`, `E1R` or `ÉUR`, is refused, P-5), and a Down test. In `OrdersEndpointsTests`: 27-29, 31, 33-36 (using `X-Test-Subject-Claim` and values of 255 and 256 characters; the row count is unchanged after a 403). Unit: a `CurrencyCode` theory (28), a `CreatorId` theory (36: blank `NameIdentifier` with and without `sub`, no claim, 255 and 256), and `OrdersFrontendParityTests.FrontendOrderResponseFields_EqualOrderResponseProperties` (31). Component: `EUR 1,250.00` in the rows (32); the guard rejects an item without a currency | the `OrdersEndpointsTests` bodies gain `currency`; `OrdersSearchTests.SeedAsync` sets `Currency` and `CreatedBy`; in `OrderStatusMigrationTests`, every `MigrateToAsync(null)` targets `StatusMigration` (they test the status migration and insert the old column set; `InsertRawAsync` stays); the `LoadMeasurementTests` seed `INSERT` adds both columns (P-9); the frontend fixtures gain `currency`; `CM-6` in `orders.component.spec.ts` (the total cell gains the currency), with the `CM-6` catalogue row and a revision-log row in the `VS-004` spec |
+| R3 | `RateLimitAndTimeoutTests`: 40, 41, 42 (both directions, window and concurrency), and 66 (on its own host instance, so the unlimited request is served first; the token is `X-Test-Subject-Claim: none`). A new `BodySizeLimitTests`: 44 and 45 on the shared factory, and the chunked case on a Kestrel factory (P-4, P-8). 46: `OptionsValidationTests` and `HostStartValidationTests`. A new `ObservabilityTests`: 47 (the host's bound `ConsoleLoggerOptions` and `JsonConsoleFormatterOptions`), 48-49 (a test `CapturingLoggerProvider` with `ISupportExternalScope` checks messages, state and scope values), 50 (`MeterListener`; a 429 from create and a 500 from `BoomRoute`). `OrdersEndpointsTests`: 39, every "new in R3" row, P-1 | `OtherOrdersEndpoints_AreNotRateLimitedByTheListPolicy` and `OtherOrdersEndpointsAreNotLimitedByConcurrency` are extended to the create policy (43); `TinyLimitsApiFactory` gains `HoldCreateRoute` under the create policy, with its own hold pair |
 | R4 | `order-create.component.spec.ts` (51-61, 63-65), `orders-api.service.spec.ts` (52, 62), `order-create-response.spec.ts`, `orders.component.spec.ts` (`refresh()` sends page 1 with the applied filters, not typed ones, and supersedes a request in flight; `filtersApplied`; 54, 60), `app.spec.ts` (`created` after a success and after an unknown outcome leads to the list `GET`; the filter flag reaches the form; 54, 60), `OrdersFrontendParityTests.FrontendCreateOrderFields_EqualCreateOrderRequestProperties` (62) | `orders-response.spec.ts` where the helper exports change |
 
 ## Revision log
@@ -223,12 +226,13 @@ Each rung merges on its own and leaves the product working. R2 changes the creat
 | 2026-11-29 | Spec created and readiness analysis written (S1, S2, S4, S5; S2b and S3 pending) against `8ca36e9`; `BQ-016` to `BQ-023`, `TQ-027` to `TQ-032` recorded as answered and `OD-038` to `OD-043` as accepted risks, all under the owner's in-session delegation (requirements-analyst) |
 | 2026-11-29 | S3 design written (Design, Rungs, readiness S3); `TQ-033` recorded as answered under the owner's in-session delegation; criteria 38 and 43 cite the records and tests; probes P-5 to P-9 added; Effort stays 3 (solution-architect) |
 | 2026-11-29 | S2b UX written and its clarifications folded into criteria 32 and 51-65 (64 and 65 new); the create form is the sibling `OrderCreateComponent` wired by the app shell (session decision, replacing the child component of the S3 design); Design, Rungs files and test lists updated; `BQ-024` to `BQ-027` recorded as answered and `TQ-029` states the option range, under the owner's in-session delegation; `QF-022` added to the close-out drift list; result now `Ready` for R2, R3 and R4 (requirements-analyst) |
+| 2026-11-29 | Review fixes to the planning docs: create seam (`orders` for all orders endpoints, `orders-create` for create-only rights); name length recorded (`BQ-028`); retention recorded as open and non-blocking (`BQ-029`); bare 413 accepted for a body with no declared length (`TQ-029`); criteria 16, 21, 36, 39, 44, 45, 51 and 60 made precise, record ids or "as built" added to criteria, criterion 66 added (R3, the no-limit partition key); null-safe trim; R2 and R3 test and doc lists completed; the pass-item mapping table removed; dependency and probe wording corrected. Result unchanged (requirements-analyst) |
 
 ---
 
 # Readiness analysis: VS-001
 
-Baseline commit: `8ca36e9` (2026-11-29, `main`). Analyst: `requirements-analyst`. Result: **`Ready` for R2, R3 and R4**: S1 to S5 are done (S2b and S3 on 2026-11-29) and no open BQ or TQ record blocks a rung. R1 is already on `main`; the rungs are built in ladder order.
+Baseline commit: `8ca36e9` (2026-11-29, `main`). Analyst: `requirements-analyst`. Result: **`Ready` for R2, R3 and R4**: S1 to S5 are done (S2b and S3 on 2026-11-29) and no open BQ or TQ record blocks a rung (`BQ-029` is open and non-blocking). R1 is already on `main`; the rungs are built in ladder order.
 
 ## S1 Ground
 
@@ -236,8 +240,8 @@ Baseline commit: `8ca36e9` (2026-11-29, `main`). Analyst: `requirements-analyst`
 |----------|---------|--------|
 | What must the product do? | A draft is edited freely (no initial state is named; `OD-007` makes it `draft`); state changes record time and acting user; amounts have two decimals and a currency; one currency per order; the total is the sum of rounded line totals; an invoice copies lines and currency | `BC-001`, `BC-005`, `BC-002`, `OD-007` |
 | Prior decisions that apply | Money type and currency column; NUL rejection; camelCase error keys; explicit parsing and 400s; visibility; limits and timeouts; partition claim; no API version; client handling of the name; no-store | `OD-001`, `OD-020`, `OD-019`, `OD-016`, `OD-011`, `OD-018`, `OD-025`, `OD-029`, `OD-030`, `OD-026`, `OD-024`, `OD-012`, `BQ-010`, `TQ-025` |
-| Open records touching this slice | `TQ-017` (search index; open, non-blocking, belongs to `VS-004`) | `TQ-017` |
-| Silent or conflicting | Silent: who creates, amount bounds, name characters and trimming, create limits, body size, idempotency, observability scope, create screen, browser tests, and (from S2b) form error wording, client checks and frequency of use. Conflicting: no currency and no acting user in the code; caller-entered total | `BQ-016` to `BQ-026`, `TQ-027` to `TQ-032` |
+| Open records touching this slice | `TQ-017` (search index; open, non-blocking, belongs to `VS-004`); `BQ-029` (retention of `created_by`; open, non-blocking) | `TQ-017`, `BQ-029` |
+| Silent or conflicting | Silent: who creates, amount bounds, name length, characters and trimming, retention of the creator id, create limits, body size, idempotency, observability scope, create screen, browser tests, and (from S2b) form error wording, client checks and frequency of use. Conflicting: no currency and no acting user in the code; caller-entered total | `BQ-016` to `BQ-026`, `BQ-028`, `BQ-029`, `TQ-027` to `TQ-032` |
 
 Business KB: `stats` shows 39 chunks; searches on creation, who may create, customer name, currency, lines and acting user returned no rule beyond `BC-001`, `BC-002` and `BC-005`.
 
@@ -256,7 +260,7 @@ Chunks read: `BC-001`, `BC-002`, `BC-005`. Records recalled: those cited in S1 a
 | Confirmed | a new order is `draft`, a `BC-001` state (initial state decided by `OD-007`); two decimals, `numeric(18,2)`, one `char(3)` currency per order (`BC-005`, `OD-001`, `BQ-017`); creator and timestamp recorded on create from R2 (`BC-001`, `BQ-018`); NUL rejection, camelCase keys, 400 handling (`OD-020`, `OD-019`, `OD-016`); visibility and policy (`OD-011`); partition claim (`OD-026`); no version segment (`OD-024`) |
 | Contradicted, accepted by a record | the total is caller-entered, not the sum of line totals (`BC-005`; `BQ-019`, `OD-039`); ISO 4217 membership is not checked (`BC-005`, `OD-001`; `BQ-017`, `OD-038`). `BC-005` stays as the business rule and the code is behind it (`BQ-027`) |
 | Missing, deferred by a record | the acting user is recorded for creation only; no other state change is built (`BC-001`; `BQ-018`, `VS-005` Scope); order lines, and so line rounding and the other-currency line rejection (`BC-005`; `BQ-019`), which `VS-002` needs (`BC-002`) |
-| KB silent (unverified in KB) | who may create (`BQ-021`); amount bounds (`BQ-020`); name length, characters and trimming (`BQ-022`, `TQ-027`); create screen (`BQ-016`); limits, body size, idempotency, observability, browser tests (`TQ-028` to `TQ-032`); create-form error wording, client checks and frequency of use (`BQ-024` to `BQ-026`) |
+| KB silent (unverified in KB) | who may create (`BQ-021`); amount bounds (`BQ-020`); name length, characters and trimming (`BQ-028`, `BQ-022`, `TQ-027`); retention of the creator id (`BQ-029`, open); create screen (`BQ-016`); limits, body size, idempotency, observability, browser tests (`TQ-028` to `TQ-032`); create-form error wording, client checks and frequency of use (`BQ-024` to `BQ-026`) |
 | Divergence from framework guides (not KB) | no OpenTelemetry package, against the root `CLAUDE.md` Tech Stack row (`TQ-031`, `OD-042`); no end-to-end journey, against guide section 2 and `tests/CLAUDE.md` Gates (`TQ-032`, `OD-043`) |
 
 ### Impact
@@ -269,7 +273,7 @@ Chunks read: `BC-001`, `BC-002`, `BC-005`. Records recalled: those cited in S1 a
 | Angular | currency in `models.ts` and the list (R2); create client and form (R4) | `creating-angular-api-clients`, `frontend`, `evaluating-usability`, `verifying-cross-file-coupling` |
 | Infrastructure | none (no deployment target) | none |
 | Tests | new and amended tests, see S3 risks | `writing-integration-tests`, `creating-xunit-tests`, `writing-angular-tests` |
-| Docs | `INDEX.md`, this file, the close-out drift list under Scope | none |
+| Docs | `INDEX.md`, this file, `src/Api/CLAUDE.md` (R2, R3), the `VS-004` spec (R2, R3), the close-out drift list under Scope | none |
 
 `security-engineer` applies to R2 and R3 (auth, personal data, API limits) and to R4 (client handling of the name).
 
@@ -379,23 +383,6 @@ The Total cell shows `{currency}`, U+00A0 and the amount in the existing `1.2-2`
 | Manual only (headless browser, mocked API, recorded in the R4 PR, `TQ-032`) | no horizontal scroll at 320 px; axe scan of each state; a real Enter key; phone keyboards; screen-reader announcement order of the two status regions; 200 % zoom |
 | Deferred | a name-length hint; a warning about unsaved typing on reload; highlighting the new row; clearing filters automatically after a create |
 | Not reviewed | rendering, screen readers, real users, the R2 and R3 server message texts (not built) |
-
-### Where the pass's items landed
-
-| Pass item | Criterion |
-|-----------|-----------|
-| CL-1, UXC-9, UXC-10 | 51 |
-| CL-2, UXC-1 | 52 |
-| UXC-12 | 52, 64 |
-| CL-3, UXC-5 | 53 |
-| CL-4, UXC-6 | 54 |
-| CL-5, UXC-4 | 55, 59 |
-| CL-6, UXC-7 | 60 |
-| UXC-8 | 63 |
-| CL-7, UXC-3 | 64 |
-| UXC-2 | 65 |
-| UXC-11 | 32, 54 |
-
 ## S3 Design
 
 Done by the `solution-architect` on 2026-11-29: see [Design](#design) and [Rungs](#rungs). The design handles each risk below: the existing-row behaviour is recorded in `TQ-033`; the test changes are in the Rungs test table; the body cap, test identity, concurrency limiter and OpenAPI rows are under Design; the deploy order is in the Ops row. Risks found by this analysis:
@@ -441,23 +428,25 @@ Follow-on: `VS-002` pickup must resolve order lines first (`BQ-019`). `VS-004` c
 | BQ-025 | BQ | product-owner | none | yes: four client checks |
 | BQ-026 | BQ | product-owner | none | yes: frequency assumption |
 | BQ-027 | BQ | product-owner | none | yes: `BC-005` unchanged, code behind it |
+| BQ-028 | BQ | product-owner | none | yes: 200 characters, as built |
+| BQ-029 | BQ | privacy-owner | none (working assumption: kept as long as the order) | no: open; answer before the first deployment holding real data |
 
 Accepted risks for the owner to see (all expire 2027-05-29): `OD-038` non-existent currency code; `OD-039` caller-entered total; `OD-040` any authenticated caller creates; `OD-041` duplicate drafts; `OD-042` no export or alarms; `OD-043` no browser journey.
 
 ### Unverified behaviour, settled by the first test of its rung
 
-No probe command is given: each needs a test in the integration project, so the first test written for it settles it.
+P-6 and P-9 have commands under Probe requests, run in R2. The others have no runnable command today: each needs code or a test that its rung writes, which then settles it.
 
 | Id | Behaviour to observe | Expected | Concerns |
 |----|----------------------|----------|----------|
 | P-1 | `POST /api/orders` with raw body `{"customerName":"\ud800","totalAmount":1}` | unknown; record the status | pending-probe item |
 | P-2 | create, then get by id, compare the `createdAt` text | unknown; equal or differing precision | criterion 3 |
 | P-3 | `POST` without `customerName`, and with `null` | 400 keyed `customerName` | criterion 11 |
-| P-4 | a body over the size limit, sent through `WebApplicationFactory` with `TestServer`, then with `UseKestrel()` | unknown under `TestServer`; 413 under Kestrel | criteria 44, 45 |
+| P-4 | a body over the size limit, sent through `WebApplicationFactory` with `TestServer`, then with `UseKestrel()` | unknown under `TestServer`; 413 under Kestrel; no row stored | criteria 44, 45 |
 | P-5 | raw inserts of `eur`, `ÉUR`, `EU` and `EUR` into the migrated `char(3)` column with `ck_order_currency` | the first three refused, `EUR` accepted | criterion 30 |
 | P-6 | the scaffolded `AddOrderCurrencyAndCreator` and its SQL | the scaffold has `defaultValue: ""` (removed in review); the reviewed SQL has the `DO` block first and `ADD COLUMN ... NOT NULL` without `DEFAULT` | criterion 37 |
 | P-7 | names of the built-in instrument and tags seen by a `MeterListener` for a 429 and a 500 | `Microsoft.AspNetCore.Hosting`, `http.server.request.duration`, `http.route`, `http.response.status_code` | criterion 50 |
-| P-8 | an oversize chunked create (no `Content-Length`) in the Testing environment under Kestrel: status and body | unknown; likely 413 with no body, which is accepted for case (1) | criterion 44 |
+| P-8 | an oversize chunked create (no `Content-Length`) in the Testing environment under Kestrel: status and body | 413, with or without a problem body (a bare 413 is accepted for case (1), `TQ-029`); no row stored | criterion 44 |
 | P-9 | the explicit `LoadMeasurementTests` after the R2 seed change (command under Probe requests) | passes | R2 amended tests |
 
 ### Probe requests

@@ -170,11 +170,14 @@ public sealed class InvalidOptionsApiFactory(string key, string value) : WebAppl
 }
 
 /// <summary>Host whose database is unreachable; no container. Proves readiness fails while liveness stays up.</summary>
-public sealed class BrokenDatabaseApiFactory : WebApplicationFactory<Program>
+public class BrokenDatabaseApiFactory : WebApplicationFactory<Program>
 {
+    /// <summary>Hosting environment for the container-free host; override to read environment-specific configuration.</summary>
+    protected virtual string EnvironmentName => "Testing";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Testing");
+        builder.UseEnvironment(EnvironmentName);
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:Default"] = "Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=2;Command Timeout=2",
@@ -182,6 +185,12 @@ public sealed class BrokenDatabaseApiFactory : WebApplicationFactory<Program>
             ["Auth:Audience"] = "test",
         }));
     }
+}
+
+/// <summary>The container-free host in the Development environment (TQ-026: JWT error details are on only there).</summary>
+public sealed class BrokenDatabaseDevelopmentApiFactory : BrokenDatabaseApiFactory
+{
+    protected override string EnvironmentName => "Development";
 }
 
 public sealed class TestAuthHandler(

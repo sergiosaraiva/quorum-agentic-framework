@@ -1,5 +1,8 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Api.IntegrationTests;
 
@@ -60,6 +63,30 @@ public class OpenApiMappingTests
         var response = await client.GetAsync("/openapi/v1.json", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+}
+
+/// <summary>TQ-026 (SEC-003): the token-failure reason in WWW-Authenticate is configuration; the default of the option is true, so these fail without the setting.</summary>
+public class JwtErrorDetailsTests
+{
+    [Fact]
+    public void JwtBearerOptions_OutsideDevelopment_ExcludeErrorDetails()
+    {
+        using var factory = new BrokenDatabaseApiFactory(); // environment Testing, no container
+
+        var options = factory.Services.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
+
+        Assert.False(options.IncludeErrorDetails);
+    }
+
+    [Fact]
+    public void JwtBearerOptions_InDevelopment_IncludeErrorDetails()
+    {
+        using var factory = new BrokenDatabaseDevelopmentApiFactory();
+
+        var options = factory.Services.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
+
+        Assert.True(options.IncludeErrorDetails);
     }
 }
 

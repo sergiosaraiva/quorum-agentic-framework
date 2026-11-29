@@ -3,6 +3,12 @@
   --color-text: #1a1a1a;
   --color-muted: #5f6368;
   --color-error: #b00020;
+  --color-border: #767676;
+  --color-rule: #d0d0d0;
+  --color-surface: #f4f5f7;
+  --color-accent: #0b57d0;
+  --color-on-accent: #ffffff;
+  --color-focus: #0b57d0;
   --space-2: 0.5rem;
   --space-4: 1rem;
 }

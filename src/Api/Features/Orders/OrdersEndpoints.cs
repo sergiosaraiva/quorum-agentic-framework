@@ -3,6 +3,7 @@ using System.Text.Json;
 using Api.Options;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
 
 namespace Api.Features.Orders;
 
@@ -14,6 +15,15 @@ public static class OrdersEndpoints
         // BQ-006 (OD-011): any authenticated caller sees all orders. The policy only requires an
         // authenticated user today; it is the seam where staff/customer roles attach later, without touching the endpoints.
         var group = app.MapGroup("/api/orders").WithTags("Orders").RequireAuthorization(OrdersAuthorization.PolicyName);
+
+        // TQ-025 (SEC-001): order data and filter text (personal data, BQ-010) must not be kept by a browser or proxy cache.
+        // The filter sets the header before the handler runs, so it covers 200, 201, 400 and 404 results of this group.
+        // Responses produced outside the filter chain (401, 429, 503, a binding failure raised before the filters) carry no order data.
+        group.AddEndpointFilter(async (context, next) =>
+        {
+            context.HttpContext.Response.Headers.CacheControl = CacheControlHeaderValue.NoStoreString;
+            return await next(context);
+        });
 
         // The paging and filter values bind as strings and are parsed explicitly, so a malformed value gives
         // validation problem details (TQ-005, OD-016) and a calendar date is exactly yyyy-MM-dd (OD-005).

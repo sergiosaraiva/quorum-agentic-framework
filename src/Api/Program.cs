@@ -36,10 +36,12 @@ builder.Services.AddScoped<OrdersService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-    .Configure<IOptions<AuthOptions>>((jwt, auth) =>
+    .Configure<IOptions<AuthOptions>, IHostEnvironment>((jwt, auth, env) =>
     {
         jwt.Authority = auth.Value.Authority;
         jwt.Audience = auth.Value.Audience;
+        // TQ-026 (SEC-003): the token-failure reason in WWW-Authenticate is for local debugging only, so a prober learns nothing outside Development.
+        jwt.IncludeErrorDetails = env.IsDevelopment();
     });
 builder.Services.AddAuthorization(o => o.AddOrdersPolicy());
 

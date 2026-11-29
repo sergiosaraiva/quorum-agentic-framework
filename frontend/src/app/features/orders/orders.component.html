@@ -1,0 +1,143 @@
+<form class="filters" role="search" aria-label="Filter orders" [formGroup]="form" (ngSubmit)="submit()">
+  <div class="field">
+    <label for="customerName">Customer name</label>
+    <input
+      id="customerName"
+      #customerNameInput
+      type="text"
+      formControlName="customerName"
+      autocomplete="off"
+      spellcheck="false"
+      [attr.aria-invalid]="invalid('customerName')"
+      [attr.aria-describedby]="describedBy('customerName', 'customerName-hint')"
+    />
+    <p id="customerName-hint" class="hint">Matches any part of the name. Not case-sensitive.</p>
+    @if (fieldMessages().customerName; as message) {
+      <p id="customerName-error" class="field-error">{{ message }}</p>
+    }
+  </div>
+
+  <div class="field">
+    <label for="status">Status</label>
+    <select
+      id="status"
+      formControlName="status"
+      [attr.aria-invalid]="invalid('status')"
+      [attr.aria-describedby]="describedBy('status', null)"
+    >
+      <option value="">All statuses</option>
+      @for (status of statuses; track status) {
+        <option [value]="status">{{ status | titlecase }}</option>
+      }
+    </select>
+    @if (fieldMessages().status; as message) {
+      <p id="status-error" class="field-error">{{ message }}</p>
+    }
+  </div>
+
+  <div class="field">
+    <label for="createdFrom">Created from (UTC date)</label>
+    <input
+      id="createdFrom"
+      #createdFromInput
+      type="date"
+      formControlName="createdFrom"
+      [attr.aria-invalid]="invalid('createdFrom')"
+      [attr.aria-describedby]="describedBy('createdFrom', 'date-hint')"
+    />
+    @if (fieldMessages().createdFrom; as message) {
+      <p id="createdFrom-error" class="field-error">{{ message }}</p>
+    }
+  </div>
+
+  <div class="field">
+    <label for="createdTo">Created to (UTC date)</label>
+    <input
+      id="createdTo"
+      #createdToInput
+      type="date"
+      formControlName="createdTo"
+      [attr.aria-invalid]="invalid('createdTo')"
+      [attr.aria-describedby]="describedBy('createdTo', 'date-hint')"
+    />
+    @if (fieldMessages().createdTo; as message) {
+      <p id="createdTo-error" class="field-error">{{ message }}</p>
+    }
+  </div>
+
+  <p id="date-hint" class="hint date-hint">Dates are UTC days. Both dates are included.</p>
+
+  <div class="actions">
+    <button type="submit" class="primary">Search orders</button>
+    @if (showClear()) {
+      <button type="button" (click)="clear()">Clear filters</button>
+    }
+    @if (notApplied()) {
+      <p class="hint">Your changes are not applied yet. Search to apply them.</p>
+    }
+  </div>
+</form>
+
+<h2 #resultsHeading tabindex="-1">Results</h2>
+
+<p role="status" class="status">{{ statusText() }}</p>
+
+<div role="alert">
+  @if (alert(); as alert) {
+    <div class="alert-box">
+      @for (message of alert.messages; track $index) {
+        <p>{{ message }}</p>
+      }
+      @if (alert.tryAgain) {
+        <button type="button" (click)="tryAgain()">Try again</button>
+      }
+    </div>
+  }
+</div>
+
+@if (emptyBox(); as kind) {
+  <div class="empty-box">
+    @if (kind === 'past-end') {
+      <button type="button" (click)="goToFirstPage()">Go to page 1</button>
+    } @else {
+      <p class="hint">Check the customer name, or widen the date range.</p>
+      <button type="button" (click)="clear()">Clear filters</button>
+    }
+  </div>
+}
+
+@if (rows().length > 0) {
+  <div class="table-region" role="region" [attr.aria-labelledby]="captionId" tabindex="0" [attr.aria-busy]="loading() ? 'true' : null">
+    <table>
+      <caption [id]="captionId">Orders, newest first</caption>
+      <thead>
+        <tr>
+          <th scope="col">Customer</th>
+          <th scope="col" class="num">Total</th>
+          <th scope="col">Status</th>
+          <th scope="col">Created (UTC)</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (order of rows(); track order.id) {
+          <tr>
+            <td>{{ order.customerName }}</td>
+            <td class="num">{{ order.totalAmount | number: totalFormat : locale }}</td>
+            <td>{{ order.status | titlecase }}</td>
+            <td>
+              <time [attr.datetime]="order.createdAt">{{ order.createdAt | date: createdFormat : createdTimeZone : locale }}</time>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+@if (paging(); as paging) {
+  <nav class="paging" aria-label="Pages">
+    <button type="button" [attr.aria-disabled]="paging.first ? 'true' : null" (click)="previous()">Previous</button>
+    <span>Page {{ paging.page | number: countFormat : locale }} of {{ paging.pageCount | number: countFormat : locale }}</span>
+    <button type="button" [attr.aria-disabled]="paging.last ? 'true' : null" (click)="next()">Next</button>
+  </nav>
+}

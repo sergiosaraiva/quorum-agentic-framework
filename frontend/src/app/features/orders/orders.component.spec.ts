@@ -543,7 +543,8 @@ describe('OrdersComponent', () => {
 
   // ---- privacy, structure, hints ----
 
-  it('CM-26: a name search writes nothing to the URL, storage, cookies, history or console', async () => {
+  /** Spies on every place a typed name could leak to; the returned function asserts that none was written. */
+  function watchPrivacySinks(): () => void {
     const href = location.href;
     const cookie = document.cookie;
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
@@ -552,6 +553,21 @@ describe('OrdersComponent', () => {
     const consoles = (Object.keys(console) as (keyof Console)[])
       .filter((method) => typeof console[method] === 'function')
       .map((method) => vi.spyOn(console, method as 'log'));
+    return () => {
+      expect(location.href).toBe(href);
+      expect(document.cookie).toBe(cookie);
+      expect(setItem).not.toHaveBeenCalled();
+      expect(pushState).not.toHaveBeenCalled();
+      expect(replaceState).not.toHaveBeenCalled();
+      expect(consoles.length).toBeGreaterThan(0);
+      consoles.forEach((spy) => expect(spy).not.toHaveBeenCalled());
+      expect(localStorage.length).toBe(0);
+      expect(sessionStorage.length).toBe(0);
+    };
+  }
+
+  it('CM-26: a name search writes nothing to the URL, storage, cookies, history or console', async () => {
+    const expectNothingWritten = watchPrivacySinks();
     await loaded();
 
     await type('Customer name', 'Secret Person');
@@ -559,16 +575,28 @@ describe('OrdersComponent', () => {
     sent().flush(pageOf([order('1', 'Secret Person')]));
     await settle();
 
-    expect(location.href).toBe(href);
-    expect(document.cookie).toBe(cookie);
-    expect(setItem).not.toHaveBeenCalled();
-    expect(pushState).not.toHaveBeenCalled();
-    expect(replaceState).not.toHaveBeenCalled();
-    consoles.forEach((spy) => expect(spy).not.toHaveBeenCalled());
-    expect(localStorage.length).toBe(0);
-    expect(sessionStorage.length).toBe(0);
+    expectNothingWritten();
     expect(control('Customer name').getAttribute('autocomplete')).toBe('off');
     expect(control('Customer name').getAttribute('spellcheck')).toBe('false');
+  });
+
+  it.each([
+    ['a field-level 400', (r: TestRequest) => failWith(r, 400, { errors: { customerName: ['customerName is bad.'] } })],
+    ['an alert-level 400', (r: TestRequest) => failWith(r, 400, { errors: { page: ['page must be at most 1000.'] } })],
+    ['a 429', (r: TestRequest) => failWith(r, 429, null, { 'Retry-After': '7' })],
+    ['a 500', (r: TestRequest) => failWith(r, 500, 'server secret text')],
+    ['status 0 (network error)', (r: TestRequest) => r.error(new ProgressEvent('error'))],
+  ])('CM-39: a name search answered with %s writes nothing to the URL, storage, cookies, history or console (SEC INFO-2)', async (_name, answer) => {
+    const expectNothingWritten = watchPrivacySinks();
+    await loaded();
+    await type('Customer name', 'Secret Person');
+    await click(button(SEARCH));
+
+    answer(sent());
+    await settle();
+
+    expect(must(el.querySelector('[role="alert"]'), 'alert').textContent?.trim()).not.toBe('');
+    expectNothingWritten();
   });
 
   it('CM-27: status and alert containers exist from first render and stay; landmarks, names and headings are in place', async () => {
@@ -713,18 +741,58 @@ describe('OrdersComponent', () => {
     retry.flush(pageOf([order('2')], 100, 2));
   });
 
-  it('CM-34: a field-level 400 on filter B falls back to the shown query A, so clearing the edit hides Clear filters', async () => {
+  it('CM-34: a field-level 400 on filter B falls back to the shown filtered query A, so Clear filters stays after the edit is cleared', async () => {
     await loaded();
+    await type('Customer name', 'A');
+    await click(button(SEARCH));
+    sent().flush(pageOf([order('1', 'A one')]));
+    await settle();
     await type('Customer name', 'B');
     await click(button(SEARCH));
     failWith(sent(), 400, { errors: { customerName: ['customerName is bad.'] } });
     await settle();
 
     // `applied` is a private member; bracket access is the TypeScript escape hatch for reading it in a test.
-    expect(fixture.componentInstance['applied']()).toEqual({ page: 1, ...NO_FILTERS });
+    expect(fixture.componentInstance['applied']()).toEqual({ page: 1, ...NO_FILTERS, customerName: 'A' });
     expect(buttons(CLEAR).length).toBe(1);
     await type('Customer name', '');
-    expect(buttons(CLEAR).length).toBe(0);
+    expect(buttons(CLEAR).length).toBe(1); // filter A is still applied
+  });
+
+  it('CM-37: an alert-level 400 on filter B keeps the shown query A applied, so the not-applied hint shows over A rows (WA-13)', async () => {
+    await loaded();
+    await type('Customer name', 'A');
+    await click(button(SEARCH));
+    sent().flush(pageOf([order('1', 'A one')]));
+    await settle();
+    await type('Customer name', 'B');
+    await click(button(SEARCH));
+    expect(bodyText()).not.toContain(NOT_APPLIED);
+
+    failWith(sent(), 400, { errors: { page: ['page must be at most 1000.'] } });
+    await settle();
+
+    expect(alertText()).toContain('page must be at most 1000.');
+    expect(bodyText()).toContain('A one');
+    expect(bodyText()).toContain(NOT_APPLIED);
+    expect(fixture.componentInstance['applied']()).toEqual({ page: 1, ...NO_FILTERS, customerName: 'A' });
+    await type('Customer name', 'A');
+    expect(bodyText()).not.toContain(NOT_APPLIED); // typed equals the applied A again
+  });
+
+  it('CM-38: when the focused Next disappears because the answer is a page past the end, focus moves to Results, not body (UX-4)', async () => {
+    await loaded([order('1')], 100);
+    button('Next').focus();
+    await click(button('Next'));
+    expect(document.activeElement).toBe(button('Next'));
+
+    sent().flush(pageOf([], 100, 2));
+    await settle();
+
+    expect(statusText()).toBe('There are no orders on this page.');
+    expect(buttons('Next').length).toBe(0);
+    expect(document.activeElement).toBe(must(el.querySelector('h2'), 'results heading'));
+    expect(document.activeElement).not.toBe(document.body);
   });
 
   it('CM-35: a name the URL encoder rejects shows the failure text without a request, and the next search works', async () => {

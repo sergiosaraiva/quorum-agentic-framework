@@ -232,6 +232,30 @@ public class OrdersEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
     }
+
+    [Fact]
+    public async Task Create_Created_HasCacheControlNoStore()
+    {
+        // TQ-025 (SEC-001): the group filter covers the 201 that echoes the customer name.
+        var client = factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync("/api/orders", new CreateOrderRequest("Acme Ltd", 10m), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
+    }
+
+    [Fact]
+    public async Task GetById_Unknown_ReturnsNotFoundWithCacheControlNoStore()
+    {
+        // TQ-025 (SEC-001): the 404 is produced by the handler, inside the group filter chain.
+        var client = factory.CreateClient();
+
+        var response = await client.GetAsync($"/api/orders/{Guid.NewGuid()}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
+    }
 }
 
 /// <summary>Anonymous on purpose: health probes carry no credentials and hold no data; OpenAPI is mapped in Development only.</summary>

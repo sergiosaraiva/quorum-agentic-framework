@@ -442,7 +442,7 @@ P-6 and P-9 have commands under Probe requests, run in R2. The others have no ru
 
 | Id | Behaviour to observe | Expected | Concerns |
 |----|----------------------|----------|----------|
-| P-1 | `POST /api/orders` with raw body `{"customerName":"\ud800","totalAmount":1}` | unknown; record the status | pending-probe item |
+| P-1 | `POST /api/orders` with raw body `{"customerName":"\ud800","totalAmount":1,"currency":"EUR"}` | unknown; record the status | pending-probe item |
 | P-2 | create, then get by id, compare the `createdAt` text | unknown; equal or differing precision | criterion 3 |
 | P-3 | `POST` without `customerName`, and with `null` | 400 keyed `customerName` | criterion 11 |
 | P-4 | a body over the size limit, sent through `WebApplicationFactory` with `TestServer`, then with `UseKestrel()` | unknown under `TestServer`; 413 under Kestrel; no row stored | criteria 44, 45 |

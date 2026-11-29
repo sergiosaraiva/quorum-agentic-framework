@@ -116,6 +116,7 @@ Hard: `VS-001` (all rungs; waived for R1 by `OD-006` and for R2 by `OD-008`; wai
 | 2026-11-28 | Local AI review round 1 (owner delegation): UX-7 and CM-31 now keep the not-applied hint hidden until the next submit or Clear filters, matching UXA-5; criterion 13, the S2b Total row and P-3 cite `BC-005` for two fraction digits only (`en-US` grouping is a design choice); the SEC-002 residual now cites the accepted-risk record `OD-037`; `OD-036` narrows its manual check to the `failed` state. No criterion changed in substance (main session) |
 | 2026-11-28 | Local AI review round 2 (owner delegation): criterion 29 notes that the accepted residual is `OD-037`. No criterion changed in substance (main session) |
 | 2026-11-28 | Local AI review round 3: `OD-037` rows added to the R3 risks table and the S5 decisions table; the R3 Deferred Playwright row calls the mocked rung a browser-level UI check and a deliberate exception to the real-API rule (`OD-036`). No criterion changed (main session) |
+| 2026-11-29 | R3 implemented: plan steps 1-9 in commit `4e436c5`, step 10 (docs) in the docs stage: the `frontend/CLAUDE.md` Errors and telemetry row (`OD-037`), the `INDEX.md` row, and two uncovered responses added to step 8 (a 403 from the authorization middleware, `OD-011`; a POST JSON binding-failure 400 outside Development). Reviews: quality-guardian, regression-detective and security found nothing blocking; test gaps QG-1, RD-2 and INFO-2 closed by test-automator: CM-34 amended, CM-37 to CM-39 and PT-3 added, the Create and GetById `Cache-Control` tests mapped to criterion 29. Status and Rung stay in `INDEX.md` (documentation-curator) |
 
 ---
 
@@ -882,7 +883,7 @@ Named UI constants in the component: `DISPLAY_LOCALE = 'en-US'`, `TOTAL_FORMAT =
 | 5 | `classifyOrdersError`, `isOrderPage` | `frontend/src/app/features/orders/orders-response.ts` (new), `orders-response.spec.ts` (new) | `creating-angular-api-clients`, `writing-angular-tests` | 2 | RS-1 to RS-9 |
 | 6 | Component: form, signals, pipeline (`defer`, `null` as the cancel signal), view rules, focus; template and styles moved to files | `frontend/src/app/features/orders/orders.component.ts`, `orders.component.html` (new), `orders.component.css` (new) | `frontend`, `managing-state-with-signals` | 1, 4, 5 | CM-1 to CM-36 |
 | 7 | Component tests; the three existing tests keep their intent (CM-2, CM-10, CM-19) | `frontend/src/app/features/orders/orders.component.spec.ts` | `writing-angular-tests` | 6 | CM-1 to CM-36 |
-| 8 | Backend hardening (SEC-001, `TQ-025`): on the `/api/orders` group, one `AddEndpointFilter` that sets `Cache-Control` to `CacheControlHeaderValue.NoStoreString` before calling the handler; a comment cites `TQ-025`. It covers every result the group's endpoints return: 200 (list, get by id), 201 (create), 400 validation problems and 404. [Updated 2026-11-28, review round 2: responses produced outside the filter chain may lack the header and carry no order data: binding failures raised before the filters run (for example a `BadHttpRequestException`, a 400 problem from the exception handler), the 401 of authentication, the 429 of the rate limiter and the 503 of the exception handler] | `src/Api/Features/Orders/OrdersEndpoints.cs`, `tests/Api.IntegrationTests/OrdersEndpointsTests.cs` | `backend`, `writing-integration-tests` | - | IT-1, IT-2 |
+| 8 | Backend hardening (SEC-001, `TQ-025`): on the `/api/orders` group, one `AddEndpointFilter` that sets `Cache-Control` to `CacheControlHeaderValue.NoStoreString` before calling the handler; a comment cites `TQ-025`. It covers every result the group's endpoints return: 200 (list, get by id), 201 (create), 400 validation problems and 404. [Updated 2026-11-28, review round 2: responses produced outside the filter chain may lack the header and carry no order data: binding failures raised before the filters run (for example a `BadHttpRequestException`, a 400 problem from the exception handler), the 401 of authentication, the 429 of the rate limiter and the 503 of the exception handler. Added 2026-11-29, R3 security review of the implementation: a 403 from the authorization middleware (unreachable today, `OD-011`) and, outside Development, a POST JSON binding-failure 400 written before the filters run] | `src/Api/Features/Orders/OrdersEndpoints.cs`, `tests/Api.IntegrationTests/OrdersEndpointsTests.cs` | `backend`, `writing-integration-tests` | - | IT-1, IT-2 |
 | 9 | Backend hardening (SEC-003, `TQ-026`; was cited as `TQ-025` before review round 2): `jwt.IncludeErrorDetails = env.IsDevelopment();` inside `.Configure<IOptions<AuthOptions>, IHostEnvironment>((jwt, auth, env) => { ... })`, the existing `Configure` of `JwtBearerOptions` with `IHostEnvironment` injected, not `builder.Environment` captured; a comment cites `TQ-026`. IT-3 expects false under `Testing` and true under `Development`. [Corrected 2026-11-28, pre-push gate QG-1 / RD-1: an earlier draft had the inverted form] | `src/Api/Program.cs`, `tests/Api.IntegrationTests/HostBehaviourTests.cs`, `tests/Api.IntegrationTests/ApiFactory.cs` (a container-free Development variant beside `BrokenDatabaseApiFactory`; added review round 3) | `backend`, `writing-integration-tests` | - | IT-3 |
 | 10 | Docs: one `frontend/CLAUDE.md` Conventions row: never log or render an `HttpErrorResponse` (its `message` and `url` hold the query string, which can carry personal data, `BQ-010`); any future client telemetry or RUM strips the query string of API URLs, Resource Timing entries included (SEC-002). Also this spec's revision log and the `INDEX.md` row in the PR | `frontend/CLAUDE.md`, this file, `docs/slices/INDEX.md` | `updating-internal-docs` (documentation-curator) | 7, 9 | `framework_lint.py`, `check_chunks.py` |
 | 11 | Manual browser check (`OD-036` mitigation; added review round 3): the producer runs the screen in a browser and records in the R3 PR description keyboard-only use, a 320 px width with no page-level horizontal scroll, and Enter-to-submit; the reviewer confirms it. [Narrowed 2026-11-28, pre-push gate QG-2: without a proxy (`TQ-023` option 3) a browser call to `/api/orders` is answered by the Angular dev server, so a browser reaches only the `failed` state (the 401 state is covered by CM-17 only); the check covers keyboard-only use of the filter form and of the `failed` state, a 320 px width with no page-level horizontal scroll on the form and the `failed` state, and Enter-to-submit from the text and date inputs. The table and paging at 320 px and keyboard paging are covered by component tests only (CM-21, CM-27, CM-30); their browser check is deferred to the Playwright rung with `page.route` mocks (`OD-036`)] | the R3 PR description | `evaluating-usability` | 10 | PR description |
@@ -899,6 +900,7 @@ Parity (xUnit, `tests/Api.UnitTests/OrdersFrontendParityTests.cs`):
 |----|------|----------|
 | PT-1 | `FrontendOrderStatuses_EqualOrderStatusesAll` | 11, 30, WA-4 |
 | PT-2 | `FrontendFilterKeys_EqualOrderListFilterKeys` (`CustomerNameKey`, `StatusKey`, `CreatedFromKey`, `CreatedToKey`) | 17, 30 |
+| PT-3 | [Added 2026-11-29, RD-2] `ParseQuotedArray_SingleQuotedTokens_ReturnsTheValuesInOrder` and `ParseQuotedArray_AnyTokenThatIsNotSingleQuoted_Fails` in `tests/Api.UnitTests/OrdersFrontendParityTests.cs` (the parser behind PT-1 and PT-2) | 30 |
 
 Service (Vitest, `frontend/src/app/features/orders/orders-api.service.spec.ts`):
 
@@ -970,9 +972,12 @@ Component (Vitest, `frontend/src/app/features/orders/orders.component.spec.ts`):
 | CM-31 | after a field-level 400 with a typed edit, the not-applied hint is absent and stays absent after a further edit; after the next successful submit, a new edit shows it again while typed differs from applied (DR-1; amended 2026-11-28, local AI review round 1, to match UXA-5) | UX-7, P-4 |
 | CM-32 | with page 1 of filter A shown, submit filter B and, while it loads, activate Next: the B request is cancelled, the request is A at page 2, and A page 2 is shown (DR-2) | 14, 25 |
 | CM-33 | with A page 1 shown, Next answers 429; Try again sends A at page 2 (DR-3) | 24, 25 |
-| CM-34 | with A shown, submit B and answer a field-level 400: `component['applied']()` equals A's query; clearing the typed edit hides Clear filters when A has no filter (DR-3) | 17, 27 |
+| CM-34 | with A shown, submit B and answer a field-level 400: `component['applied']()` equals A's query; clearing the typed edit hides Clear filters when A has no filter (DR-3) [Updated 2026-11-29, QG-1a: A is now filtered (`customerName` `A`); the test asserts `applied` equals A's query and that Clear filters stays after the typed name is cleared] | 17, 27 |
 | CM-35 | a customer name with a lone surrogate (`'\uD800'`): `Orders could not be loaded.` is shown, no request reaches `HttpTestingController`; a second search with a valid name sends one request and shows its rows (DR-4) | 23 |
 | CM-36 | a date input with `badInput` while a request is in flight: that `TestRequest` is cancelled, `Loading orders...` is gone, no new request, the incomplete-date error shows (DR-10) | 12 (P-5), 14, UX-13 |
+| CM-37 | [Added 2026-11-29, QG-1b] A shown, submit B, alert-level 400: the not-applied hint and A's rows stay visible, `applied` is A | 18, WA-13 |
+| CM-38 | [Added 2026-11-29, QG-1c] Next focused, past-end empty page: focus on the Results heading | 26, UX-4 |
+| CM-39 | [Added 2026-11-29, SEC INFO-2] name search answered 400 fields, 400 request, 429, 500 and status 0: no console method, storage, history or cookie write | 29 |
 
 Coverage per criterion (DR-5; `OD-036` is the accepted risk for the missing e2e suite, expiring 2027-05-28):
 
@@ -988,7 +993,7 @@ Coverage per criterion (DR-5; `OD-036` is the accepted risk for the missing e2e 
 | 15 | CM-10 | covered |
 | 16 | CM-11 | covered |
 | 17 | PT-2, RS-1, RS-3, RS-8, CM-7, CM-12, CM-14, CM-34 | covered |
-| 18 | RS-2, RS-3, RS-8, CM-13, CM-14 | covered |
+| 18 | RS-2, RS-3, RS-8, CM-13, CM-14, CM-37 (WA-13, added 2026-11-29) | covered |
 | 19 | RS-4, CM-15 | covered |
 | 20 | RS-5, CM-16 | covered |
 | 21 | RS-6, CM-17 | covered |
@@ -999,13 +1004,13 @@ Coverage per criterion (DR-5; `OD-036` is the accepted risk for the missing e2e 
 | 26 | CM-23 | covered |
 | 27 | CM-24, CM-34 | covered |
 | 28 | CM-25 | covered |
-| 29 | SV-6, CM-26, IT-1, IT-2 | covered; plus review (no other client sink) |
+| 29 | SV-6, CM-26, CM-39 (added 2026-11-29), IT-1, IT-2 (plus `Create_Created_HasCacheControlNoStore` and `GetById_Unknown_ReturnsNotFoundWithCacheControlNoStore`, added 2026-11-29) | covered; plus review (no other client sink) |
 | 30 | PT-1, PT-2, SV-1 to SV-5 | covered |
 | 31 | CM-3, CM-8, CM-21, CM-27, CM-30; plan step 11 (keyboard-only use of the form and the `failed` state, manual; the 401 state by CM-17 only) | partly covered. [Updated 2026-11-28, QG-2: keyboard-only use of the filter form and of the `failed` state (including Try again; the 401 state is reachable only in CM-17) is checked by hand in plan step 11; keyboard paging is covered by component tests only, and its browser check is deferred to the Playwright rung with `page.route` mocks (`OD-036`)] |
 | UX-1 | CM-5 | covered |
 | UX-2 | CM-10 to CM-19, CM-23, CM-29 | covered |
 | UX-3 | CM-12 | covered |
-| UX-4 | CM-20, CM-23, CM-25, CM-30 | covered |
+| UX-4 | CM-20, CM-23, CM-25, CM-30, CM-38 (added 2026-11-29) | covered |
 | UX-5 | CM-21 | covered |
 | UX-6 | CM-27 | covered |
 | UX-7 | CM-28, CM-31 | covered |

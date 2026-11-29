@@ -22,6 +22,7 @@ This file exists because it is loaded when you work under `frontend/`; the neare
 | TypeScript | `strict: true`; no `any` without a comment (Immutable Rule 6); prefer `unknown` plus narrowing |
 | Styling | plain CSS or SCSS with design tokens as custom properties; no third-party component library unless a recorded decision adds one |
 | Forms | typed reactive forms; validation messages next to the field |
+| Errors and telemetry | never log or render an `HttpErrorResponse`: its `message` and `url` hold the query string, which can carry personal data (BQ-010); map it to a fixed message. Any future client telemetry or real-user monitoring strips query strings, Resource Timing entries included (OD-037) |
 
 ## Tests
 

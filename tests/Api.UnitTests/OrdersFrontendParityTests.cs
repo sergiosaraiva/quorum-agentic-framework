@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Api.Features.Orders;
 using Infrastructure.Persistence.Entities;
@@ -6,7 +7,8 @@ namespace Api.UnitTests;
 
 /// <summary>
 /// WA-4, criterion 30 (VS-004 R3): the status choices and the filter query keys of the Angular screen equal the backend
-/// vocabulary. The test reads <c>frontend/src/app/features/orders/models.ts</c>; each constant sits on one line there.
+/// vocabulary. VS-001 criterion 31 (BQ-017): so do the response fields. The test reads
+/// <c>frontend/src/app/features/orders/models.ts</c>; each constant sits on one line there.
 /// </summary>
 public class OrdersFrontendParityTests
 {
@@ -29,6 +31,15 @@ public class OrdersFrontendParityTests
         Assert.Equal(
             [OrderListFilter.CustomerNameKey, OrderListFilter.StatusKey, OrderListFilter.CreatedFromKey, OrderListFilter.CreatedToKey],
             frontend);
+    }
+
+    [Fact]
+    public void FrontendOrderResponseFields_EqualOrderResponseProperties()
+    {
+        var frontend = ReadQuotedValues("ORDER_RESPONSE_FIELDS");
+
+        // The wire names: the API's JSON options use the camelCase web policy.
+        Assert.Equal(typeof(OrderResponse).GetProperties().Select(p => JsonNamingPolicy.CamelCase.ConvertName(p.Name)), frontend);
     }
 
     [Fact]

@@ -32,6 +32,19 @@ namespace Infrastructure.Migrations
                         .HasColumnType("timestamptz")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .HasColumnName("currency")
+                        .IsFixedLength();
+
                     b.Property<string>("CustomerName")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -61,6 +74,8 @@ namespace Infrastructure.Migrations
 
                     b.ToTable("order", null, t =>
                         {
+                            t.HasCheckConstraint("ck_order_currency", "currency ~ '^[A-Z]{3}$'");
+
                             t.HasCheckConstraint("ck_order_status", "status in ('draft','placed','paid','shipped','closed')");
                         });
                 });

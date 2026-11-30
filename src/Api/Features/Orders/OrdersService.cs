@@ -8,7 +8,8 @@ namespace Api.Features.Orders;
 
 public sealed class OrdersService(AppDbContext db, IOptions<OrdersOptions> options, TimeProvider clock)
 {
-    public async Task<OrderResponse> CreateAsync(CreateOrderRequest request, CancellationToken ct)
+    /// <summary>Stores a new order. <paramref name="createdBy"/> is the caller's subject id from the token, never from the request (BQ-018).</summary>
+    public async Task<OrderResponse> CreateAsync(CreateOrderRequest request, string createdBy, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         var order = new Order
@@ -16,10 +17,12 @@ public sealed class OrdersService(AppDbContext db, IOptions<OrdersOptions> optio
             Id = Guid.CreateVersion7(),
             CustomerName = request.CustomerName.Trim(),
             TotalAmount = request.TotalAmount,
+            Currency = request.Currency,
             // A new order starts as a draft: BC-001 lets the customer edit a draft freely (VS-005, TQ-010).
             Status = OrderStatuses.Draft,
             CreatedAt = now,
             UpdatedAt = now,
+            CreatedBy = createdBy,
         };
         db.Orders.Add(order);
         await db.SaveChangesAsync(ct);
@@ -87,5 +90,5 @@ public sealed class OrdersService(AppDbContext db, IOptions<OrdersOptions> optio
     }
 
     private static OrderResponse ToResponse(Order o) =>
-        new(o.Id, o.CustomerName, o.TotalAmount, o.Status, o.CreatedAt);
+        new(o.Id, o.CustomerName, o.TotalAmount, o.Currency, o.Status, o.CreatedAt);
 }

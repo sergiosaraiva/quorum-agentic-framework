@@ -10,13 +10,22 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
     internal static readonly string StatusCheck =
         $"status in ({string.Join(",", OrderStatuses.All.Select(s => $"'{s}'"))})";
 
+    /// <summary>Shape only, not ISO 4217 membership (BQ-017, OD-038), built from <see cref="Order.CurrencyLength"/>.</summary>
+    internal static readonly string CurrencyCheck = $"currency ~ '^[A-Z]{{{Order.CurrencyLength}}}$'";
+
     public void Configure(EntityTypeBuilder<Order> builder)
     {
-        builder.ToTable("order", t => t.HasCheckConstraint("ck_order_status", StatusCheck));
+        builder.ToTable("order", t =>
+        {
+            t.HasCheckConstraint("ck_order_status", StatusCheck);
+            t.HasCheckConstraint("ck_order_currency", CurrencyCheck);
+        });
         builder.HasKey(o => o.Id);
         builder.Property(o => o.Id).ValueGeneratedNever();
         builder.Property(o => o.CustomerName).HasMaxLength(Order.CustomerNameMaxLength).IsRequired();
         builder.Property(o => o.TotalAmount).HasPrecision(18, 2);
+        builder.Property(o => o.Currency).HasMaxLength(Order.CurrencyLength).IsFixedLength().IsRequired();
+        builder.Property(o => o.CreatedBy).HasMaxLength(Order.CreatedByMaxLength).IsRequired();
         builder.Property(o => o.Status).HasMaxLength(20).IsRequired();
         builder.Property(o => o.CreatedAt).HasColumnType("timestamptz");
         builder.Property(o => o.UpdatedAt).HasColumnType("timestamptz");

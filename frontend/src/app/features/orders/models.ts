@@ -3,9 +3,17 @@ export interface OrderResponse {
   id: string;
   customerName: string;
   totalAmount: number;
+  currency: string;
   status: string;
   createdAt: string;
 }
+
+// OrderResponse (Dtos.cs), field for field; checked by tests/Api.UnitTests/OrdersFrontendParityTests.cs. Keep it on one line.
+export const ORDER_RESPONSE_FIELDS = ['id', 'customerName', 'totalAmount', 'currency', 'status', 'createdAt'] as const satisfies readonly (keyof OrderResponse)[];
+
+// Compile-time only: the build fails when the interface has a field that the line above does not list.
+type NoneLeft<T extends never> = T;
+export type UnlistedOrderResponseFields = NoneLeft<Exclude<keyof OrderResponse, (typeof ORDER_RESPONSE_FIELDS)[number]>>;
 
 export interface PagedResponse<T> {
   items: T[];

@@ -28,6 +28,14 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public const string UserHeader = "X-Test-User";
     public const string DefaultTestUser = "test-user";
 
+    /// <summary>
+    /// Optional header choosing which subject claim the test principal carries (BQ-018): <see cref="SubOnlySubjectClaim"/> or
+    /// <see cref="NoSubjectClaim"/>; without the header it is <c>NameIdentifier</c>. The claim value is the test user.
+    /// </summary>
+    public const string SubjectClaimHeader = "X-Test-Subject-Claim";
+    public const string SubOnlySubjectClaim = "sub";
+    public const string NoSubjectClaim = "none";
+
     /// <summary>Hosting environment for the test host; override to test environment-specific behaviour.</summary>
     protected virtual string EnvironmentName => "Testing";
 
@@ -207,7 +215,14 @@ public sealed class TestAuthHandler(
         var user = Request.Headers.TryGetValue(ApiFactory.UserHeader, out var named) && !string.IsNullOrEmpty(named)
             ? named.ToString()
             : ApiFactory.DefaultTestUser;
-        var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user)], ApiFactory.TestScheme);
+        Claim[] claims = Request.Headers[ApiFactory.SubjectClaimHeader].ToString() switch
+        {
+            "" => [new Claim(ClaimTypes.NameIdentifier, user)],
+            ApiFactory.SubOnlySubjectClaim => [new Claim("sub", user)],
+            ApiFactory.NoSubjectClaim => [],
+            var other => throw new InvalidOperationException($"Unknown {ApiFactory.SubjectClaimHeader} value: {other}"),
+        };
+        var identity = new ClaimsIdentity(claims, ApiFactory.TestScheme);
         return Task.FromResult(AuthenticateResult.Success(
             new AuthenticationTicket(new ClaimsPrincipal(identity), ApiFactory.TestScheme)));
     }

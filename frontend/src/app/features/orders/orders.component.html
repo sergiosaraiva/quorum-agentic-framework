@@ -122,7 +122,7 @@
         @for (order of rows(); track order.id) {
           <tr>
             <td>{{ order.customerName }}</td>
-            <td class="num">{{ order.totalAmount | number: totalFormat : locale }}</td>
+            <td class="num">{{ order.currency }}&nbsp;{{ order.totalAmount | number: totalFormat : locale }}</td>
             <td>{{ order.status | titlecase }}</td>
             <td>
               <time [attr.datetime]="order.createdAt">{{ order.createdAt | date: createdFormat : createdTimeZone : locale }}</time>

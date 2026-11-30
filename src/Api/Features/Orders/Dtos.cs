@@ -6,7 +6,8 @@ namespace Api.Features.Orders;
 
 public sealed record CreateOrderRequest(
     [property: Required, StringLength(Order.CustomerNameMaxLength, MinimumLength = 1), NoNulCharacter] string CustomerName,
-    [property: Range(0.01, 1_000_000_000), MaxDecimalPlaces(2)] decimal TotalAmount);
+    [property: Range(0.01, 1_000_000_000), MaxDecimalPlaces(2)] decimal TotalAmount,
+    [property: Required, CurrencyCode] string Currency);
 
 /// <summary>Rejects values with more decimal places than the column stores (numeric(18,2)), so the 201 response equals the stored value.</summary>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Parameter)]
@@ -31,6 +32,21 @@ public sealed class NoNulCharacterAttribute : ValidationAttribute
 
     public override string FormatErrorMessage(string name) =>
         $"The field {name} must not contain the NUL character.";
+}
+
+/// <summary>
+/// A currency is exactly <see cref="Order.CurrencyLength"/> uppercase letters A to Z (BQ-017); ISO 4217 membership is not
+/// checked (OD-038). A character check, not a regular expression, so a padded value or a trailing newline fails.
+/// A missing value is left to <see cref="RequiredAttribute"/>. The message never echoes the input.
+/// </summary>
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Parameter)]
+public sealed class CurrencyCodeAttribute : ValidationAttribute
+{
+    public override bool IsValid(object? value) =>
+        value is not string s || (s.Length == Order.CurrencyLength && s.All(char.IsAsciiLetterUpper));
+
+    public override string FormatErrorMessage(string name) =>
+        $"The field {name} must be exactly {Order.CurrencyLength} uppercase letters A to Z.";
 }
 
 /// <summary>
@@ -79,6 +95,7 @@ public sealed record OrderResponse(
     Guid Id,
     string CustomerName,
     decimal TotalAmount,
+    string Currency,
     string Status,
     DateTimeOffset CreatedAt);
 

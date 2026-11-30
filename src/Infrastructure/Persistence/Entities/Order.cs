@@ -23,10 +23,22 @@ public sealed class Order
     /// <summary>Column length of <see cref="CustomerName"/>; shared by the EF configuration, the create request and the list filter.</summary>
     public const int CustomerNameMaxLength = 200;
 
+    /// <summary>Length of <see cref="Currency"/> (BQ-017); shared by the EF configuration, its check constraint and the request validation.</summary>
+    public const int CurrencyLength = 3;
+
+    /// <summary>Column length of <see cref="CreatedBy"/>, the OIDC <c>sub</c> length limit (BQ-018).</summary>
+    public const int CreatedByMaxLength = 255;
+
     public Guid Id { get; set; }
     public required string CustomerName { get; set; }
     public decimal TotalAmount { get; set; }
+
+    /// <summary>Three uppercase letters A to Z; membership in ISO 4217 is not checked (BQ-017, OD-038).</summary>
+    public required string Currency { get; set; }
     public required string Status { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+
+    /// <summary>The creator's subject id from the token (BQ-018). Pseudonymous personal data: never returned and never logged.</summary>
+    public required string CreatedBy { get; set; }
 }

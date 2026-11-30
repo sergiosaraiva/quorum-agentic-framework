@@ -306,12 +306,13 @@ public class LoadMeasurementTests
             ("given", Given), ("family", Family), ("givenCount", Given.Length), ("familyCount", Family.Length), ("customers", customers));
         await Exec(
             $"""
-            INSERT INTO "order" (id, customer_name, total_amount, status, created_at, updated_at)
-            SELECT gen_random_uuid(), c.name, round((r.amount * 5000)::numeric, 2),
+            INSERT INTO "order" (id, customer_name, total_amount, currency, status, created_at, updated_at, created_by)
+            SELECT gen_random_uuid(), c.name, round((r.amount * 5000)::numeric, 2), 'EUR',
                    CASE WHEN r.s < 0.40 THEN 'closed' WHEN r.s < 0.60 THEN 'shipped' WHEN r.s < 0.75 THEN 'paid'
                         WHEN r.s < 0.90 THEN 'placed' ELSE 'draft' END,
                    @fixed::timestamptz - (power(r.d, 1.5) * {HistoryDays} * interval '1 day'),
-                   @fixed::timestamptz - (power(r.d, 1.5) * {HistoryDays} * interval '1 day')
+                   @fixed::timestamptz - (power(r.d, 1.5) * {HistoryDays} * interval '1 day'),
+                   'load-seed'
             FROM (SELECT 1 + floor(power(random(), 3) * @customers)::int AS rank, random() AS s, random() AS d, random() AS amount
                   FROM generate_series(1, @rows)) r
             JOIN tmp_customer c ON c.rank = r.rank

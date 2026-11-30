@@ -107,6 +107,7 @@ function isOrder(value: unknown): value is OrderResponse {
     typeof value['customerName'] === 'string' &&
     typeof value['status'] === 'string' &&
     typeof value['totalAmount'] === 'number' &&
+    typeof value['currency'] === 'string' &&
     typeof value['createdAt'] === 'string' &&
     !Number.isNaN(Date.parse(value['createdAt']))
   );

@@ -95,7 +95,7 @@ describe('classifyOrdersError', () => {
 });
 
 describe('isOrderPage', () => {
-  const order = { id: 'a', customerName: 'Acme', totalAmount: 10, status: 'paid', createdAt: '2026-11-28T23:30:00.123456+00:00' };
+  const order = { id: 'a', customerName: 'Acme', totalAmount: 10, currency: 'EUR', status: 'paid', createdAt: '2026-11-28T23:30:00.123456+00:00' };
   const page = { items: [order], page: 1, pageSize: 20, totalCount: 1 };
 
   it('RS-9: accepts +00:00 and Z forms and an empty page', () => {
@@ -116,6 +116,9 @@ describe('isOrderPage', () => {
     ['a negative totalCount', { ...page, totalCount: -1 }],
     ['an item without id', { ...page, items: [{ ...order, id: undefined }] }],
     ['an item with a string total', { ...page, items: [{ ...order, totalAmount: '10' }] }],
+    ['an item without currency', { ...page, items: [{ ...order, currency: undefined }] }],
+    ['an item with a null currency', { ...page, items: [{ ...order, currency: null }] }],
+    ['an item with a numeric currency', { ...page, items: [{ ...order, currency: 978 }] }],
     ['an unparseable createdAt', { ...page, items: [{ ...order, createdAt: 'not a date' }] }],
     ['a null item', { ...page, items: [null] }],
   ])('RS-9: rejects %s', (_name, body) => {

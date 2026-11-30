@@ -14,7 +14,7 @@ const INCOMPLETE_DATE = 'Enter a full date, or clear the field.';
 const PAGE_SIZE = 20;
 
 function order(id: string, customerName = `Customer ${id}`, overrides: Partial<OrderResponse> = {}): OrderResponse {
-  return { id, customerName, totalAmount: 10, status: 'draft', createdAt: '2026-01-01T00:00:00Z', ...overrides };
+  return { id, customerName, totalAmount: 10, currency: 'EUR', status: 'draft', createdAt: '2026-01-01T00:00:00Z', ...overrides };
 }
 
 function pageOf(items: OrderResponse[], totalCount = items.length, page = 1) {
@@ -193,20 +193,30 @@ describe('OrdersComponent', () => {
     expect(must(form.querySelector<HTMLButtonElement>('button[type="submit"]'), 'submit button').form).toBe(form);
   });
 
-  it('CM-6: shows customer, grouped two-decimal total, capitalised status and the UTC created time', async () => {
+  it('CM-6: shows customer, currency with a grouped two-decimal total, capitalised status and the UTC created time', async () => {
     await loaded([
       order('1', 'Acme Ltd', { totalAmount: 1250, status: 'paid', createdAt: '2026-11-28T23:30:00.123456+00:00' }),
-      order('2', 'Beta Ltd', { totalAmount: 5.5, status: 'closed', createdAt: '2026-11-28T23:30:00Z' }),
+      order('2', 'Beta Ltd', { totalAmount: 5.5, currency: 'JPY', status: 'closed', createdAt: '2026-11-28T23:30:00Z' }),
     ]);
 
     const rows = [...el.querySelectorAll('tbody tr')].map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent?.trim()));
     expect(rows).toEqual([
-      ['Acme Ltd', '1,250.00', 'Paid', '2026-11-28 23:30'],
-      ['Beta Ltd', '5.50', 'Closed', '2026-11-28 23:30'],
+      ['Acme Ltd', 'EUR\u00A01,250.00', 'Paid', '2026-11-28 23:30'],
+      ['Beta Ltd', 'JPY\u00A05.50', 'Closed', '2026-11-28 23:30'],
     ]);
     const times = [...el.querySelectorAll('time')].map((t) => t.getAttribute('datetime'));
     expect(times).toEqual(['2026-11-28T23:30:00.123456+00:00', '2026-11-28T23:30:00Z']);
     expect([...el.querySelectorAll('th')].map((h) => h.textContent?.trim())).toEqual(['Customer', 'Total', 'Status', 'Created (UTC)']);
+  });
+
+  it('VS-001 criterion 32: a page with an item without a string currency gives the failed state and no rows', async () => {
+    const request = await load();
+
+    request.flush(pageOf([order('1'), { ...order('2'), currency: undefined } as unknown as OrderResponse]));
+    await settle();
+
+    expect(alertText()).toContain(FAILED_TEXT);
+    expect(el.querySelector('tbody tr')).toBeNull();
   });
 
   it('CM-7: renders markup in a customer name and in a 400 message as text', async () => {

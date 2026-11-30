@@ -30,9 +30,11 @@ public class OrdersSearchTests(ApiFactory factory) : IClassFixture<ApiFactory>
             Id = id ?? Guid.CreateVersion7(),
             CustomerName = customerName,
             TotalAmount = 10m,
+            Currency = "EUR",
             Status = status,
             CreatedAt = createdAt,
             UpdatedAt = createdAt,
+            CreatedBy = "seed-user",
         };
         db.Orders.Add(order);
         await db.SaveChangesAsync(Ct);

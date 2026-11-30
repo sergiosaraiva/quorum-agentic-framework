@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
 using System.Text.Json;
 using Api.Options;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -18,7 +19,7 @@ public static class OrdersEndpoints
 
         // TQ-025 (SEC-001): order data and filter text (personal data, BQ-010) must not be kept by a browser or proxy cache.
         // The filter sets the header before the handler runs, so it covers 200, 201, 400 and 404 results of this group.
-        // Responses produced outside the filter chain (401, 429, 503, a binding failure raised before the filters) carry no order data.
+        // Responses produced outside the filter chain (401, 403, 429, 503, a binding failure raised before the filters) carry no order data.
         group.AddEndpointFilter(async (context, next) =>
         {
             context.HttpContext.Response.Headers.CacheControl = CacheControlHeaderValue.NoStoreString;
@@ -42,8 +43,10 @@ public static class OrdersEndpoints
         group.MapGet("/{id:guid}", async Task<Results<Ok<OrderResponse>, NotFound>> (Guid id, OrdersService service, CancellationToken ct) =>
             await service.GetAsync(id, ct) is { } order ? TypedResults.Ok(order) : TypedResults.NotFound());
 
+        // Create also carries orders-create (BQ-018): a caller without a storable subject id gets 403 from the authorization
+        // middleware, before the body is read.
         group.MapPost("/", async Task<Results<Created<OrderResponse>, ValidationProblem>> (
-            CreateOrderRequest request, OrdersService service, CancellationToken ct) =>
+            CreateOrderRequest request, ClaimsPrincipal user, OrdersService service, CancellationToken ct) =>
         {
             var errors = Validate(request);
             if (errors.Count > 0)
@@ -51,9 +54,12 @@ public static class OrdersEndpoints
                 return TypedResults.ValidationProblem(errors);
             }
 
-            var created = await service.CreateAsync(request, ct);
+            // The orders-create policy has already refused a caller without a usable id, so the throw is not reachable.
+            var createdBy = OrdersAuthorization.CreatorId(user)
+                ?? throw new InvalidOperationException($"The {OrdersAuthorization.CreatePolicyName} policy let a caller without a creator id through.");
+            var created = await service.CreateAsync(request, createdBy, ct);
             return TypedResults.Created($"/api/orders/{created.Id}", created);
-        });
+        }).RequireAuthorization(OrdersAuthorization.CreatePolicyName);
 
         return app;
     }

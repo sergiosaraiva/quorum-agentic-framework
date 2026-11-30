@@ -120,6 +120,8 @@ Hard: `VS-001` (all rungs; waived for R1 by `OD-006` and for R2 by `OD-008`; wai
 | 2026-11-29 | R3 documentation review (DR-1, DR-2): plan steps 3, 7 and 8 list PT-1 to PT-3, CM-1 to CM-39 and IT-1, IT-2, IT-5, IT-6; the two Cache-Control tests added in the test stage get ids IT-5 and IT-6 (IT-4 stays retired). Local AI review round 2: coverage row 29 cites IT-5 and IT-6 by id, and step 6 lists CM-1 to CM-39. No criterion changed (main session) |
 | 2026-11-29 | R3 merged in #20; the Rungs R3 row carries the PR link (main session) |
 | 2026-11-29 | Criterion 13 and WA-10 clarified from the VS-001 analysis: "total with no currency" holds only until VS-001 R2 adds the order currency and shows it in the list (`BQ-017`); no behaviour of VS-004 R3 as merged changes (requirements-analyst) |
+| 2026-11-30 | CM-6 catalogue row updated with VS-001 R2: the list's total cell shows the currency before the amount (`BQ-017`, VS-001 criterion 32). No VS-004 criterion changed beyond the 2026-11-29 clarification of criterion 13 and WA-10 (code-engineer) |
+| 2026-11-30 | Dated notes added for VS-001 R2 on the R3 contract's `OrderResponse` snippet, the `isOrderPage` rule and the RS-9 catalogue row: `currency` is a required string (`BQ-017`). No VS-004 criterion changed (documentation-curator) |
 
 ---
 
@@ -789,6 +791,8 @@ export interface OrderListQuery extends OrderListFilters { page: number }
 export const NO_FILTERS: Readonly<OrderListFilters> = { customerName: '', status: '', createdFrom: '', createdTo: '' };
 ```
 
+[Updated 2026-11-30, VS-001 R2: `OrderResponse` also has a required `currency: string`, after `totalAmount`; the snippet above is the R3 contract as designed (`BQ-017`).]
+
 Query building, `OrdersApiService.list(query: OrderListQuery): Observable<PagedResponse<OrderResponse>>`:
 
 | Rule | Detail |
@@ -829,7 +833,7 @@ export type OrdersError =
 
 Rules: `errors` is read with bracket access (`noPropertyAccessFromIndexSignature`); a non-string entry is ignored; `title` and `detail` are never shown. `retryAfterSeconds` is `error.headers.get('Retry-After')`, accepted only when it matches `^\d+$`, is a safe integer and is at least 1; an HTTP-date, `0`, an absent header or an unreadable one (cross-origin, `TQ-023`) gives `null`, which shows the "Wait a moment" text.
 
-`isOrderPage(body: unknown)`: an object whose `items` is an array, `page` and `pageSize` are integers of at least 1 and `totalCount` an integer of at least 0. Each item has string `id`, `customerName`, `status`, number `totalAmount`, and a string `createdAt` for which `Date.parse` is not `NaN`. Otherwise the outcome is `failed`.
+`isOrderPage(body: unknown)`: an object whose `items` is an array, `page` and `pageSize` are integers of at least 1 and `totalCount` an integer of at least 0. Each item has string `id`, `customerName`, `status`, number `totalAmount`, and a string `createdAt` for which `Date.parse` is not `NaN`. Otherwise the outcome is `failed`. [Updated 2026-11-30, VS-001 R2: each item also needs a string `currency` (`BQ-017`).]
 
 ### State model (R3)
 
@@ -928,7 +932,7 @@ Responses (Vitest, `frontend/src/app/features/orders/orders-response.spec.ts`):
 | RS-6 | 401 gives `unauthenticated` with any body; 403 gives `forbidden` | 21, 22 |
 | RS-7 | status 0, 404, 500 and a non-`HttpErrorResponse` (for example a `URIError`) give `failed` | 23 |
 | RS-8 | non-string and empty message entries are ignored | 17, 18 |
-| RS-9 | `isOrderPage` rejects `null`, a string, a missing field, `pageSize` 0, an item without `id`, an unparseable `createdAt`; accepts `+00:00` and `Z` forms | 23 |
+| RS-9 | `isOrderPage` rejects `null`, a string, a missing field, `pageSize` 0, an item without `id`, an unparseable `createdAt`; accepts `+00:00` and `Z` forms [Updated 2026-11-30, VS-001 R2: also rejects an item whose `currency` is missing, `null` or a number (`BQ-017`)] | 23 |
 
 Integration (xUnit; added 2026-11-28; IT-1 and IT-2 on real PostgreSQL, `TQ-025`; IT-3 without a container, `TQ-026`; IT-4 dropped in review round 2):
 
@@ -949,7 +953,7 @@ Component (Vitest, `frontend/src/app/features/orders/orders.component.spec.ts`):
 | CM-3 | offers exactly the three labelled filters; status options `All statuses`, `Draft` ... `Closed` with lowercase values; no amount, sort or `cancelled` control | 11, 31, UX-12 |
 | CM-4 | typing or changing a control sends nothing | 12, WA-1 |
 | CM-5 | Search orders and `form.requestSubmit()` from the name input each send one request with `page=1` and only the non-blank values | 3, 12, UX-1, P-1 |
-| CM-6 | shows customer, `1,250.00`, `Paid` and `<time datetime>` `2026-11-28 23:30` for `+00:00` (six fraction digits) and `Z` forms; header `Created (UTC)`; labels `Created from (UTC date)`, `Created to (UTC date)` | 13, UX-12, P-3 |
+| CM-6 | shows customer, `1,250.00`, `Paid` and `<time datetime>` `2026-11-28 23:30` for `+00:00` (six fraction digits) and `Z` forms; header `Created (UTC)`; labels `Created from (UTC date)`, `Created to (UTC date)` [Updated 2026-11-30, VS-001 R2: the total cell is now the currency, a no-break space and the same two-decimal amount, `EUR 1,250.00` (`BQ-017`, VS-001 criterion 32)] | 13, UX-12, P-3 |
 | CM-7 | renders `<img src=x onerror=alert(1)>` in a customer name and in a 400 message as text (no `img` element) | 13, 17 |
 | CM-8 | status line `1,234 orders. Page 1 of 62.`, the filtered and singular variants | 13, 25, 31 |
 | CM-9 | keeps rows with `aria-busy="true"` while a second request runs; the first `TestRequest` is cancelled; only the second answer is shown | 14 |

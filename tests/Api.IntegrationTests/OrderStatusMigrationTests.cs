@@ -31,7 +31,9 @@ public class OrderStatusMigrationTests : IAsyncLifetime
             .UseSnakeCaseNamingConvention()
             .Options);
 
-    private async Task MigrateToAsync(string? target)
+    // These tests cover the status migration and insert the old column set, so they never migrate past it: the later
+    // currency migration refuses a table with rows (TQ-033).
+    private async Task MigrateToAsync(string target)
     {
         await using var db = NewContext();
         await db.GetService<IMigrator>().MigrateAsync(target, Ct);
@@ -92,7 +94,7 @@ public class OrderStatusMigrationTests : IAsyncLifetime
         var openBefore = await OtherColumnsOfAsync(open);
         var paidBefore = await OtherColumnsOfAsync(paid);
 
-        await MigrateToAsync(null);
+        await MigrateToAsync(StatusMigration);
 
         Assert.Equal(OrderStatuses.Draft, await StatusOfAsync(open));
         Assert.Equal(OrderStatuses.Paid, await StatusOfAsync(paid));
@@ -109,7 +111,7 @@ public class OrderStatusMigrationTests : IAsyncLifetime
         await InsertRawAsync(cancelled, "cancelled");
         await InsertRawAsync(open, "open");
 
-        var error = await Assert.ThrowsAnyAsync<Exception>(() => MigrateToAsync(null));
+        var error = await Assert.ThrowsAnyAsync<Exception>(() => MigrateToAsync(StatusMigration));
 
         Assert.Contains("BQ-009", error.ToString(), StringComparison.Ordinal);
         Assert.Contains("OD-013", error.ToString(), StringComparison.Ordinal);
@@ -124,7 +126,7 @@ public class OrderStatusMigrationTests : IAsyncLifetime
     [Fact]
     public async Task Up_AfterMigration_ConstraintAcceptsBc001StatesAndRejectsTheOldVocabulary()
     {
-        await MigrateToAsync(null);
+        await MigrateToAsync(StatusMigration);
 
         foreach (var state in OrderStatuses.All)
         {
@@ -141,7 +143,7 @@ public class OrderStatusMigrationTests : IAsyncLifetime
     [Fact]
     public async Task Down_Bc001Rows_AreMappedBackIntoTheOldVocabulary()
     {
-        await MigrateToAsync(null);
+        await MigrateToAsync(StatusMigration);
         var expected = new Dictionary<string, string>
         {
             [OrderStatuses.Draft] = "open",

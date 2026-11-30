@@ -8,7 +8,7 @@ Status values: `Proposed`, `Analysed`, `Ready`, `In progress`, `Done`, `Blocked`
 
 | Id | Slice | Depends on (hard) | Value | Urgency | Unblocks | Effort | Priority | Readiness | Status | Rung | PR |
 |----|-------|-------------------|:-----:|:-------:|:--------:|:------:|:--------:|-----------|--------|------|----|
-| VS-001 | Orders: create and list (example) | none | 5 | 5 | 3 | 3 | 7.67 | R1 on main; R2 in review; Ready for R3, R4 (S1-S5 done; [spec](VS-001-orders-create-and-list.md)) | In progress | R1 | n/a (example) |
+| VS-001 | Orders: create and list (example) | none | 5 | 5 | 3 | 3 | 7.67 | R1, R2 on main; Ready for R3, R4 (S1-S5 done; [spec](VS-001-orders-create-and-list.md)) | In progress | R2 | n/a (example) (R1), [#23](https://github.com/sergiosaraiva/quorum-agentic-framework/pull/23) (R2) |
 | VS-002 | Invoices: generate from order (example) | VS-001 | 4 | 3 | 2 | 3 | 5.33 | Analysed (TQ-001 answered, OD-014) | Analysed | - | - |
 | VS-003 | Refunds: partial refund (example) | VS-002 | 3 | 2 | 1 | 5 | 2.20 | Analysed (BQ-001 answered, OD-009) | Analysed | - | - |
 | VS-004 | Order search and filters (example) | VS-001; R2 also VS-005 | 3 | 2 | 0 | 3 | 3.33 | R1, R2, R3 merged (#5, #9, #20; R3 under the OD-035 waiver); not Done: criteria deferred to a browser rung (OD-036) | In progress | R3 | [#5](https://github.com/sergiosaraiva/quorum-agentic-framework/pull/5) (R1), [#9](https://github.com/sergiosaraiva/quorum-agentic-framework/pull/9) (R2), [#20](https://github.com/sergiosaraiva/quorum-agentic-framework/pull/20) (R3) |
@@ -88,3 +88,4 @@ Decided, with the code follow-up done (2026-11-20, slice follow-up PR): OD-011 (
 | 2026-11-29 | VS-001 planning docs review fixes: BQ-028 (name length, answered) and BQ-029 (creator id retention, open, non-blocking, added to Open blockers) recorded; TQ-029 answer clarified; readiness, status and Rung unchanged | requirements-analyst |
 | 2026-11-29 | VS-001: TQ-034 (limiter partition-key defect in built code, answered: fixed in R3) recorded; OD-040 mitigation now names `orders-create`; readiness, status and Rung unchanged | requirements-analyst |
 | 2026-11-30 | VS-001 R2 (currency and creator) in review; Readiness cell updated; TQ-035 (U+0000 in the subject id, answered) recorded; status stays In progress, Rung stays R1; the PR link is added once the PR number exists | documentation-curator |
+| 2026-11-30 | VS-001 R2 merged ([#23](https://github.com/sergiosaraiva/quorum-agentic-framework/pull/23), merge commit `dac2150`): Rung R1 -> R2; status stays In progress | session |

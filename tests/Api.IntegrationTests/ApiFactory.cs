@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Api.Features.Orders;
@@ -121,15 +122,21 @@ public sealed class TinyLimitsApiFactory : ApiFactory
     public const string BoomRoute = "/__test/boom";
     public const string BoomMessage = "zzsecret-exception-text-zz";
 
-    /// <summary>Test-only route under the orders list rate-limit policy that stays in flight until <see cref="ReleaseHold"/> is called.</summary>
+    /// <summary>Test-only route under the orders list rate-limit policy that stays in flight until its <see cref="ListHold"/> gate is released.</summary>
     public const string HoldRoute = "/__test/hold";
 
-    private readonly TaskCompletionSource _holdEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly TaskCompletionSource _holdRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    /// <summary>The same under the create policy, released through <see cref="CreateHold"/>.</summary>
+    public const string HoldCreateRoute = "/__test/hold-create";
 
-    public Task HoldEntered => _holdEntered.Task;
+    // One gate per test user (the X-Test-User header), so every test holds its own request on the shared host.
+    private readonly ConcurrentDictionary<string, HoldGate> _listHolds = new();
+    private readonly ConcurrentDictionary<string, HoldGate> _createHolds = new();
 
-    public void ReleaseHold() => _holdRelease.TrySetResult();
+    public HoldGate ListHold(string user) => _listHolds.GetOrAdd(user, _ => new HoldGate());
+
+    public HoldGate CreateHold(string user) => _createHolds.GetOrAdd(user, _ => new HoldGate());
+
+    private static string HeldUser(HttpContext context) => context.Request.Headers[UserHeader].ToString();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -149,15 +156,39 @@ public sealed class TinyLimitsApiFactory : ApiFactory
                     await db.Database.ExecuteSqlRawAsync("SELECT pg_sleep(5)", ct);
                     return Results.Ok();
                 });
-                e.MapGet(HoldRoute, async () =>
+                e.MapGet(HoldRoute, async (HttpContext context) =>
                 {
-                    owner._holdEntered.TrySetResult();
-                    await owner._holdRelease.Task;
+                    await owner.ListHold(HeldUser(context)).HoldAsync();
                     return Results.Ok();
                 }).RequireRateLimiting(OrdersRateLimit.PolicyName);
+                e.MapPost(HoldCreateRoute, async (HttpContext context) =>
+                {
+                    await owner.CreateHold(HeldUser(context)).HoldAsync();
+                    return Results.Ok();
+                }).RequireRateLimiting(OrdersRateLimit.CreatePolicyName);
                 e.MapGet(BoomRoute, () => { throw new InvalidOperationException(BoomMessage); });
             });
         };
+    }
+}
+
+/// <summary>Lets a test keep one request in flight: it waits for <see cref="Entered"/> and ends the request with <see cref="Release"/>.</summary>
+public sealed class HoldGate
+{
+    /// <summary>Fails a test whose held request never arrives, instead of hanging the run.</summary>
+    private static readonly TimeSpan EnterTimeout = TimeSpan.FromSeconds(30);
+
+    private readonly TaskCompletionSource _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public Task Entered => _entered.Task.WaitAsync(EnterTimeout, TestContext.Current.CancellationToken);
+
+    public void Release() => _release.TrySetResult();
+
+    internal Task HoldAsync()
+    {
+        _entered.TrySetResult();
+        return _release.Task;
     }
 }
 

@@ -19,6 +19,8 @@ public class HostStartValidationTests
     [InlineData("RateLimiting:WindowSeconds", "0")]
     [InlineData("Database:CommandTimeoutSeconds", "0")]
     [InlineData("Orders:MaxPageNumber", "0")]
+    [InlineData("Orders:MaxCreateRequestBytes", "2047")]
+    [InlineData("Orders:MaxCreateRequestBytes", "1048577")]
     [InlineData("RateLimiting:ConcurrentRequestsPerUser", "0")]
     [InlineData("Database:RetryAfterSeconds", "0")]
     [InlineData("Database:MaxPoolSize", "0")]

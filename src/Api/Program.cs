@@ -45,10 +45,10 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
     });
 builder.Services.AddAuthorization(o => o.AddOrdersPolicy());
 
-// TQ-007 (OD-018): built-in per-user rate limiter; limits come from the validated RateLimiting options.
+// TQ-007 (OD-018), TQ-028: built-in per-user rate limiter; limits come from the validated RateLimiting options.
 builder.Services.AddRateLimiter(_ => { });
 builder.Services.AddOptions<RateLimiterOptions>()
-    .Configure<IOptions<RateLimitingOptions>>((rl, limits) => rl.AddOrdersListPolicy(limits.Value));
+    .Configure<IOptions<RateLimitingOptions>>((rl, limits) => rl.AddOrdersRateLimits(limits.Value));
 
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = DatabaseTimeoutProblem.Customize);
 // TQ-005 (OD-016): a malformed request (for example invalid JSON) is a client error, not a 500, also in Development where
@@ -64,6 +64,7 @@ app.UseExceptionHandler();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter(); // after authentication: the limiter partitions on the authenticated principal
+app.UseDeclaredRequestBodyLimit(); // TQ-029: after the limiter, so 429 comes before 413
 
 // Anonymous on purpose: Liveness and readiness probes carry no credentials and the responses hold no data.
 // Liveness runs no checks (never touches the database); readiness runs the checks tagged "ready" (database).

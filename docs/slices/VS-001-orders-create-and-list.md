@@ -20,7 +20,7 @@ A user can create an order (customer name, total amount, currency) and see it in
 | `orders` is the policy seam for all orders endpoints; from R2 `orders-create` is where create-only rights attach | `OD-011`, `BQ-021` (History) |
 | The customer name is personal data; its client handling | `OD-012`, `BQ-010`, `BQ-023` |
 
-Gaps: every question found by the S1 analysis is answered (`BQ-016` to `BQ-023`, `TQ-027` to `TQ-032`), as are those of the S2b pass (`BQ-024` to `BQ-026`), the `BC-005` chunk follow-up (`BQ-027`) and the name length (`BQ-028`). One question is open and non-blocking: retention of `created_by` (`BQ-029`). The S3 design recorded what the R2 migration does with existing rows: it aborts (`TQ-033`). A defect in the built concurrency limiter is recorded as `TQ-034`, fixed in R3. R2 recorded that a subject id containing U+0000 is unusable for create (`TQ-035`).
+Gaps: every question found by the S1 analysis is answered (`BQ-016` to `BQ-023`, `TQ-027` to `TQ-032`), as are those of the S2b pass (`BQ-024` to `BQ-026`), the `BC-005` chunk follow-up (`BQ-027`) and the name length (`BQ-028`). Two questions are open and non-blocking: retention of `created_by` (`BQ-029`) and whether Immutable Rule 4 applies to test projects (`TQ-036`, raised 2026-12-01 in the R3 review). The S3 design recorded what the R2 migration does with existing rows: it aborts (`TQ-033`). A defect in the built concurrency limiter is recorded as `TQ-034`, fixed in R3. R2 recorded that a subject id containing U+0000 is unusable for create (`TQ-035`).
 
 ## Rungs ladder
 
@@ -38,7 +38,7 @@ Search, filters and the list screen are specified in [VS-004](VS-004-order-searc
 |---|---------------------|------|
 | 1 | Given an authenticated caller and a valid body, when `POST /api/orders` is called, then 201 and the order can be read by its id (as built at `8ca36e9`) | integration: `Create_ValidRequest_ReturnsCreatedAndIsReadable` |
 | 2 | Given a create, then the 201 has `Location: /api/orders/{id}` (as built at `8ca36e9`) | integration: new in R3 |
-| 3 | Given a create, then the 201 body equals what `GET /api/orders/{id}` returns (as built per the baseline audit; unverified until P-2) | integration: `Create_TwoDecimalPlaces_ResponseEqualsStoredValue` (total only); other fields new in R3; `createdAt` precision pending probe P-2 |
+| 3 | Given a create, then the 201 body equals what `GET /api/orders/{id}` returns (as built per the baseline audit; `createdAt` text equal, P-2) | integration: `Create_TwoDecimalPlaces_ResponseEqualsStoredValue` (total only); `Create_ResponseBody_EqualsGetById_IncludingTheCreatedAtText` (all fields, `createdAt` text included; new in R3) |
 | 4 | Given a create, then the status is `draft` (`OD-007`) | integration: `Create_ValidRequest_ReturnsCreatedAndIsReadable` |
 | 5 | Given a create, then `createdAt` and `updatedAt` come from the injected `TimeProvider` and are equal (as built at `8ca36e9`) | integration: new in R3 |
 | 6 | Given a body that also sends `id`, `status` or `createdAt`, then they are ignored (as built at `8ca36e9`) | integration: new in R3 |
@@ -46,7 +46,7 @@ Search, filters and the list screen are specified in [VS-004](VS-004-order-searc
 | 8 | Given a name of 200 characters, then it is accepted (`BQ-028`) | integration: new in R3 |
 | 9 | Given a name of 201 characters, then 400 (`BQ-028`) | integration: `Create_CustomerNameOf201Characters_ReturnsValidationProblem` (asserts the status only; the `customerName` key is new in R3) |
 | 10 | Given an empty or whitespace-only name, then 400 keyed `customerName` (as built at `8ca36e9`) | integration: `Create_InvalidRequest_ErrorKeysAreExactlyTheCamelCaseMemberNames` (empty); whitespace-only new in R3 |
-| 11 | Given a missing or `null` name, then 400 keyed `customerName` (as built per the baseline audit; unverified until P-3) | integration: new in R3; pending probe P-3 |
+| 11 | Given a missing or `null` name, then 400 keyed `customerName` (as built per the baseline audit; confirmed by P-3) | integration: `Create_NameMissingNullOrWhitespaceOnly_ReturnsValidationProblemKeyedCustomerName` (new in R3) |
 | 12 | Given a name containing NUL, then 400 keyed `customerName` (`OD-020`); other control and bidirectional characters are accepted (`BQ-022`) | integration: `Create_CustomerNameWithNul_ReturnsValidationProblemKeyedCustomerName`; unit: `NoNulCharacter_RejectsOnlyU0000` (covers a control character; a bidirectional one is new in R3) |
 | 13 | Given a total with more than two decimals, then 400 keyed `totalAmount` (`BC-005`, `BQ-020`) | integration: `Create_MoreThanTwoDecimalPlaces_ReturnsValidationProblem` |
 | 14 | Given a total of 0.01 or 1000000000, then accepted; negative, 0 or 1000000000.01, then 400 (`BQ-020`) | integration: `Create_InvalidAmount_ReturnsValidationProblem` (0, status only); the other values new in R3 |
@@ -120,9 +120,9 @@ Exact texts are those of the Microcopy table under [S2b UX](#s2b-ux). A screen d
 | 64 | Given a name or currency blank after trim, a blank total, or a trimmed total that is not `^\d+(\.\d{1,2})?$` (`1,250`, `1.005`, `12e3`), when submitted, then no request is sent, the message for each field is shown and linked by `aria-describedby`, the alert shows the summary and the first invalid field has focus (`BQ-025`) | component |
 | 65 | Given each row of the S2b state matrix, then it is reachable and shows its exact text (`BQ-016`) | component |
 
-### Pending probe (no outcome asserted yet)
+### Probe P-1: lone surrogate in the name (settled in R3)
 
-A name containing a lone surrogate (`"\ud800"`) may answer 500 (probe P-1). The expected outcome is set after the probe and its test lands in R3.
+A name containing a lone surrogate (`"\ud800"`) never answers 5xx; the outcome is under Probe outcomes (R3), P-1. It is covered by `OD-016` (an unreadable body is a 400, not a 500).
 
 ### Working assumptions (safe, reversible)
 
@@ -169,7 +169,7 @@ S3 design (solution-architect, 2026-11-29, against `8ca36e9`). This is the singl
 | Body cap (`TQ-029`) | two parts with one value, `Orders:MaxCreateRequestBytes`, read once at mapping. (1) The built-in `IRequestSizeLimitMetadata` on `POST` (`RequestSizeLimitAttribute`): the server stops any longer body while it is read, chunked bodies included. Outside Development the framework likely answers that itself with a bare 413, which never reaches `DatabaseTimeoutProblem.SelectStatusCode` (see the `Program.cs` comment on `BadHttpRequestException`; P-8). (2) A small middleware, `src/Api/Common/RequestBodyLimit.cs`, registered after `UseRateLimiter`. When the endpoint carries that metadata and the declared `Content-Length` is larger, it answers 413 through `IProblemDetailsService` before binding. Criterion 44 asserts case (2) with length-declared content (`PostAsJsonAsync` declares no length) and case (1) by status and no stored row; P-4 and P-8 record what case (1) answers. Nothing is stored in either case, and a bare 413 is accepted for case (1) (`TQ-029`) | an endpoint filter (it runs after binding); one server-wide limit (not per endpoint) |
 | Trim, then validate (`TQ-027`) | `CreateOrderRequest.Normalized()` trims the name null-safely (`CustomerName?.Trim()`), so a missing or `null` name reaches validation and stays a 400, never a 500 (criterion 11); a `!`, if the compiler needs one, carries the comment of Immutable Rule 4. The endpoint validates the normalized request, and the service stores it as given (its `Trim` moves out) | trimming after validation (the code at `8ca36e9`) |
 | Logs (`TQ-031`) | `src/Api/appsettings.json`: `Logging:Console:FormatterName` `json` and `Logging:Console:FormatterOptions:IncludeScopes` `true`. One source-generated `[LoggerMessage]` in `OrdersService` (made `partial`) after `SaveChangesAsync`, carrying the order id only | an OpenTelemetry package (`OD-042`) |
-| Meters (`TQ-031`) | the built-in meter `Microsoft.AspNetCore.Hosting`, histogram `http.server.request.duration`, tags `http.route` and `http.response.status_code` (names pending P-7) | a custom counter (duplicates the built-in) |
+| Meters (`TQ-031`) | the built-in meter `Microsoft.AspNetCore.Hosting`, histogram `http.server.request.duration`, tags `http.route` and `http.response.status_code` (confirmed by P-7) | a custom counter (duplicates the built-in) |
 | Create form placement | a standalone `OrderCreateComponent` (selector `app-order-create`), a sibling placed above `<app-orders>` (UXB-3), wired by the app shell `frontend/src/app/app.ts`. It outputs `created` after a success and after an unknown outcome; the shell then calls the public `OrdersComponent.refresh()`, which sends page 1 with the applied filters through the existing `send` path. For the filter sentence, the shell binds the list's public read-only `filtersApplied` signal to the form's input of the same name | a child inside `OrdersComponent` (the list spec's helpers take the first `role` and label and match `/api/orders` by URL only, UXB-3); a signal store (one event and one flag, one consumer each); a routed page (the app has no router) |
 
 `POST /api/orders` precedence: 401 (authentication), then 403 (`orders-create`), then 429 (concurrency, then window), then 413 (body over the cap) or 400 (unreadable JSON), then 400 (validation, camelCase keys), then 201.
@@ -230,6 +230,7 @@ Each rung merges on its own and leaves the product working. R2 changes the creat
 | 2026-11-29 | Last fixes to the planning docs: the limiter-key defect recorded as `TQ-034` and stated in both orders (Design, criterion 66 with the reverse case, R3 tests, S5); criterion 21 names the binding-failure 400; the `BQ-021` row and the accepted-risk line follow the `orders-create` narrowing. Result unchanged (requirements-analyst) |
 | 2026-11-30 | R2: `TQ-035` (U+0000 in the subject id, 403, no fallback) recorded and added to criterion 36, WA-1, Grounding, Design, the R2 test list and S5; the Risks row on the limiter's blank-claim handling states why it is not changed (`OD-026`); two built R2 tests named (criterion 18, R2 test list); probe outcomes P-5, P-6 and P-9 and the R2 pickup delta recorded (documentation-curator) |
 | 2026-11-30 | Rungs table: the PR of R2 set to #23 (merge commit `dac2150`) (session) |
+| 2026-12-01 | R3 (create hardening and observability) in review: probe outcomes P-1 to P-4, P-7 and P-8 recorded; "pending" wording cleared in criteria 3 and 11, the P-1 section, the Meters row and the S3 risk "Body cap in the test host"; "R3 accepted risks and limits" note added; `TQ-036` (Immutable Rule 4 in tests, open, non-blocking) recorded and listed in Gaps, S1 and S5; the R3 PR column stays `-` until the PR exists (documentation-curator) |
 
 ---
 
@@ -243,7 +244,7 @@ Baseline commit: `8ca36e9` (2026-11-29, `main`). Analyst: `requirements-analyst`
 |----------|---------|--------|
 | What must the product do? | A draft is edited freely (no initial state is named; `OD-007` makes it `draft`); state changes record time and acting user; amounts have two decimals and a currency; one currency per order; the total is the sum of rounded line totals; an invoice copies lines and currency | `BC-001`, `BC-005`, `BC-002`, `OD-007` |
 | Prior decisions that apply | Money type and currency column; NUL rejection; camelCase error keys; explicit parsing and 400s; visibility; limits and timeouts; partition claim; no API version; client handling of the name; no-store | `OD-001`, `OD-020`, `OD-019`, `OD-016`, `OD-011`, `OD-018`, `OD-025`, `OD-029`, `OD-030`, `OD-026`, `OD-024`, `OD-012`, `BQ-010`, `TQ-025` |
-| Open records touching this slice | `TQ-017` (search index; open, non-blocking, belongs to `VS-004`); `BQ-029` (retention of `created_by`; open, non-blocking) | `TQ-017`, `BQ-029` |
+| Open records touching this slice | `TQ-017` (search index; open, non-blocking, belongs to `VS-004`); `BQ-029` (retention of `created_by`; open, non-blocking); `TQ-036` (Immutable Rule 4 in tests; open, non-blocking, added 2026-12-01) | `TQ-017`, `BQ-029`, `TQ-036` |
 | Silent or conflicting | Silent: who creates, amount bounds, name length, characters and trimming, retention of the creator id, create limits, body size, idempotency, observability scope, create screen, browser tests, and (from S2b) form error wording, client checks and frequency of use. Conflicting: no currency and no acting user in the code; caller-entered total | `BQ-016` to `BQ-026`, `BQ-028`, `BQ-029`, `TQ-027` to `TQ-032` |
 
 Business KB: `stats` shows 39 chunks; searches on creation, who may create, customer name, currency, lines and acting user returned no rule beyond `BC-001`, `BC-002` and `BC-005`.
@@ -395,7 +396,7 @@ Done by the `solution-architect` on 2026-11-29: see [Design](#design) and [Rungs
 |------|--------|
 | Existing tests break in R2 | `new CreateOrderRequest(...)` calls in `OrdersEndpointsTests`; `new Order` seeds in `OrdersSearchTests`; raw inserts in `OrderStatusMigrationTests` and the explicit `LoadMeasurementTests` lack `currency`. With an abort on existing rows, `Up_OpenAndPaidRows_AreMappedToDraftAndPaid` can no longer migrate to the latest version and must target `AlignOrderStatusesToBc001` |
 | Local databases with orders | the migration stops on them (`TQ-033`) |
-| Body cap in the test host | whether the in-process test server enforces a request size limit is unverified (P-4) |
+| Body cap in the test host | settled by P-4: `TestServer` cannot apply the framework part of the cap, so the declared-length middleware answers there and the chunked case runs under Kestrel (Probe outcomes, R3) |
 | Test identity | `TestAuthHandler` always issues `NameIdentifier`; criteria 33 and 36 need `sub` only, no claim and long values |
 | Concurrency limiter | the global limiter in `OrdersRateLimit` matches the list policy name only |
 | OpenAPI | `OpenApi_InDevelopment_DocumentsTheOrdersResponseStatuses` lists 201 and 400 for `POST` |
@@ -436,16 +437,17 @@ Follow-on: `VS-002` pickup must resolve order lines first (`BQ-019`). `VS-004` c
 | BQ-029 | BQ | privacy-owner | none (working assumption: kept as long as the order) | no: open; answer before the first deployment holding real data |
 | TQ-034 | TQ | tech-lead | R3 | yes: the built limiter key collision is fixed in R3 (criterion 66) |
 | TQ-035 | TQ | tech-lead | R2 | yes: a subject id containing U+0000 is unusable, 403, no fallback (recorded during R2) |
+| TQ-036 | TQ | tech-lead | none (working assumption: the rule applies to tests; new test code avoids `!`) | no: open, non-blocking; the 9 existing lines (10 uses) in `tests/` wait for the answer |
 
 Accepted risks for the owner to see (all expire 2027-05-29): `OD-038` non-existent currency code; `OD-039` caller-entered total; `OD-040` any authenticated caller with a usable subject claim creates; `OD-041` duplicate drafts; `OD-042` no export or alarms; `OD-043` no browser journey.
 
 ### Unverified behaviour, settled by the first test of its rung
 
-P-5, P-6 and P-9 were settled in R2 (see Probe outcomes below; P-6 and P-9 have commands under Probe requests). The others have no runnable command today: each needs code or a test that its rung writes, which then settles it.
+P-5, P-6 and P-9 were settled in R2 and P-1 to P-4, P-7 and P-8 in R3 (see Probe outcomes below; P-6 and P-9 have commands under Probe requests). The Expected column is what was expected before the probe; the outcomes are below.
 
 | Id | Behaviour to observe | Expected | Concerns |
 |----|----------------------|----------|----------|
-| P-1 | `POST /api/orders` with raw body `{"customerName":"\ud800","totalAmount":1,"currency":"EUR"}` | unknown; record the status | pending-probe item |
+| P-1 | `POST /api/orders` with raw body `{"customerName":"\ud800","totalAmount":1,"currency":"EUR"}` | unknown; record the status | the P-1 section above |
 | P-2 | create, then get by id, compare the `createdAt` text | unknown; equal or differing precision | criterion 3 |
 | P-3 | `POST` without `customerName`, and with `null` | 400 keyed `customerName` | criterion 11 |
 | P-4 | a body over the size limit, sent through `WebApplicationFactory` with `TestServer`, then with `UseKestrel()` | unknown under `TestServer`; 413 under Kestrel; no row stored | criteria 44, 45 |
@@ -474,6 +476,30 @@ P-5 is covered by the named test. The P-6 and P-9 outcomes, and the pickup compa
 | P-5 | `eur`, `EU`, `E1R` and `ÉUR` are refused by `ck_order_currency`; `EUR` is accepted (`OrderCurrencyAndCreatorMigrationTests`) |
 | P-6 | the scaffold had `defaultValue: ""` on both columns; it was removed. The reviewed SQL has the `DO` block first, then `ADD ... NOT NULL` with no `DEFAULT`, then the check. The `--idempotent` script was also applied twice to a throwaway `postgres:16-alpine` database with no error |
 | P-9 | passed |
+
+### Probe outcomes (R3, recorded 2026-12-01)
+
+Each outcome is covered by the named tests under `tests/Api.IntegrationTests/`. documentation-curator confirmed that the tests exist; it did not run them.
+
+| Id | Outcome |
+|----|---------|
+| P-1 | A lone surrogate (`"\ud800"`) in the name never gives a 5xx. In the Testing environment the answer is a bare 400 with an empty body (no `customerName` key), raised by the body binder before the handler. In Development it is a 400 `application/problem+json` with no exception text and no echo of the input. Raw invalid UTF-8 (`0xFF`) is also a 400 with nothing stored, and in Development a problem body with no exception text. A lone surrogate stores nothing either. Covered by `OD-016` (an unreadable body is a 400, not a 500). Tests: `OrdersEndpointsTests.Create_CustomerNameWithALoneSurrogate_ReturnsBadRequestAndStoresNothing`, `OrdersEndpointsTests.Create_BodyWithInvalidUtf8_ReturnsBadRequestAndStoresNothing`, `OrdersListParsingTests.BadHttpRequestMappingTests.Post_CustomerNameWithALoneSurrogate_InDevelopment_Returns400ProblemDetailsWithoutExceptionText` and `OrdersListParsingTests.BadHttpRequestMappingTests.Post_BodyWithInvalidUtf8_InDevelopment_Returns400ProblemDetailsWithoutExceptionText` |
+| P-2 | The 201 body equals the later `GET`, including the `createdAt` text, because `OrdersService.CreateAsync` truncates the clock to whole microseconds (PostgreSQL precision). Tests: `OrdersEndpointsTests.Create_ResponseBody_EqualsGetById_IncludingTheCreatedAtText`, `OrdersEndpointsTests.Create_Timestamps_ComeFromTheClockAndAreEqual` |
+| P-3 | A missing or `null` name is a 400 keyed only `customerName`. Test: `OrdersEndpointsTests.Create_NameMissingNullOrWhitespaceOnly_ReturnsValidationProblemKeyedCustomerName` |
+| P-4 | Under `TestServer` the framework logs that the body size limit cannot be applied (no `IHttpMaxRequestBodySizeFeature`), and its client buffers content and always sets a `Content-Length`, so a chunked body cannot be sent in process; there the 413 comes from the declared-length middleware (`src/Api/Common/RequestBodyLimit.cs`). Under Kestrel a chunked oversize body gets 413 and nothing is stored. Tests are in `BodySizeLimitTests` (`Create_ContentWithNoComputedLength_UnderTestServer_IsAnsweredByTheDeclaredLengthCheckNotTheFramework`, `Create_ChunkedBodyOverTheCap_UnderKestrel_Returns413AndStoresNothing`) |
+| P-7 | Meter `Microsoft.AspNetCore.Hosting`, histogram `http.server.request.duration`, tags `http.route` and `http.response.status_code`. Test: `ObservabilityTests.RefusedAndFailedRequests_AreCountedByTheBuiltInMeterWithRouteAndStatus` |
+| P-8 | Under Kestrel in the Testing environment, a chunked oversize create gets a bare 413 with an empty body (accepted by `TQ-029`) and nothing is stored; a chunked body at half the cap is stored. Test: `BodySizeLimitTests.Create_ChunkedBodyOverTheCap_UnderKestrel_Returns413AndStoresNothing` |
+
+### R3 accepted risks and limits
+
+Recorded 2026-12-01 from the R3 review. None changes a criterion.
+
+| Item | Limit | Where it is handled |
+|------|-------|---------------------|
+| (a) Criterion 49 holds at the shipped log levels | `Logging:LogLevel:Microsoft.AspNetCore` is `Warning` in `src/Api/appsettings.json`. Lowering it to `Information`, for example through an environment override, would log the request line with `?customerName=`. | Redaction belongs with the deployment-side work deferred under `OD-027` and `OD-042` (see Deferred) |
+| (b) A lone-surrogate or invalid-UTF-8 name | Outside Development the answer is an unkeyed bare 400 | `OD-016` |
+| (c) The chunked 413 | It is bare, with no problem body | `TQ-029` |
+| (d) Mutation testing | Source: Stryker.NET 5.1.0, run by test-automator on 2026-12-01 with `--mutate` scoped to `src/Api/Features/Orders/OrdersRateLimit.cs` and `src/Api/Common/RequestBodyLimit.cs`. Of 20 mutants tested, 18 were killed and 0 survived. Mutants 168 and 169 are string mutations of `string.Empty` in the `Unlimited` partition constant of `OrdersRateLimit`, status Pending. They are equivalent: any constant that is not a policy name avoids the collision. The report is not committed (it exists only in the session scratchpad). | none needed |
 
 ## Priority inputs
 

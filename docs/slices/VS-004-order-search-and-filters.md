@@ -122,6 +122,7 @@ Hard: `VS-001` (all rungs; waived for R1 by `OD-006` and for R2 by `OD-008`; wai
 | 2026-11-29 | Criterion 13 and WA-10 clarified from the VS-001 analysis: "total with no currency" holds only until VS-001 R2 adds the order currency and shows it in the list (`BQ-017`); no behaviour of VS-004 R3 as merged changes (requirements-analyst) |
 | 2026-11-30 | CM-6 catalogue row updated with VS-001 R2: the list's total cell shows the currency before the amount (`BQ-017`, VS-001 criterion 32). No VS-004 criterion changed beyond the 2026-11-29 clarification of criterion 13 and WA-10 (code-engineer) |
 | 2026-11-30 | Dated notes added for VS-001 R2 on the R3 contract's `OrderResponse` snippet, the `isOrderPage` rule and the RS-9 catalogue row: `currency` is a required string (`BQ-017`). No VS-004 criterion changed (documentation-curator) |
+| 2026-11-30 | Dated note added for VS-001 R3 on the contract line "Rate limit: the list endpoint only": `POST /api/orders` now has its own limits, counted separately (`TQ-028`). The list's limits and every VS-004 criterion are unchanged (code-engineer) |
 
 ---
 
@@ -197,7 +198,7 @@ Deferred: trigram index (measured need, `OD-018`; the need is shown at 1M rows b
 
 #### Contract
 
-`GET /api/orders?page&pageSize&createdFrom&createdTo&customerName`. Auth: inherited from the `/api/orders` group, `RequireAuthorization("orders")` (Immutable Rule 7). The named policy `orders` requires an authenticated user and is the seam for staff and customer roles (`OD-011`, `BQ-006`). Rate limit: the list endpoint only, per user, from `RateLimiting` options (`OD-018`, `TQ-007`; chosen default 60 requests per 60 seconds, `OD-018`; at most `RateLimiting:ConcurrentRequestsPerUser` (default 4) requests of one user at the same time, `OD-029`); the partition is the `NameIdentifier` claim, then `sub`, and the identity provider must issue one of them (`OD-026`).
+`GET /api/orders?page&pageSize&createdFrom&createdTo&customerName`. Auth: inherited from the `/api/orders` group, `RequireAuthorization("orders")` (Immutable Rule 7). The named policy `orders` requires an authenticated user and is the seam for staff and customer roles (`OD-011`, `BQ-006`). Rate limit: the list endpoint only, per user, from `RateLimiting` options (`OD-018`, `TQ-007`; chosen default 60 requests per 60 seconds, `OD-018`; at most `RateLimiting:ConcurrentRequestsPerUser` (default 4) requests of one user at the same time, `OD-029`); the partition is the `NameIdentifier` claim, then `sub`, and the identity provider must issue one of them (`OD-026`). [Updated 2026-11-30, VS-001 R3: "the list endpoint only" no longer holds. `POST /api/orders` has its own rate and concurrency limit with the same `RateLimiting` values, counted separately from the list, so the list's limits as described here are unchanged (`TQ-028`).]
 
 | Parameter | Type on the wire | Rule | Absent or empty |
 |-----------|------------------|------|-----------------|

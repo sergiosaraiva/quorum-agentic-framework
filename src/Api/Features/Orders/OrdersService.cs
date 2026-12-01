@@ -6,16 +6,22 @@ using Microsoft.Extensions.Options;
 
 namespace Api.Features.Orders;
 
-public sealed class OrdersService(AppDbContext db, IOptions<OrdersOptions> options, TimeProvider clock)
+public sealed partial class OrdersService(AppDbContext db, IOptions<OrdersOptions> options, TimeProvider clock, ILogger<OrdersService> logger)
 {
-    /// <summary>Stores a new order. <paramref name="createdBy"/> is the caller's subject id from the token, never from the request (BQ-018).</summary>
+    /// <summary>
+    /// Stores a new order from a normalized and validated request (TQ-027). <paramref name="createdBy"/> is the caller's
+    /// subject id from the token, never from the request (BQ-018).
+    /// </summary>
     public async Task<OrderResponse> CreateAsync(CreateOrderRequest request, string createdBy, CancellationToken ct)
     {
-        var now = clock.GetUtcNow();
+        // PostgreSQL timestamps hold microseconds, the clock 100 ns ticks: truncate first, so the create response equals
+        // what a later read returns.
+        var clockNow = clock.GetUtcNow();
+        var now = clockNow.AddTicks(-(clockNow.Ticks % TimeSpan.TicksPerMicrosecond));
         var order = new Order
         {
             Id = Guid.CreateVersion7(),
-            CustomerName = request.CustomerName.Trim(),
+            CustomerName = request.CustomerName,
             TotalAmount = request.TotalAmount,
             Currency = request.Currency,
             // A new order starts as a draft: BC-001 lets the customer edit a draft freely (VS-005, TQ-010).
@@ -26,8 +32,13 @@ public sealed class OrdersService(AppDbContext db, IOptions<OrdersOptions> optio
         };
         db.Orders.Add(order);
         await db.SaveChangesAsync(ct);
+        LogOrderCreated(order.Id);
         return ToResponse(order);
     }
+
+    // TQ-031: the order id only; never the customer name (OD-012), the subject id (BQ-018) or a request or entity object.
+    [LoggerMessage(Level = LogLevel.Information, Message = "Order {OrderId} created.")]
+    private partial void LogOrderCreated(Guid orderId);
 
     public async Task<OrderResponse?> GetAsync(Guid id, CancellationToken ct) =>
         await db.Orders.AsNoTracking().Where(o => o.Id == id).Select(o => ToResponse(o)).SingleOrDefaultAsync(ct);

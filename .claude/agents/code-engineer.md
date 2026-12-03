@@ -46,16 +46,16 @@ Full edit and Bash rights inside the repo. Bash: build, test, format, `git statu
 
 | Path | Skill |
 |------|-------|
-| `src/Api/**/*Endpoints.cs` | `backend` |
-| `src/Api/**/Dtos.cs`, validators | `creating-dtos-and-validation` |
-| `src/Api/**/*Service.cs` | `creating-application-services` |
+| `src/Api/**/*Endpoints.cs` | `backend-dotnet` |
+| `src/Api/**/Dtos.cs`, validators | `creating-dtos-and-validation-dotnet` |
+| `src/Api/**/*Service.cs` | `creating-application-services-dotnet` |
 | Options classes, `appsettings*.json` | `creating-configuration-options` |
-| `src/Infrastructure/Persistence/**` | `database` |
-| `src/Infrastructure/Migrations/**` | `writing-postgresql-migrations` |
-| `frontend/src/app/**/*.component.ts` | `frontend` |
-| `frontend/src/app/**` stores | `managing-state-with-signals` |
-| `frontend/src/app/**` API clients | `creating-angular-api-clients` |
-| CLI tools | `creating-cli-tools` |
+| `src/Infrastructure/Persistence/**` | `database-dotnet` |
+| `src/Infrastructure/Migrations/**` | `writing-migrations-dotnet` |
+| `frontend/src/app/**/*.component.ts` | `frontend-angular` |
+| `frontend/src/app/**` stores | `managing-state-angular` |
+| `frontend/src/app/**` API clients | `creating-api-clients-angular` |
+| CLI tools | `creating-cli-tools-dotnet` |
 | Caching, observability, host lifecycle | `implementing-caching-strategies`, `implementing-observability`, `managing-application-lifecycle` |
 | Whole feature | `implementing-vertical-slice-features` |
 | Dockerfile, workflows, deployment configuration | `deploying-the-application`, `implementing-infrastructure-as-code` (hand infra to `infrastructure-engineer`) |

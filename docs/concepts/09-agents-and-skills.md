@@ -62,7 +62,7 @@ A skill is a folder with a `SKILL.md` and, if needed, `reference/` files or scri
 
 ```markdown
 ---
-name: creating-xunit-tests
+name: writing-unit-tests-dotnet
 description: Writes xUnit v3 unit tests with the built-in Assert, AAA structure, for services in isolation. Use when adding or changing business logic that has no database or HTTP dependency.
 ---
 # Steps
@@ -90,18 +90,18 @@ The "Used by" column of `.claude/skills/SKILL-INDEX.md` is the source; the same 
 |-------|--------|
 | requirements-analyst | `planning-vertical-slices`, `recording-decisions` |
 | solution-architect | `planning-vertical-slices`, `implementing-vertical-slice-features`, `implementing-caching-strategies` |
-| ux-usability-specialist | `frontend`, `evaluating-usability` |
+| ux-usability-specialist | `frontend-angular`, `evaluating-usability` |
 | code-engineer | the backend, data, frontend and delivery build skills, `implementing-vertical-slice-features`, `running-local-ai-review` |
-| quality-guardian | `backend`, `database`, `writing-postgresql-migrations`; `pr-review` through CI |
+| quality-guardian | `backend-dotnet`, `database-dotnet`, `writing-migrations-dotnet`; `pr-review` through CI |
 | regression-detective | `detecting-regressions`, `verifying-cross-file-coupling`; `pr-review` through CI |
 | test-automator | the testing skills plus `tuning-postgresql-queries` and `scaling-performance-test-data` |
 | documentation-curator | `updating-internal-docs`, `updating-external-docs`, `writing-kb-chunks`, `maintaining-agent-framework` |
 | documentation-reviewer | `reviewing-documentation`, `reviewing-kb-chunks`, `verifying-cross-file-coupling` |
-| security-engineer | `backend`, `creating-dtos-and-validation`, `creating-configuration-options`, `implementing-observability`, `database`, `writing-postgresql-migrations`, `deploying-the-application`, `implementing-infrastructure-as-code`, `frontend` |
+| security-engineer | `backend-dotnet`, `creating-dtos-and-validation-dotnet`, `creating-configuration-options`, `implementing-observability`, `database-dotnet`, `writing-migrations-dotnet`, `deploying-the-application`, `implementing-infrastructure-as-code`, `frontend-angular` |
 | infrastructure-engineer | `deploying-the-application`, `implementing-infrastructure-as-code`, `creating-configuration-options`, `implementing-observability`, `managing-application-lifecycle` |
 | prompt-engineer | `writing-world-class-prompts` |
 
-`recording-decisions` is used by every agent and `routing-to-skills` by the main session or any agent. code-engineer chooses a skill by the path it edits (the routing table is in `.claude/agents/code-engineer.md`, for example `*Endpoints.cs` to `backend`, `Dtos.cs` to `creating-dtos-and-validation`, migrations to `writing-postgresql-migrations`).
+`recording-decisions` is used by every agent and `routing-to-skills` by the main session or any agent. code-engineer chooses a skill by the path it edits (the routing table is in `.claude/agents/code-engineer.md`, for example `*Endpoints.cs` to `backend-dotnet`, `Dtos.cs` to `creating-dtos-and-validation-dotnet`, migrations to `writing-migrations-dotnet`).
 
 ## Examples from this repo
 

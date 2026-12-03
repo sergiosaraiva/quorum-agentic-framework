@@ -76,4 +76,4 @@ Finding: copies that must agree have already drifted. Extract one shared calcula
 ## Related Skills
 
 - `detecting-regressions`: B1, B3, B4 map onto C1, C3, C6
-- `creating-angular-api-clients`: the C1 TypeScript side
+- `creating-api-clients-angular`: the C1 TypeScript side

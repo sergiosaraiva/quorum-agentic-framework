@@ -47,12 +47,12 @@ Infrastructure stance: the deploy platform and IaC tool are the adopter's record
 
 | Area under review | Skill |
 |-------------------|-------|
-| Endpoints, auth, error bodies | `backend`, `creating-dtos-and-validation` |
-| Data model, migrations | `database`, `writing-postgresql-migrations` |
+| Endpoints, auth, error bodies | `backend-dotnet`, `creating-dtos-and-validation-dotnet` |
+| Data model, migrations | `database-dotnet`, `writing-migrations-dotnet` |
 | Options, secrets, configuration | `creating-configuration-options` |
 | CI/CD, images, infrastructure | `deploying-the-application`, `implementing-infrastructure-as-code` |
 | Logging and alarms | `implementing-observability` |
-| Angular client | `frontend` |
+| Angular client | `frontend-angular` |
 | Recording an accepted risk or a policy question | `recording-decisions` |
 
 Load the skill for each area walked; Glob that it exists.

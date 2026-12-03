@@ -1,5 +1,5 @@
 ---
-name: frontend
+name: frontend-angular
 description: Use when creating or changing Angular components or pages. Standalone components, signals for state, OnPush change detection, strict TypeScript, plain Angular with CSS/SCSS (no mandated component library), explicit loading/error/empty/data states and accessible markup (WCAG 2.2 AA default).
 ---
 
@@ -28,7 +28,7 @@ Design Principles: `.claude/agents/_SHARED-PATTERNS.md` `## Design Principles` (
 Async data?                  -> 4 states. A shared state-container component once 2+ pages repeat the same states
 Local reactive state?        -> signal() + computed(), not a mutable class field
 React to an input changing?  -> read the input signal in computed()/effect(); no ngOnChanges
-State shared across unrelated components? -> managing-state-with-signals
+State shared across unrelated components? -> managing-state-angular
 Need a shared component?     -> reuse an existing one; extract only at the third real use (second if copies must agree)
 Form?                        -> Reactive Forms
 Native element exists (button, a, select, dialog)? -> use it before building a custom widget
@@ -58,7 +58,7 @@ Native element exists (button, a, select, dialog)? -> use it before building a c
 })
 export class ReportList {
   private readonly api = inject(ReportsApi);
-  protected readonly reports = this.api.listReports(); // see creating-angular-api-clients
+  protected readonly reports = this.api.listReports(); // see creating-api-clients-angular
 }
 ```
 
@@ -104,7 +104,7 @@ export class ReportFilter {
 
 ## Related Skills
 
-- `creating-angular-api-clients`: typed data source
-- `managing-state-with-signals`: shared state
-- `writing-angular-tests`, `writing-playwright-e2e-tests`: tests
+- `creating-api-clients-angular`: typed data source
+- `managing-state-angular`: shared state
+- `writing-component-tests-angular`, `writing-playwright-e2e-tests`: tests
 - `evaluating-usability`: UX review of the result

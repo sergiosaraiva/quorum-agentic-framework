@@ -10,9 +10,9 @@ Runs as test-automator's explicitly triggered database performance stream, never
 ## Quick Reference
 
 - The model proposes, measurement decides. Every candidate is verified on real data with a real `EXPLAIN`; LLM index suggestions vary between runs
-- The stream proposes and never changes production code. An accepted index goes to `code-engineer` as a migration (`writing-postgresql-migrations`, concurrent build on populated tables)
+- The stream proposes and never changes production code. An accepted index goes to `code-engineer` as a migration (`writing-migrations-dotnet`, concurrent build on populated tables)
 - Stop rule: if the proposed index already exists (check the migrations and the table's documented indexes), report it and propose nothing
-- No index without a named consumer query (`database`: no speculative schema)
+- No index without a named consumer query (`database-dotnet`: no speculative schema)
 - Evidence: total buffers touched (`shared hit + read`) and plan shape under stated settings are primary; timing is secondary. Absent an agreed target, report relative change and plan regressions, not absolute pass or fail
 - Lab rules: local Docker (Testcontainers) only, never CI, never a shared or live database, no ad hoc `psql` against shared systems. Populate data with `scaling-performance-test-data`; a plan measured on a near-empty database proves nothing
 - Run on the lowest PostgreSQL major you support in production; a win that rests on a newer-only feature is not accepted alone
@@ -77,4 +77,4 @@ Decision: accept -> code-engineer migration (concurrent)
 
 ## Related Skills
 
-`scaling-performance-test-data`, `database`, `writing-postgresql-migrations`, `load-and-performance-testing`.
+`scaling-performance-test-data`, `database-dotnet`, `writing-migrations-dotnet`, `load-and-performance-testing`.

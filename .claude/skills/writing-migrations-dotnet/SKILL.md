@@ -1,5 +1,5 @@
 ---
-name: writing-postgresql-migrations
+name: writing-migrations-dotnet
 description: "Generates, reviews and applies EF Core migrations against PostgreSQL safely: additive-first, reviewed before touching any shared environment, expand/contract for renames and drops, and concurrent index builds on populated tables. Use when adding or changing a migration, reviewing one for lock risk or reversibility, or deciding how a schema change reaches an environment."
 ---
 
@@ -58,7 +58,7 @@ A pipeline job loops over tenant databases, applies the bundle per tenant, recor
 - [ ] Reviewed by someone other than the author; `Up` and `Down` both read
 - [ ] No `NOT NULL` without default on a populated table; no bare rename or drop
 - [ ] Indexes on populated tables are concurrent, in their own migration, with preflight
-- [ ] Generated types and precision match the entity conventions (`database`)
+- [ ] Generated types and precision match the entity conventions (`database-dotnet`)
 - [ ] Migration applied by the pipeline, not at app startup; tested against a populated database in a Testcontainers run
 - [ ] No environment-specific value or secret in the migration
 
@@ -75,4 +75,4 @@ A pipeline job loops over tenant databases, applies the bundle per tenant, recor
 
 ## Related Skills
 
-`database`, `deploying-the-application` (migrate step), `tuning-postgresql-queries` (does the index earn its place), `writing-integration-tests`.
+`database-dotnet`, `deploying-the-application` (migrate step), `tuning-postgresql-queries` (does the index earn its place), `writing-integration-tests-dotnet`.

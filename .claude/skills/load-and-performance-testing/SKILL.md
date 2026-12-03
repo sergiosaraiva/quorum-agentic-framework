@@ -126,5 +126,5 @@ Check the generator is not the bottleneck (k6 CPU), then correlate with server m
 
 ## Related Skills
 
-- `writing-integration-tests`: correctness before scale
+- `writing-integration-tests-dotnet`: correctness before scale
 - `writing-playwright-e2e-tests`: functional journeys

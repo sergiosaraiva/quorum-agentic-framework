@@ -1,5 +1,5 @@
 ---
-name: running-mutation-tests
+name: running-mutation-tests-dotnet
 description: Use when proving that tests on hot-path business logic (pricing, calculations, permission checks) actually catch bugs. Runs Stryker.NET scoped to those files with a kill-rate threshold and a survivor triage loop.
 ---
 
@@ -83,5 +83,5 @@ Run as its own workflow or scheduled job, upload the HTML/JSON report as an arti
 
 ## Related Skills
 
-- `creating-xunit-tests`: the tests being measured
+- `writing-unit-tests-dotnet`: the tests being measured
 - `detecting-regressions`: `test_would_catch` findings often name a mutation gap

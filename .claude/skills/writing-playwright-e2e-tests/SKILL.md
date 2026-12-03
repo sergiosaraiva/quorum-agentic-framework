@@ -1,6 +1,6 @@
 ---
 name: writing-playwright-e2e-tests
-description: Use when writing end-to-end tests for Angular user journeys with Playwright against a real running frontend and backend. Role-based locators, storageState auth, fixtures, trace-on-retry, CI sharding and axe accessibility checks. Not component tests (writing-angular-tests) and not load tests (load-and-performance-testing).
+description: Use when writing end-to-end tests for Angular user journeys with Playwright against a real running frontend and backend. Role-based locators, storageState auth, fixtures, trace-on-retry, CI sharding and axe accessibility checks. Not component tests (writing-component-tests-angular) and not load tests (load-and-performance-testing).
 ---
 
 # Writing Playwright E2E Tests
@@ -21,11 +21,11 @@ description: Use when writing end-to-end tests for Angular user journeys with Pl
 ## Decision Tree
 
 ```
-One component in isolation?           -> writing-angular-tests
+One component in isolation?           -> writing-component-tests-angular
 Journey across routes and real API?   -> Playwright
 Session or guard behaviour?           -> Playwright with storageState (plus an unauthenticated project)
 Pixel comparison?                     -> toHaveScreenshot() with a committed baseline, fixed viewport, animations disabled
-API contract without a browser?       -> writing-integration-tests
+API contract without a browser?       -> writing-integration-tests-dotnet
 ```
 
 ## Example: journey with reused auth
@@ -119,6 +119,6 @@ Automated axe finds only part of the issues; the keyboard-path test and manual r
 
 ## Related Skills
 
-- `writing-angular-tests`: component level
-- `writing-integration-tests`: API without browser
+- `writing-component-tests-angular`: component level
+- `writing-integration-tests-dotnet`: API without browser
 - `load-and-performance-testing`: load, a separate concern

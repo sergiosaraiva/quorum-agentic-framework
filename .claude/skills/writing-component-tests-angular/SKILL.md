@@ -1,5 +1,5 @@
 ---
-name: writing-angular-tests
+name: writing-component-tests-angular
 description: Use when writing or reviewing Angular unit and component tests. Vitest with TestBed, provideHttpClientTesting, role/label queries, fake timers and the four async states.
 ---
 
@@ -107,6 +107,6 @@ Prefer queries that double as checks: `getByRole('button', { name: 'Save' })` fa
 
 ## Related Skills
 
-- `frontend`, `creating-angular-api-clients`: code under test
+- `frontend-angular`, `creating-api-clients-angular`: code under test
 - `writing-playwright-e2e-tests`: journeys
-- `writing-integration-tests`: backend equivalent
+- `writing-integration-tests-dotnet`: backend equivalent

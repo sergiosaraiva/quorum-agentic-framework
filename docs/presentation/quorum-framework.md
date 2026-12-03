@@ -282,10 +282,10 @@ From `src/Api/CLAUDE.md`: loaded only when you work under `src/Api/`, it adds to
 
 | Group | Skills and purpose |
 |---|---|
-| Backend (8) | `backend` endpoints with auth and errors; `creating-application-services` DI services; `creating-dtos-and-validation` record DTOs; `creating-configuration-options` Options pattern; `creating-cli-tools` System.CommandLine tools; `implementing-caching-strategies` cache only for a measured need; `implementing-observability` logs, metrics, traces; `managing-application-lifecycle` startup, health, draining |
-| Data (4) | `database` EF Core conventions; `writing-postgresql-migrations` safe migrations; `tuning-postgresql-queries` plan-based tuning; `scaling-performance-test-data` scaled lab data |
+| Backend (8) | `backend-dotnet` endpoints with auth and errors; `creating-application-services-dotnet` DI services; `creating-dtos-and-validation-dotnet` record DTOs; `creating-configuration-options` Options pattern; `creating-cli-tools-dotnet` System.CommandLine tools; `implementing-caching-strategies` cache only for a measured need; `implementing-observability` logs, metrics, traces; `managing-application-lifecycle` startup, health, draining |
+| Data (4) | `database-dotnet` EF Core conventions; `writing-migrations-dotnet` safe migrations; `tuning-postgresql-queries` plan-based tuning; `scaling-performance-test-data` scaled lab data |
 | Delivery and infrastructure (2) | `deploying-the-application` build, CI stages, image deploy; `implementing-infrastructure-as-code` infrastructure as code, tool of your choice |
-| Frontend (4) | `frontend` standalone Angular; `managing-state-with-signals` signal stores; `creating-angular-api-clients` typed clients; `evaluating-usability` walkthrough and heuristics |
+| Frontend (4) | `frontend-angular` standalone Angular; `managing-state-angular` signal stores; `creating-api-clients-angular` typed clients; `evaluating-usability` walkthrough and heuristics |
 
 ---
 
@@ -293,7 +293,7 @@ From `src/Api/CLAUDE.md`: loaded only when you work under `src/Api/`, it adds to
 
 | Group | Skills and purpose |
 |---|---|
-| Testing and quality (8) | `creating-xunit-tests` unit; `writing-integration-tests` Testcontainers; `writing-angular-tests` Vitest; `writing-playwright-e2e-tests` journeys; `running-mutation-tests` Stryker; `load-and-performance-testing` k6; `detecting-regressions` B1-B6 taxonomy; `verifying-cross-file-coupling` drift checks |
+| Testing and quality (8) | `writing-unit-tests-dotnet` unit; `writing-integration-tests-dotnet` Testcontainers; `writing-component-tests-angular` Vitest; `writing-playwright-e2e-tests` journeys; `running-mutation-tests-dotnet` Stryker; `load-and-performance-testing` k6; `detecting-regressions` B1-B6 taxonomy; `verifying-cross-file-coupling` drift checks |
 | Documentation and knowledge (7) | `reviewing-documentation` grounding review; `updating-internal-docs` terse style; `updating-external-docs` natural style; `writing-kb-chunks`; `reviewing-kb-chunks`; `recording-decisions` BQ, TQ, OD; `writing-world-class-prompts` |
 | Planning, process and framework (6) | `implementing-vertical-slice-features` file order; `planning-vertical-slices` ids, readiness, priority; `running-local-ai-review` required pre-push review; `pr-review` review prompt (local and optional GitHub); `maintaining-agent-framework` lint and budgets; `routing-to-skills` task to skill |
 

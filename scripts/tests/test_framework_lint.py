@@ -638,5 +638,123 @@ class SliceIndexTests(unittest.TestCase):
             self.assertEqual(fl.lint(root).errors, [])
 
 
+class PackSectionTests(unittest.TestCase):
+    """Check 1 (OD-044): `## Pack: <id> (<tier>)` sections of SKILL-INDEX.md. Fixtures only, never the live index."""
+
+    HEAD = "# Index\n\n## Other\n\n| Skill | Purpose | Used by |\n|---|---|---|\n| plain | x | y |\n\n"
+
+    def pack_errors(self, pack_text, skills=("plain", "backend-dotnet")):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = build(Path(tmp) / ".claude", {}, {n: GOOD_SKILL.format(n=n) for n in skills})
+            (root / "skills" / "SKILL-INDEX.md").write_text(self.HEAD + pack_text, encoding="utf-8")
+            return fl.lint(root).errors
+
+    @staticmethod
+    def section(heading="## Pack: dotnet (backend)", *names):
+        rows = "".join(f"| {n} | x | y |\n" for n in names)
+        return f"{heading}\n\nPaths: `src/`.\n\n| Skill | Purpose | Used by |\n|-------|---------|---------|\n{rows}"
+
+    def test_good_pack_section_passes(self):
+        self.assertEqual(self.pack_errors(self.section("## Pack: dotnet (backend)", "backend-dotnet")), [])
+
+    def test_backticked_names_and_a_second_pack_pass(self):
+        text = self.section("## Pack: dotnet (backend)", "`backend-dotnet`") + "\n" + self.section("## Pack: angular (frontend)", "frontend-angular")
+        self.assertEqual(self.pack_errors(text, ("plain", "backend-dotnet", "frontend-angular")), [])
+
+    def test_skill_in_pack_section_without_the_suffix_is_an_error(self):
+        errors = self.pack_errors(self.section("## Pack: dotnet (backend)", "backend-dotnet", "plain"))
+        self.assertTrue(any("'plain'" in e and "does not end in '-dotnet'" in e for e in errors), errors)
+
+    def test_suffixed_skill_missing_from_its_section_is_an_error(self):
+        errors = self.pack_errors(self.section("## Pack: dotnet (backend)"), ("plain", "backend-dotnet"))
+        self.assertTrue(any("'backend-dotnet'" in e and "not listed in the 'Pack: dotnet' section" in e for e in errors), errors)
+
+    def test_suffixed_skill_listed_in_another_section_is_still_missing_from_its_pack(self):
+        errors = self.pack_errors(self.section("## Pack: dotnet (backend)") + self.section("## Pack: angular (frontend)", "backend-dotnet"),
+                                  ("backend-dotnet",))
+        self.assertTrue(any("not listed in the 'Pack: dotnet' section" in e for e in errors), errors)
+        self.assertTrue(any("does not end in '-angular'" in e for e in errors), errors)
+
+    def test_malformed_headings_are_errors(self):
+        for heading in ("## Pack: DotNet (backend)", "## Pack: dotnet", "## Pack: dotnet (data)", "## Pack: dotnet(backend)",
+                        "## pack: dotnet (backend)", "## Pack: dot-net (backend)", "## Pack:  dotnet (backend)"):
+            errors = self.pack_errors(self.section(heading, "backend-dotnet"))
+            self.assertTrue(any("malformed pack heading" in e for e in errors), (heading, errors))
+
+    def test_malformed_heading_ends_the_previous_section_and_its_table_is_not_read(self):
+        text = self.section("## Pack: dotnet (backend)", "backend-dotnet") + self.section("## Pack: Angular (frontend)", "whatever")
+        errors = self.pack_errors(text)
+        self.assertEqual(sum("malformed pack heading" in e for e in errors), 1, errors)
+        self.assertFalse(any("whatever" in e and "does not end" in e for e in errors), errors)
+
+    def test_section_ends_at_the_next_heading(self):
+        text = self.section("## Pack: dotnet (backend)", "backend-dotnet") + "\n## Later\n\n| Skill | Purpose | Used by |\n|--|--|--|\n| plain | x | y |\n"
+        self.assertEqual(self.pack_errors(text), [])
+
+    def test_headings_that_merely_start_with_pack_are_not_pack_sections(self):
+        text = "## Packaging\n\n| Skill | Purpose | Used by |\n|--|--|--|\n| backend-dotnet | x | y |\n"
+        self.assertEqual(self.pack_errors(text), [])
+
+    def test_index_without_pack_sections_is_unaffected(self):
+        self.assertEqual(self.pack_errors("", ("plain",)), [])
+
+
+class RetiredNameTests(unittest.TestCase):
+    """Check 2: retired skill names (RETIRED_SKILLS) in agents/ and skills/."""
+
+    def retired_errors(self, agent_body="", skill_body="", index_rows=None):
+        agent_text = GOOD_AGENT.format(n="a") + agent_body
+        skill_text = GOOD_SKILL.format(n="s-dotnet") + skill_body
+        with tempfile.TemporaryDirectory() as tmp:
+            root = build(Path(tmp) / ".claude", {"a": agent_text}, {"s-dotnet": skill_text}, index_rows)
+            return [e for e in fl.lint(root).errors if "retired skill name" in e]
+
+    def test_backticked_hyphenated_name_is_an_error_naming_the_replacement(self):
+        errors = self.retired_errors(agent_body="Load `creating-xunit-tests` first.\n")
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("'creating-xunit-tests'", errors[0])
+        self.assertIn("'writing-unit-tests-dotnet'", errors[0])
+
+    def test_retired_name_in_a_skill_file_is_an_error(self):
+        self.assertEqual(len(self.retired_errors(skill_body="See `managing-state-with-signals`.\n")), 1)
+
+    def test_retired_path_is_an_error_for_plain_and_hyphenated_names(self):
+        for old, new in (("backend", "backend-dotnet"), ("frontend", "frontend-angular"), ("writing-angular-tests", "writing-component-tests-angular")):
+            errors = self.retired_errors(agent_body=f"Read .claude/skills/{old}/SKILL.md before editing.\n")
+            self.assertEqual(len(errors), 1, (old, errors))
+            self.assertIn(f"use {new!r}", errors[0])
+
+    def test_path_of_the_new_name_is_not_flagged(self):
+        self.assertEqual(self.retired_errors(agent_body="Read .claude/skills/backend-dotnet/SKILL.md and `backend-dotnet`.\n"), [])
+
+    def test_prose_and_backticked_plain_words_are_not_flagged(self):
+        body = "The backend and the frontend share a database. CI job `backend` runs first; `frontend` and `database` too.\n"
+        self.assertEqual(self.retired_errors(agent_body=body, skill_body=body), [])
+
+    def test_plain_word_in_an_index_table_first_column_is_an_error(self):
+        errors = self.retired_errors(index_rows=["s-dotnet", "backend", "`database`"])
+        self.assertEqual(len(errors), 2, errors)
+        self.assertTrue(any("'backend'" in e and "'backend-dotnet'" in e for e in errors), errors)
+
+    def test_backticked_hyphenated_name_in_an_index_first_column_is_reported_once(self):
+        self.assertEqual(len(self.retired_errors(index_rows=["s-dotnet", "`creating-cli-tools`"])), 1)
+
+    def test_stray_backtick_earlier_on_the_line_does_not_hide_the_name(self):
+        errors = self.retired_errors(agent_body="A stray ` tick, then `creating-xunit-tests` and ``writing-angular-tests``.\n")
+        self.assertEqual(len(errors), 2, errors)
+
+    def test_longer_name_containing_a_retired_name_is_not_flagged(self):
+        self.assertEqual(self.retired_errors(agent_body="`creating-cli-tools-dotnet` and `my-creating-cli-tools`.\n"), [])
+
+    def test_one_error_per_line_and_name(self):
+        errors = self.retired_errors(agent_body="`creating-cli-tools` and `creating-cli-tools` and `writing-integration-tests`.\n")
+        self.assertEqual(len(errors), 2, errors)
+
+    def test_every_retired_name_has_a_distinct_replacement_that_is_not_retired(self):
+        self.assertEqual(len(fl.RETIRED_SKILLS), 13)
+        self.assertEqual(len(set(fl.RETIRED_SKILLS.values())), 13)
+        self.assertFalse(set(fl.RETIRED_SKILLS) & set(fl.RETIRED_SKILLS.values()))
+
+
 if __name__ == "__main__":
     unittest.main()

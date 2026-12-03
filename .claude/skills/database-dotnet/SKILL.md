@@ -1,5 +1,5 @@
 ---
-name: database
+name: database-dotnet
 description: "Defines the EF Core entity and fluent-configuration conventions for PostgreSQL: snake_case naming, singular tables, schema-qualified when several schemas exist, UUIDv7 keys, numeric precision, enum strategy, effective dating, audit columns, soft delete and optional per-tenant database wiring. Use when adding or changing an entity, an IEntityTypeConfiguration, AppDbContext setup, or tenant connection resolution under src/Infrastructure/."
 ---
 
@@ -88,4 +88,4 @@ Interceptor (when `*_by` is required): a `SaveChangesInterceptor` walks `ChangeT
 
 ## Related Skills
 
-`writing-postgresql-migrations`, `creating-application-services`, `creating-configuration-options`, `implementing-caching-strategies`, `tuning-postgresql-queries`.
+`writing-migrations-dotnet`, `creating-application-services-dotnet`, `creating-configuration-options`, `implementing-caching-strategies`, `tuning-postgresql-queries`.

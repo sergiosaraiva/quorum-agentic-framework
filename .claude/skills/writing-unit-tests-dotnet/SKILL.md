@@ -1,5 +1,5 @@
 ---
-name: creating-xunit-tests
+name: writing-unit-tests-dotnet
 description: Use when writing unit tests for C# services and business logic in isolation from the database and network. xUnit v3 with built-in Assert only, AAA structure, Theory data, hand-written fakes at I/O seams. The default for a service method unless a database or HTTP dependency is explicitly in scope.
 ---
 
@@ -24,8 +24,8 @@ description: Use when writing unit tests for C# services and business logic in i
 ```
 Pure logic or calculation?                 -> [Fact]/[Theory], no mocks
 Service with an external HTTP/bus seam?    -> hand-written fake of the seam, assert on outcome and the calls it recorded
-Depends on EF Core query behaviour, SQL, constraints, migrations? -> writing-integration-tests (Testcontainers); do not fake the DbContext
-Endpoint pipeline, auth, validation?       -> writing-integration-tests
+Depends on EF Core query behaviour, SQL, constraints, migrations? -> writing-integration-tests-dotnet (Testcontainers); do not fake the DbContext
+Endpoint pipeline, auth, validation?       -> writing-integration-tests-dotnet
 Asserting an exception?                    -> Assert.Throws and check the message or parameter name
 ```
 
@@ -62,7 +62,7 @@ public sealed class DiscountCalculatorTests
 }
 ```
 
-The boundary row (exactly at threshold) is what mutation testing later demands (`running-mutation-tests`).
+The boundary row (exactly at threshold) is what mutation testing later demands (`running-mutation-tests-dotnet`).
 
 ## Example: seam and clock
 
@@ -118,6 +118,6 @@ The names above are an example, not template code.
 
 ## Related Skills
 
-- `writing-integration-tests`: real HTTP and PostgreSQL
-- `running-mutation-tests`: measures whether these tests catch bugs
+- `writing-integration-tests-dotnet`: real HTTP and PostgreSQL
+- `running-mutation-tests-dotnet`: measures whether these tests catch bugs
 - `detecting-regressions`: `test_would_catch` findings become tests here

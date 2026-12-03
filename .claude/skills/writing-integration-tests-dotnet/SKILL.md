@@ -1,5 +1,5 @@
 ---
-name: writing-integration-tests
+name: writing-integration-tests-dotnet
 description: Use when testing an endpoint end to end or anything that depends on real PostgreSQL behaviour (queries, constraints, migrations). WebApplicationFactory plus Testcontainers PostgreSQL, real HTTP pipeline, no mocked persistence, xUnit v3 built-in Assert.
 ---
 
@@ -18,7 +18,7 @@ description: Use when testing an endpoint end to end or anything that depends on
 | Auth | Test authentication scheme in the factory instead of JWT bearer (`tests/CLAUDE.md`; `TestAuthHandler`, `X-Test-Anonymous` in `ApiFactory.cs`); test authenticated and anonymous calls |
 | Cancellation | Pass `TestContext.Current.CancellationToken` |
 | Error keys | camelCase everywhere (OD-019, TQ-008): assert exact keys, case-sensitively, never `OrdinalIgnoreCase`, which hides a casing defect. Landed: `OrdersSearchTests.List_InvalidFilters_ErrorKeysAreExactlyTheCamelCaseParameterNames` |
-| Scope | Contract, validation, auth, persistence, status codes, Problem Details. Pure logic: `creating-xunit-tests` |
+| Scope | Contract, validation, auth, persistence, status codes, Problem Details. Pure logic: `writing-unit-tests-dotnet` |
 
 ## Decision Tree
 
@@ -27,7 +27,7 @@ Endpoint, auth, validation, persistence?   -> WebApplicationFactory + Testcontai
 Migration applies cleanly?                 -> fresh container, MigrateAsync, no exception
 Query behaviour (filters, constraints, concurrency)? -> real container, assert rows
 Race or duplicate protection?              -> N concurrent requests, assert the invariant (one row, one winner)
-Pure service logic, no I/O?                -> creating-xunit-tests
+Pure service logic, no I/O?                -> writing-unit-tests-dotnet
 External HTTP dependency?                  -> fake that client via ConfigureTestServices
 ```
 
@@ -153,6 +153,6 @@ public async Task Migrations_ApplyCleanlyToFreshDatabase()
 
 ## Related Skills
 
-- `creating-xunit-tests`: pure logic
+- `writing-unit-tests-dotnet`: pure logic
 - `writing-playwright-e2e-tests`: browser journeys
 - `load-and-performance-testing`: scale

@@ -1,5 +1,5 @@
 ---
-name: creating-dtos-and-validation
+name: creating-dtos-and-validation-dotnet
 description: Creates request/response DTOs as C# records with server-side validation via DataAnnotations or FluentValidation, and hand-written entity-to-DTO mapping. Use when adding or changing an API request or response shape, a validator, or a column-length limit shared by DTO, validator and database.
 ---
 
@@ -61,7 +61,7 @@ db.Reports.Select(e => new ReportDto(e.Id, e.Title, e.PeriodStart, e.PeriodEnd, 
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 ```
 
-Registering validators only puts `IValidator<T>` in DI. The .NET 10 `AddValidation()` automatic enforcement covers DataAnnotations and `IValidatableObject` only, and only for types in the assembly where it is registered (a DTO in a referenced assembly silently passes). A FluentValidation validator therefore needs an explicit endpoint filter or a manual `ValidateAsync` call in the handler (`backend` skill, `CreateAsync`).
+Registering validators only puts `IValidator<T>` in DI. The .NET 10 `AddValidation()` automatic enforcement covers DataAnnotations and `IValidatableObject` only, and only for types in the assembly where it is registered (a DTO in a referenced assembly silently passes). A FluentValidation validator therefore needs an explicit endpoint filter or a manual `ValidateAsync` call in the handler (`backend-dotnet` skill, `CreateAsync`).
 
 DataAnnotations case:
 
@@ -94,4 +94,4 @@ public sealed record UpdateProfileRequest(
 
 ## Related Skills
 
-`backend`, `creating-application-services`, `database`.
+`backend-dotnet`, `creating-application-services-dotnet`, `database-dotnet`.

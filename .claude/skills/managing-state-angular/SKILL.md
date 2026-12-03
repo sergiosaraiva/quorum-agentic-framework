@@ -1,5 +1,5 @@
 ---
-name: managing-state-with-signals
+name: managing-state-angular
 description: Use when state is shared across components in an Angular app. Signal store services with private writable signals, computed derivations and effects for side effects only, without adding NgRx unless a concrete limitation justifies it.
 ---
 
@@ -12,7 +12,7 @@ Design Principles: `.claude/agents/_SHARED-PATTERNS.md` `## Design Principles`. 
 | Situation | Do instead |
 |-----------|-----------|
 | State used by one component | `signal()` / `computed()` in the component |
-| Server data only read and rendered | `httpResource`/`rxResource` in the component (`creating-angular-api-clients`) |
+| Server data only read and rendered | `httpResource`/`rxResource` in the component (`creating-api-clients-angular`) |
 | Parent to child data | `input()` / `output()` |
 | Fewer than 2 unrelated consumers | Local state |
 
@@ -74,7 +74,7 @@ If an `effect()` calls `.set()` on another signal, replace it with `computed()`.
 
 ## Loading state in a store
 
-When a store owns the fetch, hold status explicitly: `status = signal<'idle' | 'loading' | 'error' | 'ready'>('idle')` plus the error. Components render the same four states as in `frontend`. Ignore stale responses when the request key changes (`switchMap` or a resource, not nested subscribes).
+When a store owns the fetch, hold status explicitly: `status = signal<'idle' | 'loading' | 'error' | 'ready'>('idle')` plus the error. Components render the same four states as in `frontend-angular`. Ignore stale responses when the request key changes (`switchMap` or a resource, not nested subscribes).
 
 ## Quality Checklist
 
@@ -83,7 +83,7 @@ When a store owns the fetch, hold status explicitly: `status = signal<'idle' | '
 - [ ] `computed()` for derivation; `effect()` only for side effects
 - [ ] At least 2 real consumers; scope (root vs route) matches the sharing need
 - [ ] Storage reads and writes guarded against failure
-- [ ] Tests exercise the store through its public signals (`writing-angular-tests`)
+- [ ] Tests exercise the store through its public signals (`writing-component-tests-angular`)
 
 ## Common Mistakes
 
@@ -97,6 +97,6 @@ When a store owns the fetch, hold status explicitly: `status = signal<'idle' | '
 
 ## Related Skills
 
-- `frontend`: components consuming store signals
-- `creating-angular-api-clients`: API calls feeding the store
-- `writing-angular-tests`: store tests
+- `frontend-angular`: components consuming store signals
+- `creating-api-clients-angular`: API calls feeding the store
+- `writing-component-tests-angular`: store tests

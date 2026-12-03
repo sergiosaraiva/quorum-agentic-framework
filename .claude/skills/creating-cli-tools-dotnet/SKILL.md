@@ -1,5 +1,5 @@
 ---
-name: creating-cli-tools
+name: creating-cli-tools-dotnet
 description: Creates .NET CLI tools with System.CommandLine for admin tasks and CI/CD utilities that need the EF model or domain code. Check its "When NOT to Build" section first; scripts, migrations and jobs usually fit better. Use when an operator or pipeline needs a command-line entry point to application code.
 ---
 
@@ -10,7 +10,7 @@ Design Principles: `.claude/agents/_SHARED-PATTERNS.md`. Tooling code goes throu
 ## When NOT to Build a .NET CLI Tool
 
 - The task does not need the EF model or domain code: use a Bash/Python/PowerShell script under `scripts/`
-- Schema changes are EF Core migrations (`writing-postgresql-migrations`), never a tool. Reference data that must exist in every database belongs in a migration, not a seeder
+- Schema changes are EF Core migrations (`writing-migrations-dotnet`), never a tool. Reference data that must exist in every database belongs in a migration, not a seeder
 - One argument needs no `System.CommandLine`: read `args[0]`. Use the library for several options or subcommands
 - Recurring or operator-visible work is a job (scheduled workload, see `implementing-infrastructure-as-code`), or an in-process `BackgroundService` if it is idempotent per replica (`managing-application-lifecycle`)
 - A new tool project needs a stated need that existing scripts cannot meet
@@ -89,4 +89,4 @@ return await rootCommand.Parse(args).InvokeAsync();
 
 ## Related Skills
 
-`database`, `writing-postgresql-migrations`, `managing-application-lifecycle`, `implementing-infrastructure-as-code`.
+`database-dotnet`, `writing-migrations-dotnet`, `managing-application-lifecycle`, `implementing-infrastructure-as-code`.

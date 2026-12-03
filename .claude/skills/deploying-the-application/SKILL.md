@@ -103,4 +103,4 @@ A deviation needs an adjacent comment with a reason and a source. Image scanning
 
 ## Related Skills
 
-`implementing-infrastructure-as-code`, `writing-postgresql-migrations`, `managing-application-lifecycle`, `creating-configuration-options`, `implementing-observability`.
+`implementing-infrastructure-as-code`, `writing-migrations-dotnet`, `managing-application-lifecycle`, `creating-configuration-options`, `implementing-observability`.

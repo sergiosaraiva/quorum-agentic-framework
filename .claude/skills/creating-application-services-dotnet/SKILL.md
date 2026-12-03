@@ -1,5 +1,5 @@
 ---
-name: creating-application-services
+name: creating-application-services-dotnet
 description: Creates DI-registered application services with correct lifetimes and constructor injection, the business-logic layer behind Minimal API endpoints. Concrete classes by default; an interface only at a real seam (external I/O, tenant-varying behaviour). Includes typed HTTP clients. Use when adding business logic, orchestration, or an external API client behind an endpoint.
 ---
 
@@ -109,4 +109,4 @@ Do not wrap `HttpClient` in a further generic "ApiClient". Add the standard resi
 
 ## Related Skills
 
-`backend`, `database`, `creating-dtos-and-validation`, `creating-configuration-options`, `implementing-caching-strategies`.
+`backend-dotnet`, `database-dotnet`, `creating-dtos-and-validation-dotnet`, `creating-configuration-options`, `implementing-caching-strategies`.

@@ -1,5 +1,5 @@
 ---
-name: creating-angular-api-clients
+name: creating-api-clients-angular
 description: Use when an Angular feature needs to call the backend API. Typed HttpClient/httpResource services per resource, interceptors for auth and error mapping, and DTO parity with the C# records.
 ---
 
@@ -83,7 +83,7 @@ A `startsWith('/api/')` prefix check is wrong: it never matches an absolute `API
 - [ ] No per-method `catchError` that hides status, `traceId` or `code`
 - [ ] No base class or wrapper; no unused second style for the same call
 - [ ] Tunables are config; request paths are constants
-- [ ] Tests use `HttpTestingController` (`writing-angular-tests`)
+- [ ] Tests use `HttpTestingController` (`writing-component-tests-angular`)
 
 ## Common Mistakes
 
@@ -97,6 +97,6 @@ A `startsWith('/api/')` prefix check is wrong: it never matches an absolute `API
 
 ## Related Skills
 
-- `frontend`: consumes this data
-- `managing-state-with-signals`: when a store owns the result
+- `frontend-angular`: consumes this data
+- `managing-state-angular`: when a store owns the result
 - `verifying-cross-file-coupling`: DTO to interface parity

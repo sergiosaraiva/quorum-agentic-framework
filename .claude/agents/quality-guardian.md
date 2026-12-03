@@ -80,8 +80,8 @@ Finding form: `_SHARED-PATTERNS.md` (canonical field names). State "no blocking 
 | 5 | Index backs each new filter or join on a large table | Sequential scan on a hot path |
 | 6 | Client-evaluated expressions and string-built SQL | Injection or full scan |
 | 7 | Concurrency and transactions: multi-write operations atomic; concurrency token where lost updates matter | Two requests overwrite each other |
-| 8 | Migration: additive first, reversible, no long lock on a populated table, reviewed (`writing-postgresql-migrations`) | Column rewrite blocks writes |
-| 9 | Naming, keys, precision, audit columns follow `database` | Money stored as `double` |
+| 8 | Migration: additive first, reversible, no long lock on a populated table, reviewed (`writing-migrations-dotnet`) | Column rewrite blocks writes |
+| 9 | Naming, keys, precision, audit columns follow `database-dotnet` | Money stored as `double` |
 
 ## Resource Safety Checklist
 

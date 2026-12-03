@@ -19,22 +19,22 @@ On-demand router. It recommends; the caller reads the skill and decides.
 
 | Path or file | Skill |
 |--------------|-------|
-| `src/Api/**` endpoints | `backend`, `creating-dtos-and-validation` |
-| `src/Api/**` services, DI | `creating-application-services`, `creating-configuration-options` |
-| `src/Infrastructure/Persistence/**` | `database` |
-| `src/Infrastructure/Migrations/**` | `writing-postgresql-migrations` |
+| `src/Api/**` endpoints | `backend-dotnet`, `creating-dtos-and-validation-dotnet` |
+| `src/Api/**` services, DI | `creating-application-services-dotnet`, `creating-configuration-options` |
+| `src/Infrastructure/Persistence/**` | `database-dotnet` |
+| `src/Infrastructure/Migrations/**` | `writing-migrations-dotnet` |
 | Slow query, plans | `tuning-postgresql-queries`, `scaling-performance-test-data` |
-| `frontend/src/app/**` components | `frontend`, `managing-state-with-signals` |
-| Angular HTTP clients | `creating-angular-api-clients` |
-| `frontend/**/*.spec.ts` | `writing-angular-tests` |
+| `frontend/src/app/**` components | `frontend-angular`, `managing-state-angular` |
+| Angular HTTP clients | `creating-api-clients-angular` |
+| `frontend/**/*.spec.ts` | `writing-component-tests-angular` |
 | `frontend/e2e/**`, Playwright | `writing-playwright-e2e-tests` |
-| `tests/**` .NET | `creating-xunit-tests`, `writing-integration-tests` |
-| Mutation or load tests | `running-mutation-tests`, `load-and-performance-testing` |
+| `tests/**` .NET | `writing-unit-tests-dotnet`, `writing-integration-tests-dotnet` |
+| Mutation or load tests | `running-mutation-tests-dotnet`, `load-and-performance-testing` |
 | `.github/workflows/**`, Dockerfile | `deploying-the-application`, `implementing-infrastructure-as-code` |
 | Logging, metrics, tracing | `implementing-observability` |
 | Hosting, health checks, shutdown | `managing-application-lifecycle` |
 | Caching | `implementing-caching-strategies` |
-| CLI tools | `creating-cli-tools` |
+| CLI tools | `creating-cli-tools-dotnet` |
 | `kb/chunks/**` | `writing-kb-chunks`, `reviewing-kb-chunks` |
 | `questions/records/**` | `recording-decisions` |
 | `docs/slices/**` | `planning-vertical-slices` |

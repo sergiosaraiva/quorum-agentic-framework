@@ -1,18 +1,18 @@
 ---
-name: backend
+name: backend-dotnet
 description: Creates ASP.NET Core Minimal API endpoints with explicit authorization, typed results, validated DTO binding, server-capped pagination and delegation to an application service. Use when adding or changing an HTTP endpoint, a route group or API error handling under src/Api/.
 ---
 
 # Creating Minimal API Endpoints
 
-Design Principles (simplest design, no speculative abstractions, no hard-coded values): `.claude/agents/_SHARED-PATTERNS.md`.
+Design Principles (simplest design, no hard-coded values): `.claude/agents/_SHARED-PATTERNS.md`.
 
 ## Quick Reference
 
 - One feature folder: `src/Api/Features/<Feature>/{<Feature>Endpoints.cs, <Feature>Service.cs, Dtos.cs}`. `Map<Feature>Endpoints(this IEndpointRouteBuilder app)` calls `app.MapGroup("/api/<feature>")` itself (landed `src/Api/Features/Orders/OrdersEndpoints.cs`); `Program.cs` calls `app.Map<Feature>Endpoints()`. No version segment: OD-024 decided that routes stay `/api/<feature>`; `/api/v1/<feature>` later needs a superseding OD
 - Every endpoint declares `.Produces<T>(status)` for each response shape, or returns `Results<...>` typed results (`TypedResults` is the recommended form for OpenAPI metadata). The landed Orders endpoints follow it (TQ-018: list `Results<Ok<T>, ValidationProblem>`, get `Results<Ok<T>, NotFound>`)
 - Every endpoint has an explicit auth decision: `.RequireAuthorization("<feature policy>")` on the group: a named policy per feature, registered in Program.cs (Orders uses `OrdersAuthorization.PolicyName`; OD-011), or a one-line comment "intentionally anonymous: <reason>"
-- Input binds to a typed `record` DTO; never parse `HttpContext.Request` by hand. Simple rules: DataAnnotations via `Validator.TryValidateObject` returning a validation problem (Orders default); FluentValidation for cross-field rules (`creating-dtos-and-validation`)
+- Input binds to a typed `record` DTO; never parse `HttpContext.Request` by hand. Simple rules: DataAnnotations via `Validator.TryValidateObject` returning a validation problem (Orders default); FluentValidation for cross-field rules (`creating-dtos-and-validation-dotnet`)
 - The endpoint holds no business logic or EF query: it validates, calls the service, maps the result to a status code
 - `await` everything; never `.Result`/`.Wait()`; thread `CancellationToken` into every awaited call
 - No controllers, mediator/CQRS, endpoint base classes or generic CRUD helpers until a third endpoint repeats the code
@@ -23,7 +23,7 @@ Design Principles (simplest design, no speculative abstractions, no hard-coded v
 ```
 New feature area?   -> Features/<Name>/<Name>Endpoints.cs (MapGroup inside) + Map call in Program.cs
 Needs pagination?   -> page/pageSize query params, cap and default from the feature Options, return `PagedResponse<T>` (Items, Page, PageSize, TotalCount)
-Needs a service?    -> inject the concrete service (interface only at a real seam: creating-application-services)
+Needs a service?    -> inject the concrete service (interface only at a real seam: creating-application-services-dotnet)
 Auth?               -> group-level `RequireAuthorization("<feature policy>")`, with roles or scopes added to that policy where they differ; resource-level checks (ownership, tenant) belong in the service
 Error from service? -> catch specific exceptions; unexpected ones reach the global handler (ProblemDetails)
 Public anonymous?   -> health checks and documented public routes only; comment why
@@ -90,4 +90,4 @@ Pagination: bind `string? page, string? pageSize` and parse them with `PagingQue
 
 ## Related Skills
 
-`creating-dtos-and-validation` (DTOs), `creating-application-services` (logic behind the endpoint), `database` (entities), `creating-configuration-options` (caps), `implementing-vertical-slice-features` (full feature order).
+`creating-dtos-and-validation-dotnet` (DTOs), `creating-application-services-dotnet` (logic behind the endpoint), `database-dotnet` (entities), `creating-configuration-options` (caps), `implementing-vertical-slice-features` (full feature order).

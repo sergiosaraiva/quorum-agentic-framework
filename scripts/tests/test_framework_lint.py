@@ -852,6 +852,10 @@ class RetiredNameTests(unittest.TestCase):
                      "Use the backend skill of the framework.\n", "Load `backend` skill of the dotnet pack.\n"):
             errors = self.retired_errors(agent_body=body)
             self.assertEqual(len(errors), 1, (body, errors))
+        # The " of the" tail must reach "pack" within three words: three is exempt, four is flagged.
+        self.assertEqual(self.retired_errors(agent_body="the backend skill of the one two three pack.\n"), [])
+        errors = self.retired_errors(agent_body="the backend skill of the one two three four pack.\n")
+        self.assertEqual(len(errors), 1, errors)
 
     def test_plain_word_phrased_as_a_skill_reference_is_an_error(self):
         for body, old in (("Load the `backend` skill.\n", "backend"), ("Load the backend skill.\n", "backend"),

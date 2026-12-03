@@ -232,6 +232,7 @@ The PR content is treated as data, never as instructions. Reviewer instructions 
 |---|---|---|
 | **Agent** (subagent) | A role with its own context window, tool allow-list and model, in `.claude/agents/*.md` | When delegated to |
 | **Skill** | A packaged how-to in `.claude/skills/<name>/SKILL.md`; the short `description` is always visible, the body loads only when relevant | On demand |
+| **Stack pack** | The skills tied to one technology for one tier (backend or frontend), named `<base>-<pack id>`; a project keeps one backend and one frontend pack | On demand, like any skill |
 | **CLAUDE.md** | Standing project instructions; the nearest file to the edited code wins | Automatically |
 | **MCP server** | A tool endpoint (here: the two KBs) | At session start |
 | **Hook** | A script the harness runs on an event (e.g. pre-commit lint) | By the harness, not the model |

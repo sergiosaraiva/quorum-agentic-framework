@@ -80,7 +80,11 @@ description: Writes xUnit v3 unit tests with the built-in Assert, AAA structure,
 | One job | Two jobs are two skills |
 | Verifiable | State how to check the work (a command, an expected output) |
 
-The index `.claude/skills/SKILL-INDEX.md` lists all 39 skills as two stack packs (dotnet, 9 skills; angular, 4) plus seven shared groups (Backend, Data, Delivery and infrastructure, Frontend, Testing and quality, Documentation and knowledge, Planning, process and framework) with the agents that use them, so an agent can choose without loading all of them. The lint checks that the index and the skill folders agree.
+A stack pack is the set of skills tied to one technology for one tier, backend or frontend. Each skill in a pack is named `<base>-<pack id>`, for example `backend-dotnet`. A project keeps one backend pack and one frontend pack (OD-044, TQ-037, TQ-047). Today the packs are dotnet and angular. A NestJS backend pack and a React frontend pack are the planned pilot.
+
+The index `.claude/skills/SKILL-INDEX.md` lists all 39 skills with the agents that use them, so an agent can choose without loading all of them. It has two stack packs (dotnet, 9 skills; angular, 4). The other skills sit in seven shared groups: Backend, Data, Delivery and infrastructure, Frontend, Testing and quality, Documentation and knowledge, and Planning, process and framework.
+
+The lint checks that the index and the skill folders agree. It also checks that each pack skill ends in its pack id, that each pack section is well formed, and that no retired skill name reappears.
 
 ## Which skills each agent uses
 

@@ -24,9 +24,10 @@ Checks
                 shape is an error; a skill folder ending in a known pack id with no section is an error; the first
                 non-blank line of each section must start with `Paths:` and contain `Verify:`; see check_pack_sections
   retired       no file under agents/ or skills/ names a retired skill (RETIRED_SKILLS): a hyphenated name anywhere,
-                a plain-word name (backend, database, frontend) phrased as a skill reference (exempt: "the pack's
-                database skill", "the database skill of the selected pack"), a `skills/<name>/` path, a `skills:`
-                frontmatter entry, or a SKILL-INDEX table first column; see check_retired_names
+                a plain-word name (backend, database, frontend) phrased as a skill reference (exempt only when
+                unbackticked, and for the pack's slot: "the pack's database skill", or "of the" after `skill` reaching
+                "pack" within three words, "the database skill of the selected pack"), a `skills/<name>/` path, a
+                `skills:` frontmatter entry, or a SKILL-INDEX table first column; see check_retired_names
   slices        (only when docs/slices/INDEX.md sits beside the lint root) each Mermaid `class` line matches
                 the slice's Status column; see check_slice_index
   size          agent file <= 16 KB, skill file <= 7 KB (warning; an error with --strict); measured with CRLF
@@ -431,8 +432,10 @@ def check_retired_names(root: Path, report: Report) -> None:
     Flagged: a hyphenated retired name anywhere at word boundaries (`-dotnet`/`-angular` successors and longer names
     such as `my-creating-cli-tools` are different names); a plain-word name (backend, database, frontend) only as a
     skill reference (`backend` skill, the database skill, skill `backend`), because it is otherwise prose or a CI job
-    id (exempt when unbackticked: "the pack's database skill" and "the database skill of the selected pack",
-    stack-neutral wording for the skill of whichever pack is chosen); a `skills/<retired>/` path with or without `.claude/`; any retired name in a `skills:` frontmatter list; and,
+    id (exempt only when unbackticked, and only as stack-neutral wording for the skill of whichever pack is chosen:
+    "the pack's database skill", or `skill` followed by " of the" whose tail reaches "pack" within three words, "the
+    database skill of the selected pack"); a `skills/<retired>/` path with or without `.claude/`; any retired name in a
+    `skills:` frontmatter list; and,
     in SKILL-INDEX.md, a table first column. One error per line and name; it names the replacement."""
     files = [f for sub in ("agents", "skills") if (root / sub).is_dir() for f in sorted((root / sub).rglob("*.md"))]
     for path in files:

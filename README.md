@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/quorum-logo-dark.svg">
+    <img src="docs/assets/quorum-logo.svg" alt="Quorum" width="420">
+  </picture>
+</p>
+
 # Quorum: an agentic software engineering framework
 
 Quorum is a template for building software with a team of [Claude Code](https://code.claude.com) agents that ground their work in a knowledge base, never invent, and never approve their own output.

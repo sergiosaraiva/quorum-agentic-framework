@@ -840,14 +840,16 @@ class RetiredNameTests(unittest.TestCase):
     def test_stack_neutral_wording_is_exempt(self):
         for body in ("Load the chosen pack's backend skill.\n", "Use the pack's database skill.\n",
                      "Route to the database skill of the selected pack.\n", "Load the frontend skill of the chosen pack.\n",
-                     "The Pack's `backend` skill applies.\n", "Use the BACKEND SKILL OF THE chosen pack.\n"):
+                     "Use the BACKEND SKILL OF THE chosen pack.\n"):
             self.assertEqual(self.retired_errors(agent_body=body), [], body)
 
     def test_stack_neutral_exemption_is_narrow(self):
         for body in ("See the database skill.\n", "See the database skill. The pack's other skills apply.\n",
                      "Load the pack backend skill.\n", "Load the packs backend skill.\n", "Use the pack's skill, then the backend skill.\n",
                      "Load the backend skill of theirs.\n", "Load the backend skill off the pack.\n", "Load skill `backend` of the pack.\n",
-                     "Load the pack's backend skill and the database skill.\n"):
+                     "Load the pack's backend skill and the database skill.\n",
+                     "The Pack's `backend` skill applies.\n", "Apply the database skill of the template for naming.\n",
+                     "Use the backend skill of the framework.\n", "Load `backend` skill of the dotnet pack.\n"):
             errors = self.retired_errors(agent_body=body)
             self.assertEqual(len(errors), 1, (body, errors))
 

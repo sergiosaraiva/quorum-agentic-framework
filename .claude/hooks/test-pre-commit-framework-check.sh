@@ -163,7 +163,6 @@ EOF2
   # The skill body is padded so git detects a rename (R) rather than a delete plus an add.
   { cat .claude/skills/demo-skill/SKILL.md; for i in 1 2 3 4 5 6 7 8 9 10; do echo "Padding line $i keeps similarity high."; done; } > "$TMP/padded.md"
   cp "$TMP/padded.md" .claude/skills/demo-skill/SKILL.md
-  sedi 's|^| demo-skill: |; s|^ demo-skill: ||' .claude/skills/demo-skill/SKILL.md
   git add -f . >/dev/null && git commit -qm padded --no-verify
   git mv .claude/skills/demo-skill .claude/skills/demo-skill-renamed
   sedi 's/^name: demo-skill$/name: demo-skill-renamed/' .claude/skills/demo-skill-renamed/SKILL.md

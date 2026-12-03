@@ -652,7 +652,7 @@ class PackSectionTests(unittest.TestCase):
     @staticmethod
     def section(heading="## Pack: dotnet (backend)", *names):
         rows = "".join(f"| {n} | x | y |\n" for n in names)
-        return f"{heading}\n\nPaths: `src/`.\n\n| Skill | Purpose | Used by |\n|-------|---------|---------|\n{rows}"
+        return f"{heading}\n\nPaths: `src/`. Verify: `make test`\n\n| Skill | Purpose | Used by |\n|-------|---------|---------|\n{rows}"
 
     def test_good_pack_section_passes(self):
         self.assertEqual(self.pack_errors(self.section("## Pack: dotnet (backend)", "backend-dotnet")), [])
@@ -696,6 +696,42 @@ class PackSectionTests(unittest.TestCase):
                 + "\n## Packaging\n\n| Skill | Purpose | Used by |\n|--|--|--|\n| plain | x | y |\n"
                 + "\n## Package layout\n\n| Skill | Purpose | Used by |\n|--|--|--|\n| plain | x | y |\n")
         self.assertEqual(self.pack_errors(text), [])
+
+    def test_section_ends_at_a_deeper_heading_and_its_non_pack_row_is_not_read(self):
+        text = (self.section("## Pack: dotnet (backend)", "backend-dotnet")
+                + "\n### Notes\n\n| Skill | Purpose | Used by |\n|--|--|--|\n| plain | x | y |\n")
+        self.assertEqual(self.pack_errors(text), [])
+        for level in ("#", "###", "####", "#####", "######"):
+            text = (self.section("## Pack: dotnet (backend)", "backend-dotnet")
+                    + f"\n{level} Notes\n\n| Skill | Purpose | Used by |\n|--|--|--|\n| plain | x | y |\n")
+            self.assertEqual(self.pack_errors(text), [], level)
+
+    def test_pack_section_must_open_with_paths_and_verify(self):
+        def errors_for(body):
+            text = "## Pack: dotnet (backend)\n" + body + "| Skill | Purpose | Used by |\n|--|--|--|\n| backend-dotnet | x | y |\n"
+            return [e for e in self.pack_errors(text) if "Paths:" in e]
+        self.assertEqual(errors_for("\nPaths: `src/`. Verify: `make test`\n\n"), [])
+        self.assertEqual(errors_for("Paths: `src/`. Verify: `make test`\n\n"), [])  # no blank line after the heading
+        for body in ("\n", "\nSome intro text.\n\n", "\nPaths: `src/`.\n\n", "\nVerify: `make test`\n\n",
+                     "\n Paths: `src/`. Verify: `make test`\n\n", "\npaths: `src/`. verify: `make test`\n\n"):
+            errors = errors_for(body)
+            self.assertEqual(len(errors), 1, (body, errors))
+            self.assertIn("'dotnet'", errors[0])
+
+    def test_pack_section_without_a_paths_line_is_an_error_at_the_end_of_the_file_and_before_a_heading(self):
+        for text in ("## Pack: dotnet (backend)\n", "## Pack: dotnet (backend)\n\n\n", "## Pack: dotnet (backend)\n\n## Later\n"):
+            errors = [e for e in self.pack_errors(text, ("plain",)) if "Paths:" in e]
+            self.assertEqual(len(errors), 1, (text, errors))
+
+    def test_each_pack_section_needs_its_own_paths_line(self):
+        good = "## Pack: angular (frontend)\n\nPaths: `frontend/`. Verify: `npm test`\n\n"
+        bad = "## Pack: dotnet (backend)\n\nbody\n\n"
+        errors = [e for e in self.pack_errors(bad + good, ("plain",)) if "Paths:" in e]
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("'dotnet'", errors[0])
+        errors = [e for e in self.pack_errors(good + bad, ("plain",)) if "Paths:" in e]
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("'dotnet'", errors[0])
 
     def test_index_without_pack_sections_is_unaffected(self):
         self.assertEqual(self.pack_errors("", ("plain",)), [])
@@ -800,6 +836,20 @@ class RetiredNameTests(unittest.TestCase):
     def test_unbackticked_successor_and_embedded_names_are_not_flagged(self):
         body = "creating-cli-tools-dotnet, writing-angular-tests-v2, my-creating-cli-tools, creating-cli-tools_x, writing-integration-tests-dotnet.\n"
         self.assertEqual(self.retired_errors(agent_body=body), [])
+
+    def test_stack_neutral_wording_is_exempt(self):
+        for body in ("Load the chosen pack's backend skill.\n", "Use the pack's database skill.\n",
+                     "Route to the database skill of the selected pack.\n", "Load the frontend skill of the chosen pack.\n",
+                     "The Pack's `backend` skill applies.\n", "Use the BACKEND SKILL OF THE chosen pack.\n"):
+            self.assertEqual(self.retired_errors(agent_body=body), [], body)
+
+    def test_stack_neutral_exemption_is_narrow(self):
+        for body in ("See the database skill.\n", "See the database skill. The pack's other skills apply.\n",
+                     "Load the pack backend skill.\n", "Load the packs backend skill.\n", "Use the pack's skill, then the backend skill.\n",
+                     "Load the backend skill of theirs.\n", "Load the backend skill off the pack.\n", "Load skill `backend` of the pack.\n",
+                     "Load the pack's backend skill and the database skill.\n"):
+            errors = self.retired_errors(agent_body=body)
+            self.assertEqual(len(errors), 1, (body, errors))
 
     def test_plain_word_phrased_as_a_skill_reference_is_an_error(self):
         for body, old in (("Load the `backend` skill.\n", "backend"), ("Load the backend skill.\n", "backend"),

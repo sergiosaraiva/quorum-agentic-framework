@@ -21,11 +21,12 @@ Checks
   index         skills/SKILL-INDEX.md lists every skill folder and nothing else
   packs         every `## Pack: <id> (<tier>)` section of SKILL-INDEX.md lists only skills named `*-<id>`, lists
                 every skill folder named `*-<id>`; any heading starting with `pack`/`packs` that is not exactly that
-                shape is an error; a skill folder ending in a known pack id with no section is an error; see
-                check_pack_sections
+                shape is an error; a skill folder ending in a known pack id with no section is an error; the first
+                non-blank line of each section must start with `Paths:` and contain `Verify:`; see check_pack_sections
   retired       no file under agents/ or skills/ names a retired skill (RETIRED_SKILLS): a hyphenated name anywhere,
-                a plain-word name (backend, database, frontend) phrased as a skill reference, a `skills/<name>/`
-                path, a `skills:` frontmatter entry, or a SKILL-INDEX table first column; see check_retired_names
+                a plain-word name (backend, database, frontend) phrased as a skill reference (exempt: "the pack's
+                database skill", "the database skill of the selected pack"), a `skills/<name>/` path, a `skills:`
+                frontmatter entry, or a SKILL-INDEX table first column; see check_retired_names
   slices        (only when docs/slices/INDEX.md sits beside the lint root) each Mermaid `class` line matches
                 the slice's Status column; see check_slice_index
   size          agent file <= 16 KB, skill file <= 7 KB (warning; an error with --strict); measured with CRLF
@@ -96,6 +97,10 @@ PACK_HEADING = re.compile(r"^## Pack: ([a-z0-9]+) \((" + "|".join(PACK_TIERS) + 
 # names (backend, database, frontend) are also ordinary prose and may name a CI job, so they are only flagged when
 # phrased as a skill reference (`backend` skill, skill `backend`), in a `skills/<name>/` path, in a `skills:`
 # frontmatter list and in a SKILL-INDEX table first column; hyphenated names are flagged anywhere at word boundaries.
+# Stack-neutral wording is exempt, narrowly: a plain-word skill reference directly preceded by "pack's " ("the pack's
+# database skill") or directly followed by " of the" after `skill` ("the database skill of the selected pack") names the
+# slot of a chosen pack, not the retired skill (see retired_name_hits). Reword a real hit to the successor name, or to
+# one of those two forms when the text means "whichever pack is chosen".
 RETIRED_SKILLS = {
     "backend": "backend-dotnet",
     "database": "database-dotnet",
@@ -325,24 +330,39 @@ def index_row_name(line: str) -> str | None:
 
 def pack_sections(text: str) -> tuple[dict[str, set[str]], list[str]]:
     """Parse the `## Pack: <id> (<tier>)` sections of SKILL-INDEX.md: ({pack id: skills in its table}, errors).
-    A section runs to the next heading of any level. A heading starting with `pack`/`packs` but not exactly the
-    expected shape is an error and its table is not read."""
+    A section runs to the next heading of any level (`#` to `######`). A heading starting with `pack`/`packs` but not
+    exactly the expected shape is an error and its table is not read. The first non-blank line after a pack heading
+    must start with `Paths:` and contain `Verify:` (agents read the pack's folders and verify command from it); a
+    section without that line is an error."""
     packs: dict[str, set[str]] = {}
     errors: list[str] = []
     current: set[str] | None = None
+    awaiting: tuple[str, int] | None = None  # (pack id, heading line) until its first non-blank line is seen
+
+    def paths_error(pack: str, n: int) -> str:
+        return (f"line {n}: pack section {pack!r} must open with a `Paths: ... Verify: ...` line "
+                f"(first non-blank line after the heading) naming the pack's folders and its verify command")
+
     for n, line in enumerate(text.splitlines(), 1):
+        if awaiting is not None and line.strip():
+            if not (line.startswith("Paths:") and "Verify:" in line):
+                errors.append(paths_error(*awaiting))
+            awaiting = None
         if PACK_HEADING_PREFIX.match(line):
             m = PACK_HEADING.match(line)
             if m:
                 current = packs.setdefault(m.group(1), set())
+                awaiting = (m.group(1), n)
             else:
                 current = None
                 errors.append(f"line {n}: malformed pack heading {line.strip()!r}; expected "
                               f"`## Pack: <id> (<tier>)` with a lowercase [a-z0-9] id and a tier of {', '.join(PACK_TIERS)}")
-        elif re.match(r"^#{1,2}\s", line):
+        elif re.match(r"^#{1,6}\s", line):
             current = None
         elif current is not None and (name := index_row_name(line)):
             current.add(name)
+    if awaiting is not None:
+        errors.append(paths_error(*awaiting))
     return packs, errors
 
 
@@ -383,7 +403,11 @@ def retired_name_hits(path: Path, is_index: bool) -> list[tuple[int, str]]:
         front_end = next((i for i in range(1, len(lines)) if lines[i].rstrip() == "---"), 0)
     for n, line in enumerate(lines, 1):
         found = set(hyphen_re.findall(line)) | set(path_re.findall(line))
-        found |= {(a or b).lower() for a, b in ref_re.findall(line)}
+        for m in ref_re.finditer(line):
+            if m.group(1) and (line[:m.start()].lower().endswith("pack's ")
+                               or re.match(r" of the\b", line[m.end():], re.I)):
+                continue  # stack-neutral wording: "the pack's database skill", "the database skill of the selected pack"
+            found.add((m.group(1) or m.group(2)).lower())
         if 1 < n <= front_end:  # frontmatter lines, between the two `---` lines (1-based n)
             m = re.match(r"^skills\s*:(.*)$", line)
             if m:
@@ -404,7 +428,8 @@ def check_retired_names(root: Path, report: Report) -> None:
     Flagged: a hyphenated retired name anywhere at word boundaries (`-dotnet`/`-angular` successors and longer names
     such as `my-creating-cli-tools` are different names); a plain-word name (backend, database, frontend) only as a
     skill reference (`backend` skill, the database skill, skill `backend`), because it is otherwise prose or a CI job
-    id; a `skills/<retired>/` path with or without `.claude/`; any retired name in a `skills:` frontmatter list; and,
+    id (exempt: "the pack's database skill" and "the database skill of the selected pack", stack-neutral wording
+    for the skill of whichever pack is chosen); a `skills/<retired>/` path with or without `.claude/`; any retired name in a `skills:` frontmatter list; and,
     in SKILL-INDEX.md, a table first column. One error per line and name; it names the replacement."""
     files = [f for sub in ("agents", "skills") if (root / sub).is_dir() for f in sorted((root / sub).rglob("*.md"))]
     for path in files:

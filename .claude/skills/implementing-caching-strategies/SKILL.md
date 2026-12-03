@@ -88,4 +88,4 @@ Distributed L2 (only after a measured need): register `AddStackExchangeRedisCach
 
 ## Related Skills
 
-`creating-application-services`, `database`, `creating-configuration-options`, `tuning-postgresql-queries`.
+`creating-application-services-dotnet`, `database-dotnet`, `creating-configuration-options`, `tuning-postgresql-queries`.

@@ -103,4 +103,4 @@ health_checks:
 
 ## Related Skills
 
-`implementing-observability`, `deploying-the-application`, `implementing-infrastructure-as-code`, `creating-application-services`.
+`implementing-observability`, `deploying-the-application`, `implementing-infrastructure-as-code`, `creating-application-services-dotnet`.

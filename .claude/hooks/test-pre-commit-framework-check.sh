@@ -157,10 +157,50 @@ EOF2
   # staged deletion of a skill folder without updating SKILL-INDEX.md: must fail
   git rm -rq .claude/skills/demo-skill
   expect nonzero "delegated: deleting a skill without updating SKILL-INDEX.md is caught"
+  git reset -q --hard
+
+  # staged rename (git mv) of a skill folder, SKILL.md name updated, SKILL-INDEX.md not updated: must fail.
+  # The skill body is padded so git detects a rename (R) rather than a delete plus an add.
+  { cat .claude/skills/demo-skill/SKILL.md; for i in 1 2 3 4 5 6 7 8 9 10; do echo "Padding line $i keeps similarity high."; done; } > "$TMP/padded.md"
+  cp "$TMP/padded.md" .claude/skills/demo-skill/SKILL.md
+  git add -f . >/dev/null && git commit -qm padded --no-verify
+  git mv .claude/skills/demo-skill .claude/skills/demo-skill-renamed
+  sedi 's/^name: demo-skill$/name: demo-skill-renamed/' .claude/skills/demo-skill-renamed/SKILL.md
+  git add -f .claude >/dev/null
+  if git diff --cached --name-status | grep -q '^R'; then
+    expect nonzero "delegated: renaming a skill folder without updating SKILL-INDEX.md is caught"
+  else
+    echo "FAIL: delegated rename case did not stage a rename (R)"; fail=1
+  fi
+  git reset -q --hard
   cd "$TMP"
 else
   echo "SKIP: delegated-path cases (scripts/framework_lint.py not found at $LINT)"
 fi
+
+# 10 inline fallback (no scripts/framework_lint.py): a staged rename (R) of a skill folder whose SKILL.md name was not
+# updated must be checked. The fallback lists staged files with --diff-filter=ACMR; without the R the renamed file is
+# invisible to it and the commit passes. The body is padded so git detects a rename rather than a delete plus an add.
+F="$TMP/fallback"
+mkdir -p "$F" && cd "$F"
+git init -q . && git config user.email t@example.com && git config user.name tester
+mkdir -p .claude/hooks .claude/skills/demo-skill
+cp "$HERE/pre-commit-framework-check.sh" .claude/hooks/
+{ printf -- '---\nname: demo-skill\ndescription: A fine skill description.\n---\nbody\n'
+  for i in 1 2 3 4 5 6 7 8 9 10; do echo "Padding line $i keeps similarity high."; done; } > .claude/skills/demo-skill/SKILL.md
+git add -f .claude >/dev/null && git commit -qm base --no-verify
+expect 0 "fallback: no staged change in scope"
+git mv .claude/skills/demo-skill .claude/skills/demo-skill-renamed
+git add -f .claude >/dev/null
+if git diff --cached --name-status | grep -q '^R'; then
+  expect nonzero "fallback: renaming a skill folder without updating SKILL.md name is caught"
+  sedi 's/^name: demo-skill$/name: demo-skill-renamed/' .claude/skills/demo-skill-renamed/SKILL.md
+  git add -f .claude >/dev/null
+  expect 0 "fallback: renamed skill with the name updated passes"
+else
+  echo "FAIL: fallback rename case did not stage a rename (R)"; fail=1
+fi
+cd "$TMP"
 
 [ "$fail" -eq 0 ] && echo "ALL SELF-TESTS PASSED" || echo "SELF-TEST FAILURES"
 exit "$fail"

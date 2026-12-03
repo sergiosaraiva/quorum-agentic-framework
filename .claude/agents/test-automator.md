@@ -23,10 +23,10 @@ Proves behaviour with tests that can fail. Writes only under `tests/`, `*.spec.t
 
 | Layer | Skill | Location |
 |-------|-------|----------|
-| Unit (services, pure logic) | `creating-xunit-tests` | `tests/Api.UnitTests/` |
-| Integration (real HTTP + PostgreSQL) | `writing-integration-tests` | `tests/Api.IntegrationTests/` |
-| Angular components, services | `writing-angular-tests` | `frontend/src/**/*.spec.ts` |
-| Mutation gate | `running-mutation-tests` | `stryker-config.json` at the repo root (shipped; the adopter sets `mutate` to the flagged hot-path files) |
+| Unit (services, pure logic) | `writing-unit-tests-dotnet` | `tests/Api.UnitTests/` |
+| Integration (real HTTP + PostgreSQL) | `writing-integration-tests-dotnet` | `tests/Api.IntegrationTests/` |
+| Angular components, services | `writing-component-tests-angular` | `frontend/src/**/*.spec.ts` |
+| Mutation gate | `running-mutation-tests-dotnet` | `stryker-config.json` at the repo root (shipped; the adopter sets `mutate` to the flagged hot-path files) |
 | E2E (explicit only) | `writing-playwright-e2e-tests` | `frontend/e2e/` (created with the first e2e test) |
 | Load (explicit only) | `load-and-performance-testing` | `tests/perf/` (created when first needed) |
 | DB performance (explicit only) | `tuning-postgresql-queries`, `scaling-performance-test-data` | lab dataset |

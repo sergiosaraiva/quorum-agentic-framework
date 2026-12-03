@@ -84,5 +84,5 @@ Finding: B6, 0.95. test_would_catch: test asserting a logged error when NotifyAs
 ## Related Skills
 
 - `verifying-cross-file-coupling`: deeper C1-C6 coupling reference
-- `creating-xunit-tests`, `writing-integration-tests`: where `test_would_catch` tests land
-- `running-mutation-tests`: survivors reveal the same gaps
+- `writing-unit-tests-dotnet`, `writing-integration-tests-dotnet`: where `test_would_catch` tests land
+- `running-mutation-tests-dotnet`: survivors reveal the same gaps

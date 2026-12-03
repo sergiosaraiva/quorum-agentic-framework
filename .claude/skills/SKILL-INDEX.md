@@ -1,16 +1,39 @@
 # Skill index
 
-The only catalogue of skills. Each row: purpose and the agents that use it. `main` = the main session or any agent that needs it. See [README.md](README.md) for what a skill is.
+The only catalogue of skills. Each row: purpose and the agents that use it. `main` = the main session or any agent that needs it. See [README.md](README.md) for what a skill is. A project keeps one backend pack and one frontend pack (OD-044, TQ-037, TQ-047); every skill in a pack section ends in `-<pack id>`. The shared groups hold the skills outside any pack; some Backend-group skills still carry .NET-specific sections until rung R2 (TQ-047).
+
+## Pack: dotnet (backend)
+
+Paths: `src/`, `tests/`. Verify: `dotnet build Quorum.slnx && dotnet test --solution Quorum.slnx && dotnet format Quorum.slnx --verify-no-changes`
+
+| Skill | Purpose | Used by |
+|-------|---------|---------|
+| backend-dotnet | Minimal API endpoints with authorization, error handling, DTO/service integration | code-engineer, quality-guardian, security-engineer |
+| creating-application-services-dotnet | DI-registered services with correct lifetimes; interfaces only at real seams | code-engineer |
+| creating-dtos-and-validation-dotnet | Request/response record DTOs with FluentValidation or DataAnnotations | code-engineer, security-engineer |
+| creating-cli-tools-dotnet | System.CommandLine admin and CI tools (check "When NOT to build" first) | code-engineer |
+| database-dotnet | EF Core entity and configuration conventions for PostgreSQL, tenancy wiring | code-engineer, quality-guardian, security-engineer |
+| writing-migrations-dotnet | Generate, review, apply EF Core migrations safely (additive first) | code-engineer, quality-guardian, security-engineer |
+| writing-unit-tests-dotnet | xUnit v3 unit tests with built-in Assert, AAA | test-automator |
+| writing-integration-tests-dotnet | WebApplicationFactory plus Testcontainers PostgreSQL | test-automator |
+| running-mutation-tests-dotnet | Stryker.NET gate on hot-path logic | test-automator |
+
+## Pack: angular (frontend)
+
+Paths: `frontend/`. Verify: `(cd frontend && npm ci && npm run build && npm test)`
+
+| Skill | Purpose | Used by |
+|-------|---------|---------|
+| frontend-angular | Standalone Angular components, signals, OnPush, strict TypeScript, explicit states | code-engineer, ux-usability-specialist, security-engineer |
+| managing-state-angular | Shared state with signal stores, computed, effects | code-engineer |
+| creating-api-clients-angular | Typed HttpClient services and central error handling | code-engineer |
+| writing-component-tests-angular | Vitest and TestBed component and service tests | test-automator |
 
 ## Backend
 
 | Skill | Purpose | Used by |
 |-------|---------|---------|
-| backend | Minimal API endpoints with authorization, error handling, DTO/service integration | code-engineer, quality-guardian, security-engineer |
-| creating-application-services | DI-registered services with correct lifetimes; interfaces only at real seams | code-engineer |
-| creating-dtos-and-validation | Request/response record DTOs with FluentValidation or DataAnnotations | code-engineer, security-engineer |
 | creating-configuration-options | Options pattern, validated at startup; no hard-coded values | code-engineer, infrastructure-engineer, security-engineer |
-| creating-cli-tools | System.CommandLine admin and CI tools (check "When NOT to build" first) | code-engineer |
 | implementing-caching-strategies | Caching only for a measured need; HybridCache first, tenant-safe keys | code-engineer, solution-architect |
 | implementing-observability | Structured logs, metrics, traces (OpenTelemetry, JSON logs), alerts | code-engineer, infrastructure-engineer, security-engineer |
 | managing-application-lifecycle | Host startup/shutdown, background services, health checks, draining | code-engineer, infrastructure-engineer |
@@ -19,8 +42,6 @@ The only catalogue of skills. Each row: purpose and the agents that use it. `mai
 
 | Skill | Purpose | Used by |
 |-------|---------|---------|
-| database | EF Core entity and configuration conventions for PostgreSQL, tenancy wiring | code-engineer, quality-guardian, security-engineer |
-| writing-postgresql-migrations | Generate, review, apply EF Core migrations safely (additive first) | code-engineer, quality-guardian, security-engineer |
 | tuning-postgresql-queries | Measure queries on a lab database, read plans, accept changes with evidence | test-automator |
 | scaling-performance-test-data | Build and verify scaled lab datasets for performance work | test-automator |
 
@@ -35,20 +56,13 @@ The only catalogue of skills. Each row: purpose and the agents that use it. `mai
 
 | Skill | Purpose | Used by |
 |-------|---------|---------|
-| frontend | Standalone Angular components, signals, OnPush, strict TypeScript, explicit states | code-engineer, ux-usability-specialist, security-engineer |
-| managing-state-with-signals | Shared state with signal stores, computed, effects | code-engineer |
-| creating-angular-api-clients | Typed HttpClient services and central error handling | code-engineer |
 | evaluating-usability | Task-scoped walkthrough, heuristics, states, microcopy, UX acceptance criteria | ux-usability-specialist |
 
 ## Testing and quality
 
 | Skill | Purpose | Used by |
 |-------|---------|---------|
-| creating-xunit-tests | xUnit v3 unit tests with built-in Assert, AAA | test-automator |
-| writing-integration-tests | WebApplicationFactory plus Testcontainers PostgreSQL | test-automator |
-| writing-angular-tests | Vitest and TestBed component and service tests | test-automator |
 | writing-playwright-e2e-tests | End-to-end journeys with role-based locators | test-automator |
-| running-mutation-tests | Stryker.NET gate on hot-path logic | test-automator |
 | load-and-performance-testing | k6 load, stress, smoke with threshold gates | test-automator |
 | detecting-regressions | Regression taxonomy: contract drift, sibling parity, config coupling, silent swallowing | regression-detective |
 | verifying-cross-file-coupling | DTO to TS, EF to SQL, options to deployment configuration, pins, formula duplication | regression-detective, documentation-reviewer |

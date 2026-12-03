@@ -80,4 +80,4 @@ Secrets: locally `builder.Configuration.AddUserSecrets<Program>()` (`dotnet user
 
 ## Related Skills
 
-`creating-application-services`, `deploying-the-application` (how values and secrets reach the running app), `verifying-cross-file-coupling`.
+`creating-application-services-dotnet`, `deploying-the-application` (how values and secrets reach the running app), `verifying-cross-file-coupling`.

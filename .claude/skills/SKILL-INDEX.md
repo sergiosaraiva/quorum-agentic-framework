@@ -1,6 +1,6 @@
 # Skill index
 
-The only catalogue of skills. Each row: purpose and the agents that use it. `main` = the main session or any agent that needs it. See [README.md](README.md) for what a skill is. A project keeps one backend pack and one frontend pack (OD-044, TQ-037); every skill in a pack section ends in `-<pack id>`.
+The only catalogue of skills. Each row: purpose and the agents that use it. `main` = the main session or any agent that needs it. See [README.md](README.md) for what a skill is. A project keeps one backend pack and one frontend pack (OD-044, TQ-037, TQ-047); every skill in a pack section ends in `-<pack id>`.
 
 ## Pack: dotnet (backend)
 

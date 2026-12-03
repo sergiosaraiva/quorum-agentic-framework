@@ -50,7 +50,7 @@ public sealed class CreateReportRequestValidator : AbstractValidator<CreateRepor
     }
 }
 
-// Report.Status is a string column (lowercase string constants, as in the database skill)
+// Report.Status is a string column (lowercase string constants, as in database-dotnet)
 public sealed record ReportDto(Guid Id, string Title, DateOnly PeriodStart, DateOnly PeriodEnd, string Status);
 
 // In the service: project in the query so EF selects only these columns

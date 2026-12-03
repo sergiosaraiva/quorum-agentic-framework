@@ -274,7 +274,7 @@ From `src/Api/CLAUDE.md`: loaded only when you work under `src/Api/`, it adds to
 
 ## Skills: how the agents know how
 
-39 skills in `.claude/skills/`, in seven groups (full list on the next slides). Only name and description are always in context; the body loads when the task matches. `python3 scripts/framework_lint.py` checks the index against the folders.
+39 skills in `.claude/skills/`, as two stack packs plus seven shared groups (full list on the next slides). Only name and description are always in context; the body loads when the task matches. `python3 scripts/framework_lint.py` checks the index against the folders.
 
 ---
 
@@ -282,10 +282,12 @@ From `src/Api/CLAUDE.md`: loaded only when you work under `src/Api/`, it adds to
 
 | Group | Skills and purpose |
 |---|---|
-| Backend (8) | `backend-dotnet` endpoints with auth and errors; `creating-application-services-dotnet` DI services; `creating-dtos-and-validation-dotnet` record DTOs; `creating-configuration-options` Options pattern; `creating-cli-tools-dotnet` System.CommandLine tools; `implementing-caching-strategies` cache only for a measured need; `implementing-observability` logs, metrics, traces; `managing-application-lifecycle` startup, health, draining |
-| Data (4) | `database-dotnet` EF Core conventions; `writing-migrations-dotnet` safe migrations; `tuning-postgresql-queries` plan-based tuning; `scaling-performance-test-data` scaled lab data |
+| Pack: dotnet (9) | `backend-dotnet` endpoints with auth and errors; `creating-application-services-dotnet` DI services; `creating-dtos-and-validation-dotnet` record DTOs; `creating-cli-tools-dotnet` System.CommandLine tools; `database-dotnet` EF Core conventions; `writing-migrations-dotnet` safe migrations; `writing-unit-tests-dotnet` unit; `writing-integration-tests-dotnet` Testcontainers; `running-mutation-tests-dotnet` Stryker |
+| Pack: angular (4) | `frontend-angular` standalone Angular; `managing-state-angular` signal stores; `creating-api-clients-angular` typed clients; `writing-component-tests-angular` Vitest |
+| Backend (4) | `creating-configuration-options` Options pattern; `implementing-caching-strategies` cache only for a measured need; `implementing-observability` logs, metrics, traces; `managing-application-lifecycle` startup, health, draining |
+| Data (2) | `tuning-postgresql-queries` plan-based tuning; `scaling-performance-test-data` scaled lab data |
 | Delivery and infrastructure (2) | `deploying-the-application` build, CI stages, image deploy; `implementing-infrastructure-as-code` infrastructure as code, tool of your choice |
-| Frontend (4) | `frontend-angular` standalone Angular; `managing-state-angular` signal stores; `creating-api-clients-angular` typed clients; `evaluating-usability` walkthrough and heuristics |
+| Frontend (1) | `evaluating-usability` walkthrough and heuristics |
 
 ---
 
@@ -293,7 +295,7 @@ From `src/Api/CLAUDE.md`: loaded only when you work under `src/Api/`, it adds to
 
 | Group | Skills and purpose |
 |---|---|
-| Testing and quality (8) | `writing-unit-tests-dotnet` unit; `writing-integration-tests-dotnet` Testcontainers; `writing-component-tests-angular` Vitest; `writing-playwright-e2e-tests` journeys; `running-mutation-tests-dotnet` Stryker; `load-and-performance-testing` k6; `detecting-regressions` B1-B6 taxonomy; `verifying-cross-file-coupling` drift checks |
+| Testing and quality (4) | `writing-playwright-e2e-tests` journeys; `load-and-performance-testing` k6; `detecting-regressions` B1-B6 taxonomy; `verifying-cross-file-coupling` drift checks |
 | Documentation and knowledge (7) | `reviewing-documentation` grounding review; `updating-internal-docs` terse style; `updating-external-docs` natural style; `writing-kb-chunks`; `reviewing-kb-chunks`; `recording-decisions` BQ, TQ, OD; `writing-world-class-prompts` |
 | Planning, process and framework (6) | `implementing-vertical-slice-features` file order; `planning-vertical-slices` ids, readiness, priority; `running-local-ai-review` required pre-push review; `pr-review` review prompt (local and optional GitHub); `maintaining-agent-framework` lint and budgets; `routing-to-skills` task to skill |
 

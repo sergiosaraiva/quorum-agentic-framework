@@ -47,7 +47,7 @@ public sealed class ReportService(AppDbContext db, ILogger<ReportService> logger
     public async Task<ReportDto> CreateAsync(CreateReportRequest request, CancellationToken ct)
     {
         var entity = new Report { Id = Guid.CreateVersion7(), Title = request.Title };
-        // created_at/updated_at come from the injected TimeProvider (landed: OrdersService.CreateAsync); with *_by columns a SaveChanges interceptor stamps them (database skill)
+        // created_at/updated_at come from the injected TimeProvider (landed: OrdersService.CreateAsync); with *_by columns a SaveChanges interceptor stamps them (database-dotnet)
         db.Reports.Add(entity);
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Report {ReportId} created", entity.Id);   // structured fields, no PII

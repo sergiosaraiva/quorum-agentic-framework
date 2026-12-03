@@ -16,11 +16,11 @@ set -euo pipefail
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
 
-# Staged changes in scope, deletions included (deleting a skill folder must update SKILL-INDEX.md).
+# Staged changes in scope, deletions and renames included (deleting or renaming a skill folder must update SKILL-INDEX.md).
 CHANGED=()
 while IFS= read -r line; do
   [ -n "$line" ] && CHANGED+=("$line")
-done < <(git diff --cached --name-only --diff-filter=ACMD \
+done < <(git diff --cached --name-only --diff-filter=ACDMR \
   | grep -E '^(\.claude/(agents|skills)/.+\.md|scripts/framework_lint\.py)$' || true)
 
 if [ "${#CHANGED[@]}" -eq 0 ]; then
@@ -32,7 +32,7 @@ fi
 STAGED=()
 while IFS= read -r line; do
   [ -n "$line" ] && STAGED+=("$line")
-done < <(git diff --cached --name-only --diff-filter=ACM \
+done < <(git diff --cached --name-only --diff-filter=ACMR \
   | grep -E '^\.claude/(agents/[^_/][^/]*\.md|skills/[^/]+/SKILL\.md)$' || true)
 
 # Preferred: lint the STAGED content. Materialise the index (not the working tree) into a temp tree,

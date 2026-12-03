@@ -692,11 +692,46 @@ class PackSectionTests(unittest.TestCase):
         self.assertEqual(self.pack_errors(text), [])
 
     def test_headings_that_merely_start_with_pack_are_not_pack_sections(self):
-        text = "## Packaging\n\n| Skill | Purpose | Used by |\n|--|--|--|\n| backend-dotnet | x | y |\n"
+        text = (self.section("## Pack: dotnet (backend)", "backend-dotnet")
+                + "\n## Packaging\n\n| Skill | Purpose | Used by |\n|--|--|--|\n| plain | x | y |\n"
+                + "\n## Package layout\n\n| Skill | Purpose | Used by |\n|--|--|--|\n| plain | x | y |\n")
         self.assertEqual(self.pack_errors(text), [])
 
     def test_index_without_pack_sections_is_unaffected(self):
         self.assertEqual(self.pack_errors("", ("plain",)), [])
+
+    def test_pack_heading_typos_are_errors_at_any_level_and_spelling(self):
+        for heading in ("## Packs: dotnet (backend)", "### Pack: angular (frontend)", "# Pack: dotnet (backend)", "## PACKS",
+                        "## Pack", "##Pack: dotnet (backend)", "#### packs: dotnet (backend)", "## Pack - dotnet (backend)"):
+            errors = self.pack_errors(self.section(heading, "backend-dotnet"))
+            self.assertTrue(any("malformed pack heading" in e for e in errors), (heading, errors))
+
+    def test_a_malformed_deeper_pack_heading_ends_the_section_and_its_table_is_not_read(self):
+        text = self.section("## Pack: dotnet (backend)", "backend-dotnet") + "\n### Pack: angular (frontend)\n\n| Skill | Purpose | Used by |\n|--|--|--|\n| whatever | x | y |\n"
+        errors = self.pack_errors(text)
+        self.assertEqual(sum("malformed pack heading" in e for e in errors), 1, errors)
+        self.assertFalse(any("whatever" in e and "does not end" in e for e in errors), errors)
+
+    def test_skill_for_a_known_pack_with_no_parsed_section_is_an_error(self):
+        # `## Packs: dotnet (backend)` is not parsed, so the dotnet skill folder has no section: both errors appear.
+        errors = self.pack_errors(self.section("## Packs: dotnet (backend)", "backend-dotnet"))
+        self.assertTrue(any("malformed pack heading" in e for e in errors), errors)
+        self.assertTrue(any("'backend-dotnet'" in e and "has no well-formed '## Pack: dotnet" in e for e in errors), errors)
+
+    def test_index_with_no_pack_sections_and_a_pack_suffixed_skill_is_an_error(self):
+        errors = self.pack_errors("", ("plain", "backend-dotnet", "frontend-angular"))
+        self.assertTrue(any("'backend-dotnet'" in e and "no well-formed '## Pack: dotnet" in e for e in errors), errors)
+        self.assertTrue(any("'frontend-angular'" in e and "no well-formed '## Pack: angular" in e for e in errors), errors)
+
+    def test_only_the_pack_without_a_section_is_flagged_by_the_safety_net(self):
+        text = self.section("## Pack: dotnet (backend)", "backend-dotnet")
+        errors = self.pack_errors(text, ("plain", "backend-dotnet", "frontend-angular"))
+        self.assertFalse(any("'backend-dotnet'" in e for e in errors), errors)
+        self.assertTrue(any("'frontend-angular'" in e and "no well-formed '## Pack: angular" in e for e in errors), errors)
+
+    def test_skill_without_a_known_pack_suffix_is_not_flagged_by_the_safety_net(self):
+        text = "## More\n\n| Skill | Purpose | Used by |\n|--|--|--|\n| writing-things | x | y |\n"
+        self.assertEqual(self.pack_errors(text, ("plain", "writing-things")), [])
 
 
 class RetiredNameTests(unittest.TestCase):
@@ -749,6 +784,75 @@ class RetiredNameTests(unittest.TestCase):
     def test_one_error_per_line_and_name(self):
         errors = self.retired_errors(agent_body="`creating-cli-tools` and `creating-cli-tools` and `writing-integration-tests`.\n")
         self.assertEqual(len(errors), 2, errors)
+
+    def test_hyphenated_name_without_backticks_is_an_error(self):
+        for body in ("Use creating-xunit-tests for tests.\n", "route -> creating-cli-tools\n", "(writing-angular-tests)\n",
+                     "Run creating-cli-tools.\n", "skill: creating-dtos-and-validation, then more\n"):
+            self.assertEqual(len(self.retired_errors(agent_body=body)), 1, body)
+
+    def test_unbackticked_name_in_a_description_is_an_error(self):
+        agent = GOOD_AGENT.format(n="a").replace("Does a thing", "Uses creating-xunit-tests when testing")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = build(Path(tmp) / ".claude", {"a": agent}, {"s-dotnet": GOOD_SKILL.format(n="s-dotnet")})
+            errors = [e for e in fl.lint(root).errors if "retired skill name" in e]
+        self.assertEqual(len(errors), 1, errors)
+
+    def test_unbackticked_successor_and_embedded_names_are_not_flagged(self):
+        body = "creating-cli-tools-dotnet, writing-angular-tests-v2, my-creating-cli-tools, creating-cli-tools_x, writing-integration-tests-dotnet.\n"
+        self.assertEqual(self.retired_errors(agent_body=body), [])
+
+    def test_plain_word_phrased_as_a_skill_reference_is_an_error(self):
+        for body, old in (("Load the `backend` skill.\n", "backend"), ("Load the backend skill.\n", "backend"),
+                          ("Load skill `database` first.\n", "database"), ("See the database skill.\n", "database"),
+                          ("The Frontend Skill applies.\n", "frontend"), ("the `frontend` skill\n", "frontend"),
+                          ("Use the BACKEND SKILL.\n", "backend")):
+            errors = self.retired_errors(agent_body=body)
+            self.assertEqual(len(errors), 1, (body, errors))
+            self.assertIn(f"retired skill name {old!r}", errors[0])
+            self.assertIn(f"use {fl.RETIRED_SKILLS[old]!r}", errors[0])
+
+    def test_plain_word_skill_reference_in_a_skill_file_is_an_error(self):
+        self.assertEqual(len(self.retired_errors(skill_body="// see the database skill\n")), 1)
+
+    def test_plain_word_prose_and_successor_skill_names_are_not_flagged(self):
+        body = ("Use the backend. The skills of the frontend and the database matter.\n"
+                "CI job `backend` and job `frontend`; `backend-dotnet` skill and the database-dotnet skill.\n"
+                "Read skill backend notes. my-backend skill. backend skills differ.\n")
+        self.assertEqual(self.retired_errors(agent_body=body), [])
+
+    def test_skills_path_with_or_without_the_claude_prefix_is_an_error(self):
+        for body in ("Read skills/backend/SKILL.md\n", "Read .claude/skills/database/SKILL.md\n",
+                     "see ../skills/writing-angular-tests/x.md\n", "claude-staging/skills/frontend/SKILL.md\n"):
+            self.assertEqual(len(self.retired_errors(agent_body=body)), 1, body)
+
+    def test_skills_path_of_a_new_or_unrelated_name_is_not_flagged(self):
+        body = "skills/backend-dotnet/SKILL.md, myskills/backend/x, skills/backend.md, src/skills/other/\n"
+        self.assertEqual(self.retired_errors(agent_body=body), [])
+
+    def test_retired_name_in_an_agent_skills_frontmatter_list_is_an_error(self):
+        for fm in ("skills:\n  - backend\n  - evaluating-usability\n", "skills:\n  - creating-xunit-tests\n",
+                   "skills: [database, evaluating-usability]\n", "skills: frontend, evaluating-usability\n",
+                   "skills:\n  - 'writing-angular-tests'\n"):
+            agent = GOOD_AGENT.format(n="a").replace("tools: Read, Grep\n", "tools: Read, Grep\n" + fm)
+            with tempfile.TemporaryDirectory() as tmp:
+                root = build(Path(tmp) / ".claude", {"a": agent}, {"s-dotnet": GOOD_SKILL.format(n="s-dotnet")})
+                errors = [e for e in fl.lint(root).errors if "retired skill name" in e]
+            self.assertEqual(len(errors), 1, (fm, errors))
+
+    def test_retired_name_in_a_skill_file_skills_frontmatter_is_an_error(self):
+        skill = GOOD_SKILL.format(n="s-dotnet").replace("description: Does a thing\n", "description: Does a thing\nskills:\n  - backend\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = build(Path(tmp) / ".claude", {"a": GOOD_AGENT.format(n="a")}, {"s-dotnet": skill})
+            errors = [e for e in fl.lint(root).errors if "retired skill name" in e]
+        self.assertEqual(len(errors), 1, errors)
+
+    def test_valid_skills_frontmatter_and_plain_word_outside_it_are_not_flagged(self):
+        agent = GOOD_AGENT.format(n="a").replace("tools: Read, Grep\n", "tools: Read, Grep\nskills:\n  - backend-dotnet\n  - evaluating-usability\n")
+        agent += "name: backend\n- backend\n"  # after the frontmatter: prose, not a skills list
+        with tempfile.TemporaryDirectory() as tmp:
+            root = build(Path(tmp) / ".claude", {"a": agent}, {"s-dotnet": GOOD_SKILL.format(n="s-dotnet")})
+            errors = [e for e in fl.lint(root).errors if "retired skill name" in e]
+        self.assertEqual(errors, [])
 
     def test_every_retired_name_has_a_distinct_replacement_that_is_not_retired(self):
         self.assertEqual(len(fl.RETIRED_SKILLS), 13)

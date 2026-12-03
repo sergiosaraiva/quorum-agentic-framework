@@ -80,7 +80,7 @@ description: Writes xUnit v3 unit tests with the built-in Assert, AAA structure,
 | One job | Two jobs are two skills |
 | Verifiable | State how to check the work (a command, an expected output) |
 
-The index `.claude/skills/SKILL-INDEX.md` lists all 39 skills in seven groups (Backend, Data, Delivery and infrastructure, Frontend, Testing and quality, Documentation and knowledge, Planning, process and framework) with the agents that use them, so an agent can choose without loading all of them. The lint checks that the index and the skill folders agree.
+The index `.claude/skills/SKILL-INDEX.md` lists all 39 skills as two stack packs (dotnet, 9 skills; angular, 4) plus seven shared groups (Backend, Data, Delivery and infrastructure, Frontend, Testing and quality, Documentation and knowledge, Planning, process and framework) with the agents that use them, so an agent can choose without loading all of them. The lint checks that the index and the skill folders agree.
 
 ## Which skills each agent uses
 

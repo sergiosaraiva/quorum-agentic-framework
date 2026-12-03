@@ -2,7 +2,7 @@
 
 Quorum is a template for building software with a team of [Claude Code](https://code.claude.com) agents that ground their work in a knowledge base, never invent, and never approve their own output.
 
-It ships a working reference stack (.NET 10, Angular, PostgreSQL), twelve agents, 39 skills in seven groups, two searchable knowledge bases (BM25 and link graph locally, pgvector optional), a vertical-slice planning method, and two AI review loops (local and on GitHub).
+It ships a working reference stack (.NET 10, Angular, PostgreSQL), twelve agents, 39 skills (two stack packs plus seven shared groups), two searchable knowledge bases (BM25 and link graph locally, pgvector optional), a vertical-slice planning method, and two AI review loops (local and on GitHub).
 
 Start with the slides: [docs/presentation/quorum-framework.md](docs/presentation/quorum-framework.md).
 

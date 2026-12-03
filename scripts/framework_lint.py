@@ -20,9 +20,12 @@ Checks
   keys          (warning) a frontmatter key outside AGENT_KEYS or SKILL_KEYS is probably a typo
   index         skills/SKILL-INDEX.md lists every skill folder and nothing else
   packs         every `## Pack: <id> (<tier>)` section of SKILL-INDEX.md lists only skills named `*-<id>`, lists
-                every skill folder named `*-<id>`, and has a well-formed heading; see check_pack_sections
-  retired       no file under agents/ or skills/ names a retired skill (RETIRED_SKILLS): a backticked hyphenated
-                name, a `.claude/skills/<name>/` path, or a SKILL-INDEX table first column; see check_retired_names
+                every skill folder named `*-<id>`; any heading starting with `pack`/`packs` that is not exactly that
+                shape is an error; a skill folder ending in a known pack id with no section is an error; see
+                check_pack_sections
+  retired       no file under agents/ or skills/ names a retired skill (RETIRED_SKILLS): a hyphenated name anywhere,
+                a plain-word name (backend, database, frontend) phrased as a skill reference, a `skills/<name>/`
+                path, a `skills:` frontmatter entry, or a SKILL-INDEX table first column; see check_retired_names
   slices        (only when docs/slices/INDEX.md sits beside the lint root) each Mermaid `class` line matches
                 the slice's Status column; see check_slice_index
   size          agent file <= 16 KB, skill file <= 7 KB (warning; an error with --strict); measured with CRLF
@@ -85,11 +88,14 @@ BLOCK_WORD = r"\bblock(?:s|ing|ed)?\b"
 # Stack packs (OD-044, TQ-037): a skill tied to one stack is named `<skill>-<pack id>` and listed in the index section
 # `## Pack: <id> (<tier>)`. Pack ids are lowercase [a-z0-9]+; the tier is one of PACK_TIERS.
 PACK_TIERS = ("backend", "frontend")
-PACK_HEADING_PREFIX = re.compile(r"^##\s*pack\s*:", re.I)
+# Any heading that starts with the word pack or packs is an attempted pack heading, at any level and spelling, so a
+# typo (`## Packs: ...`, `### Pack: ...`, `## pack: ...`) is an error and never silently disables the check.
+PACK_HEADING_PREFIX = re.compile(r"^#{1,6}\s*packs?\b", re.I)
 PACK_HEADING = re.compile(r"^## Pack: ([a-z0-9]+) \((" + "|".join(PACK_TIERS) + r")\)\s*$")
 # Retired skill name -> replacement. Extend this one mapping when a later pack renames skills again. The plain-word
-# names (backend, database, frontend) are also ordinary prose and may name a CI job, so they are only flagged in a
-# `.claude/skills/<name>/` path and in a SKILL-INDEX table first column; hyphenated names also when backticked.
+# names (backend, database, frontend) are also ordinary prose and may name a CI job, so they are only flagged when
+# phrased as a skill reference (`backend` skill, skill `backend`), in a `skills/<name>/` path, in a `skills:`
+# frontmatter list and in a SKILL-INDEX table first column; hyphenated names are flagged anywhere at word boundaries.
 RETIRED_SKILLS = {
     "backend": "backend-dotnet",
     "database": "database-dotnet",
@@ -319,21 +325,22 @@ def index_row_name(line: str) -> str | None:
 
 def pack_sections(text: str) -> tuple[dict[str, set[str]], list[str]]:
     """Parse the `## Pack: <id> (<tier>)` sections of SKILL-INDEX.md: ({pack id: skills in its table}, errors).
-    A section runs to the next `# ` or `## ` heading. A heading with the pack prefix but the wrong shape is an
-    error and its table is not read."""
+    A section runs to the next heading of any level. A heading starting with `pack`/`packs` but not exactly the
+    expected shape is an error and its table is not read."""
     packs: dict[str, set[str]] = {}
     errors: list[str] = []
     current: set[str] | None = None
     for n, line in enumerate(text.splitlines(), 1):
-        if re.match(r"^#{1,2}\s", line):
+        if PACK_HEADING_PREFIX.match(line):
+            m = PACK_HEADING.match(line)
+            if m:
+                current = packs.setdefault(m.group(1), set())
+            else:
+                current = None
+                errors.append(f"line {n}: malformed pack heading {line.strip()!r}; expected "
+                              f"`## Pack: <id> (<tier>)` with a lowercase [a-z0-9] id and a tier of {', '.join(PACK_TIERS)}")
+        elif re.match(r"^#{1,2}\s", line):
             current = None
-            if PACK_HEADING_PREFIX.match(line):
-                m = PACK_HEADING.match(line)
-                if m:
-                    current = packs.setdefault(m.group(1), set())
-                else:
-                    errors.append(f"line {n}: malformed pack heading {line.strip()!r}; expected "
-                                  f"`## Pack: <id> (<tier>)` with a lowercase [a-z0-9] id and a tier of {', '.join(PACK_TIERS)}")
         elif current is not None and (name := index_row_name(line)):
             current.add(name)
     return packs, errors
@@ -341,10 +348,18 @@ def pack_sections(text: str) -> tuple[dict[str, set[str]], list[str]]:
 
 def check_pack_sections(index: Path, text: str, present: set[str], report: Report) -> None:
     """Every skill in a pack section ends in `-<id>`; every skill folder (in `present`) ending in `-<id>` for a
-    declared pack id is listed in that pack's section; a malformed pack heading is an error."""
+    declared pack id is listed in that pack's section; a malformed pack heading is an error.
+    Safety net: a malformed heading leaves its pack undeclared, so a skill folder ending in the suffix of a replacement
+    in RETIRED_SKILLS (dotnet, angular) while no `Pack: <suffix>` section was parsed is an error too. The known pack
+    ids are the parsed section ids plus those replacement suffixes; a pack added later with a typo'd heading is caught
+    by the malformed-heading error alone until its first renamed skill is added to RETIRED_SKILLS."""
     packs, problems = pack_sections(text)
     for p in problems:
         report.error(index, p)
+    for pack in sorted({new.rsplit("-", 1)[1] for new in RETIRED_SKILLS.values()} - set(packs)):
+        for name in sorted(n for n in present if n.endswith(f"-{pack}")):
+            report.error(index, f"skill {name!r} ends in '-{pack}' but SKILL-INDEX.md has no well-formed "
+                                f"'## Pack: {pack} (<tier>)' section")
     for pack, listed in sorted(packs.items()):
         for name in sorted(n for n in listed if not n.endswith(f"-{pack}")):
             report.error(index, f"skill {name!r} is in the pack section {pack!r} but its name does not end in '-{pack}'")
@@ -352,23 +367,49 @@ def check_pack_sections(index: Path, text: str, present: set[str], report: Repor
             report.error(index, f"skill {name!r} ends in '-{pack}' but is not listed in the 'Pack: {pack}' section of SKILL-INDEX.md")
 
 
+def retired_name_hits(path: Path, is_index: bool) -> list[tuple[int, str]]:
+    """(line number, retired name) for every retired skill name in one file; see check_retired_names."""
+    names = "|".join(re.escape(n) for n in RETIRED_SKILLS)
+    plain = "|".join(re.escape(n) for n in RETIRED_SKILLS if "-" not in n)
+    hyphen_re = re.compile(r"(?<![\w-])(" + "|".join(re.escape(n) for n in RETIRED_SKILLS if "-" in n) + r")(?![\w-])")
+    path_re = re.compile(r"(?<![\w-])skills/(" + names + r")/")
+    # `backend` skill / backend skill / the database skill, and skill `backend` (backticks required: "skill backend" is prose).
+    ref_re = re.compile(r"(?<![\w-])`?(" + plain + r")`?\s+skill\b|\bskill\s+`(" + plain + r")`", re.I)
+    in_skills = False
+    hits: list[tuple[int, str]] = []
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    front_end = 0
+    if lines and lines[0].rstrip() == "---":
+        front_end = next((i for i in range(1, len(lines)) if lines[i].rstrip() == "---"), 0)
+    for n, line in enumerate(lines, 1):
+        found = set(hyphen_re.findall(line)) | set(path_re.findall(line))
+        found |= {(a or b).lower() for a, b in ref_re.findall(line)}
+        if 1 < n <= front_end:  # frontmatter lines, between the two `---` lines (1-based n)
+            m = re.match(r"^skills\s*:(.*)$", line)
+            if m:
+                in_skills, tail = True, m.group(1)
+            elif in_skills and re.match(r"^\s+-\s|^\s*$", line):
+                tail = line
+            else:
+                in_skills, tail = False, ""
+            found |= {t for t in re.split(r"[\s,\[\]\"']+", tail) if t in RETIRED_SKILLS}
+        if is_index and (first := index_row_name(line)) in RETIRED_SKILLS:
+            found.add(first)
+        hits.extend((n, old) for old in sorted(found))
+    return hits
+
+
 def check_retired_names(root: Path, report: Report) -> None:
     """Retired skill names (RETIRED_SKILLS) must not come back in *.md under agents/ and skills/ (working tree).
-    Flagged: a backticked hyphenated retired name (the plain words backend, database, frontend are not, they are
-    prose and CI job ids), a `.claude/skills/<retired>/` path, and, in SKILL-INDEX.md, a table first column.
-    One error per line and name; it names the replacement."""
-    path_re = re.compile(r"\.claude/skills/(" + "|".join(map(re.escape, RETIRED_SKILLS)) + r")/")
-    # Literal match, not backtick pairing: a stray backtick earlier on the line must not hide the name.
-    tick_re = re.compile(r"`(" + "|".join(re.escape(n) for n in RETIRED_SKILLS if "-" in n) + r")`")
+    Flagged: a hyphenated retired name anywhere at word boundaries (`-dotnet`/`-angular` successors and longer names
+    such as `my-creating-cli-tools` are different names); a plain-word name (backend, database, frontend) only as a
+    skill reference (`backend` skill, the database skill, skill `backend`), because it is otherwise prose or a CI job
+    id; a `skills/<retired>/` path with or without `.claude/`; any retired name in a `skills:` frontmatter list; and,
+    in SKILL-INDEX.md, a table first column. One error per line and name; it names the replacement."""
     files = [f for sub in ("agents", "skills") if (root / sub).is_dir() for f in sorted((root / sub).rglob("*.md"))]
     for path in files:
-        is_index = path == root / "skills" / "SKILL-INDEX.md"
-        for n, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-            found = set(tick_re.findall(line)) | set(path_re.findall(line))
-            if is_index and (first := index_row_name(line)) in RETIRED_SKILLS:
-                found.add(first)
-            for old in sorted(found):
-                report.error(path, f"line {n}: retired skill name {old!r}; use {RETIRED_SKILLS[old]!r}")
+        for n, old in retired_name_hits(path, path == root / "skills" / "SKILL-INDEX.md"):
+            report.error(path, f"line {n}: retired skill name {old!r}; use {RETIRED_SKILLS[old]!r}")
 
 
 def staged_paths(repo: Path = REPO_ROOT) -> list[str]:

@@ -22,4 +22,5 @@ This file exists because it is loaded when you work under `docs/slices/`; the ne
 | Readiness before build | status moves `Proposed -> Analysed -> Ready -> In progress -> Done` (triggers: guide, section 4b); `Ready` requires a completed readiness analysis with zero open blockers. Confirmed in OD-022: a blocker is an open BQ/TQ with no recorded working assumption that the slice's criteria or design cannot proceed without; every other open record is non-blocking and is listed as such in the INDEX Open blockers table. Readiness may be per rung (`Ready for R1`, same status): a blocker names the rung it blocks in the analysis S5 table |
 | Baseline stamp | each readiness analysis records the commit it was written against; the pickup delta check compares it with `HEAD` |
 | Grounding | behaviour in a slice spec cites `business-kb` chunk ids or `qa-kb` record ids; a gap becomes a BQ/TQ, not a guess |
+| Skill names | skill names in slice specs written before OD-044 are retired names; map them with the rename map in TQ-047; agents use the new names. Do not edit old specs for this |
 | Revision log | append a row per change to the slice; never edit earlier rows |

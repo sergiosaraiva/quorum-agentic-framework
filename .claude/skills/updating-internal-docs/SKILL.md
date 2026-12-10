@@ -43,7 +43,7 @@ Edits to governed sections (agents, skills, root rules) go through `documentatio
 | Cite path plus anchor (symbol, heading, quoted literal) | "the service layer"; line numbers (they rot) |
 | Imperative, present tense | Hedging ("might", "perhaps") |
 
-## Example: add a row
+## Example: add a row (angular pack paths)
 
 ```markdown
 | File | Layer | Add when |
@@ -54,7 +54,7 @@ Edits to governed sections (agents, skills, root rules) go through `documentatio
 
 The `core/CLAUDE.md` row is an illustration of the format; that file does not exist in the template. Create a sub-guide only when its "add when" condition is met.
 
-## Example: new immutable rule
+## Example: new immutable rule (dotnet pack wording)
 
 ```markdown
 9. **Every outbound HTTP call has a timeout and a retry budget from Options.** A bare `HttpClient` call without both is a High review finding.

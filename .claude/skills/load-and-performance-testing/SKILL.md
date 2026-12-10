@@ -1,6 +1,6 @@
 ---
 name: load-and-performance-testing
-description: Use when a stated latency or throughput requirement, or a known risk such as an aggregation endpoint or connection-pool exhaustion, needs evidence. k6 smoke, load, stress and soak scripts against the ASP.NET Core API with thresholds as pass/fail gates, run separately from the per-commit suite.
+description: Use when a stated latency or throughput requirement, or a known risk such as an aggregation endpoint or connection-pool exhaustion, needs evidence. k6 smoke, load, stress and soak scripts against the HTTP API of any backend stack with thresholds as pass/fail gates, run separately from the per-commit suite.
 ---
 
 # Load and Performance Testing
@@ -27,10 +27,10 @@ description: Use when a stated latency or throughput requirement, or a known ris
 | Soak | Moderate load for hours | Leaks: connection pool, memory, handles |
 | Spike | Sudden jump and drop | Recovery and autoscaling reaction |
 
-## What to target on this stack
+## What to target
 
 - List, search and aggregation endpoints; report generation and exports
-- Npgsql connection pool exhaustion and slow-query amplification (a query fine at 1 rps can saturate the database at 50)
+- Database connection pool exhaustion (example, dotnet pack: Npgsql) and slow-query amplification (a query fine at 1 rps can saturate the database at 50)
 - N+1 patterns, which single-request tests cannot expose
 - JWT validation overhead (remote key fetch without caching)
 - Outbound dependency timeouts and retry storms
@@ -100,7 +100,7 @@ Pin the k6 image tag (verify the current one). Export results to your metrics ba
 
 ## Local single-machine measurement
 
-When no deployed target exists yet, an explicit (non-CI) test can seed a lab table and drive the real API in process: p50/p95/p99 over N repetitions per scenario, plus K users at the allowed concurrency to observe pool use, 503s and tail latency. Report it as one machine, no network, seeded data, never a production figure; re-measure on the deployment target. In this repo: `LoadMeasurementTests`, run command in `tests/CLAUDE.md` (Docker through the WSL engine), results in OD-030.
+When no deployed target exists yet, an explicit (non-CI) test can seed a lab table and drive the real API in process: p50/p95/p99 over N repetitions per scenario, plus K users at the allowed concurrency to observe pool use, 503s and tail latency. Report it as one machine, no network, seeded data, never a production figure; re-measure on the deployment target. Example (dotnet pack), in this repo: `LoadMeasurementTests`, run command in `tests/CLAUDE.md` (Docker through the WSL engine), results in OD-030.
 
 ## Reading results
 
@@ -126,5 +126,5 @@ Check the generator is not the bottleneck (k6 CPU), then correlate with server m
 
 ## Related Skills
 
-- `writing-integration-tests-dotnet`: correctness before scale
+- `writing-integration-tests-<backend pack>`: correctness before scale (role table in `routing-to-skills`)
 - `writing-playwright-e2e-tests`: functional journeys

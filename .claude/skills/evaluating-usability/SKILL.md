@@ -104,5 +104,5 @@ Write testable lines: "From the orders list, a user refunds an invoice in at mos
 
 ## Related Skills
 
-- `frontend-angular`: implementation rules
+- `frontend-<frontend pack>`: implementation rules (role table in `routing-to-skills`)
 - `writing-playwright-e2e-tests`: automating the acceptance criteria

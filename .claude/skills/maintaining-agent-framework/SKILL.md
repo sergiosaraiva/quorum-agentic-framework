@@ -15,7 +15,7 @@ Framework = `.claude/agents/**`, `.claude/skills/**`, every `CLAUDE.md`. It deca
 | Skill | `name` equals folder name; `description` present, at most 1024 characters, states "Use when..." |
 | Agent | `name` equals filename; `description`, `tools` (never `Agent` or `AskUserQuestion`; an entry outside the known tool vocabulary and `mcp__*` warns, the legacy name `Task` is an error), `model` (`opus`, `sonnet` or `haiku`), `permissionMode` from the allowed list |
 | Keys | A frontmatter key outside the agent or skill key list warns (probably a typo) |
-| Support files | A `.md` inside a skill folder above 16 KB warns; a `.md` in an `agents/` subfolder warns (not loaded as an agent) |
+| Support files | A `.md` inside a skill folder (including `reference/<pack>.md`, never required by the lint) above 16 KB warns; a `.md` in an `agents/` subfolder warns (not loaded as an agent) |
 | Deletions | `--staged` judges staged deletions too (deleting a skill folder must update the index) |
 | Catalogue | Every skill folder appears in `.claude/skills/SKILL-INDEX.md` and vice versa |
 | Packs | Each `## Pack: <id> (<tier>)` section of the index lists exactly the `*-<id>` skill folders; each section opens with a `Paths: ... Verify: ...` line (the first non-blank line after the heading starts with `Paths:` and contains `Verify:`); a heading starting with "pack" or "packs" in any other shape is an error; the valid tiers are `backend` and `frontend`; safety net: a skill folder ending in a known pack id with no well-formed pack section is an error (known ids: parsed sections plus `RETIRED_SKILLS` suffixes, today dotnet and angular; a new pack's skill with no section passes until then) |
@@ -29,7 +29,7 @@ Run `python3 scripts/framework_lint.py` (stdlib only; `--root` selects the frame
 | File | Budget |
 |------|--------|
 | Agent body (incl. `_SHARED-PATTERNS.md`) | at most 16 KB; the lint warns above |
-| SKILL.md | at most 7 KB; move detail to `reference/` only when needed |
+| SKILL.md | at most 7 KB; move detail to `reference/` only when needed; stack code of a shared skill goes in `reference/<pack>.md` |
 | CLAUDE.md | about 12 KB root (not lint-checked), smaller in sub-folders |
 
 Over budget: cut repetition, replace prose with tables, move examples to `reference/`. A rule lives in one file; others point to it. Compaction must not drop rules, ids or paths: diff before and after.

@@ -51,7 +51,7 @@ Done by `requirements-analyst` then `solution-architect`, recorded with [`templa
 | `Proposed -> Analysed` | the readiness analysis is written (S1..S5) with every gap recorded |
 | `Analysed -> Ready` | zero open blockers (`docs/slices/CLAUDE.md`, rule "Readiness before build"), per rung when the analysis says so |
 | `Ready -> In progress` | the first code PR of the slice carries the INDEX update; a docs-only R0 PR does not move it |
-| `In progress -> Done` | the last rung is merged and the definition of done (section 7) holds, and no blocking item remains in the closure test (which adds to section 7, never replaces it) |
+| `In progress -> Done` | the last rung is merged and the definition of done (section 7) holds (a criterion may be carried or waived), and no blocking item remains in the closure test (which adds to section 7, never replaces it) |
 | back to `Analysed` | a material delta in the pickup check (section 6) |
 | any -> `Blocked` (OD-022) | work cannot continue; the INDEX Readiness cell names the blocking record or slice; the slice returns to its earlier status when that is resolved |
 
@@ -80,7 +80,7 @@ Before starting a slice (or a rung) that was analysed earlier, compare the analy
 
 | Item | Check |
 |------|-------|
-| Behaviour | every acceptance criterion has a test that fails without the change, or is carried by another slice (closure test below) |
+| Behaviour | every acceptance criterion has a test that fails without the change, or is carried or waived (closure test below) |
 | Grounding | behaviour cites KB chunk or record ids; no open blockers |
 | Review | quality-guardian and regression-detective clean; local AI review clean (or capped and human-reviewed); findings dispositioned |
 | Tests | unit and integration green; Angular tests green for UI |
@@ -97,26 +97,26 @@ At the last rung, and whenever every rung of the slice is merged, list every rem
 | Class | Meaning |
 |-------|---------|
 | Blocking | An item on the closed list below |
-| Carried | A named slice that is not `Done` owns finishing it. This is the only carrier: an `OD` alone is never a carrier |
-| Waived | An owner `OD` waives the item or accepts its risk (OD-022; examples OD-036, OD-043). Not blocking while the `OD` is `decided` and not expired; it is listed with the `OD` id. It is not carried to another slice |
-| Optional | The item needs no owner: polish, a nice-to-have, a parked criterion whose need is not established |
+| Carried | A named slice that is not `Done` owns finishing it. This is the only carrier: an `OD` alone is never a carrier. A carry is valid only when the same PR adds the item to the receiving slice's acceptance criteria, with a link back to the source slice |
+| Waived | An owner `OD` names the criterion or definition-of-done row and says the slice may be `Done` without it. Not blocking while that `OD` is `decided` and not expired; listed with the `OD` id; not carried to another slice. An accepted risk to merge a rung without a test is not such a waiver, and a criterion deferred to a later, still planned rung of the same slice keeps the slice open |
+| Optional | The item needs no owner: polish or a nice-to-have that was never an acceptance criterion; or scope the spec lists as deferred under a decided record and that was never an acceptance criterion of the slice (it stays listed with its record id). Moving an existing acceptance criterion to Deferred is a scope change and needs an `OD` (OD-022) |
 
 The closed list of what blocks. Nothing else blocks:
 
 | Id | Blocking item |
 |----|---------------|
-| B1 | A test of this slice fails on the integration branch (fix the code, or correct the test if the test is wrong) |
-| B2 | An acceptance criterion of this slice has no passing test, no carrier and no waiver |
-| B3 | Something this slice's shipped code consumes from another slice is not merged and has no stand-in with a named owner (the shipped code would not work) |
-| B4 | A control protecting security, access, permissions, personal data or data integrity is missing, bypassed or untested (a migration not reviewed, an endpoint without an explicit auth decision) |
-| B5 | An open record on the never-defaulted list (`recording-decisions`, `reference/record-or-decide.md`) whose answer could change behaviour this slice already ships, unless it meets the readiness definition of a non-blocking record (OD-022): a recorded working assumption, and the later milestone by which it must be answered, named in the record |
-| B6 | Any applicable row of the definition-of-done table above is unmet and no `OD` waives it (Observability, Docs, Grounding, Review, Tests, Migration, Auth, CI). A table row is never carried |
+| CL-1 | A test of this slice fails on the integration branch (fix the code, or correct the test if the test is wrong) |
+| CL-2 | An acceptance criterion of this slice has no passing test, no carrier and no waiver |
+| CL-3 | Something this slice's shipped code consumes from another slice is not merged and has no stand-in with a named owner (the shipped code would not work) |
+| CL-4 | A control protecting security, access, permissions, personal data or data integrity is missing, bypassed or untested (a migration not reviewed, an endpoint without an explicit auth decision) |
+| CL-5 | An open record on the never-defaulted list (`recording-decisions`, `reference/record-or-decide.md`) whose answer could change behaviour this slice already ships, unless it meets the readiness definition of a non-blocking record (OD-022): a recorded working assumption, and the later milestone by which it must be answered, named in the record |
+| CL-6 | Any applicable row of the definition-of-done table above is unmet and no `OD` waives it (Observability, Docs, Grounding, Review, Tests, Migration, Auth, CI). A table row is never carried |
 
 Rules of the test:
 
-- An item that touches security, access, personal data or data integrity is class B4 unless shown not to. A criterion that proves such a control is never carried, and an item touching such a control is never optional. An accepted risk under OD-022 stays possible (Waived).
+- An item that touches security, access, personal data or data integrity is class CL-4 unless shown not to. A criterion that proves such a control is never carried, and an item touching such a control is never optional. An accepted risk under OD-022 stays possible (Waived, if its `OD` meets the wording above).
 - Nothing is carried twice. A proof already carried once to a later slice is blocking there if still unproven at that slice's close.
-- A later rung of the same slice is not a carrier: until it is built, the slice is not `Done` (example: VS-004, criteria deferred to a browser rung, waived by OD-036 only for the risk it accepts).
+- A later rung of the same slice is not a carrier: until it is built, the slice is not `Done` (example: VS-004, criteria deferred to a browser rung).
 - The product owner may reclassify any item as blocking, which reopens the slice with the reason recorded. A decided record that makes something a Done condition is blocking.
 - Carrying never decides a record: an open BQ/TQ stays open with its `decider`; the test only sets its effect on this slice's `Done`.
 - Carried, waived and optional items are visible: each is a row in the closing slice's spec section "Carried items" (item, class, owner slice or `OD`), and the `INDEX.md` Readiness cell names how many remain. The slice that finishes the item removes its row.

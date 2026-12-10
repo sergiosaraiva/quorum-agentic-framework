@@ -201,7 +201,8 @@ class CheckTests(RepoTestCase):
     def test_nothing_compared_against_another_ref_has_the_notice_without_the_suggestion(self):
         code, out, _ = self.run_cli("--changed", "--base-ref", "HEAD~0")
         self.assertEqual(code, 0)
-        self.assertIn("Notice: nothing was compared (no checked doc exists at HEAD~0).", out)
+        self.assertIn("Notice: nothing was compared (no checked doc exists at ", out)
+        self.assertIn("the merge base of HEAD~0 and HEAD).", out)
         self.assertNotIn("origin/main", out)
 
     def test_no_notice_when_a_doc_was_compared(self):
@@ -233,6 +234,56 @@ class CheckTests(RepoTestCase):
         code, out, _ = self.run_cli(".claude/agents/new.md")
         self.assertEqual((code, "Checked 0 framework doc(s)." in out), (0, True))
         self.assertIn("Notice: nothing was compared", out)
+
+
+class DivergedBaseTests(RepoTestCase):
+    """A branch behind main: main gained tokens after the fork, which the branch is not blamed for."""
+
+    def setUp(self):
+        super().setUp()
+        self.git("branch", "-M", "main")
+        self.fork = subprocess.run(["git", "-C", str(self.repo), "rev-parse", "HEAD"], check=True, env=ENV,
+                                   capture_output=True, text=True).stdout.strip()
+        self.git("checkout", "-q", "-b", "feature")
+        self.git("checkout", "-q", "main")
+        self.edit("Run `dotnet build", "Main-only token OD-777. Run `dotnet build")  # main adds a token after the fork
+        self.commit()
+        self.git("checkout", "-q", "feature")
+
+    def test_a_token_main_added_after_the_fork_is_not_reported_when_the_branch_does_not_touch_the_doc(self):
+        code, out, _ = self.run_cli(DOC, "--base-ref", "main")
+        self.assertEqual(code, 0, out)
+        self.assertIn(f"Base: {self.fork[:12]} (merge base of main and HEAD).", out)
+        self.assertNotIn("OD-777", out)
+        self.assertEqual(self.run_cli("--changed", "--base-ref", "main")[0], 0)
+
+    def test_a_token_the_branch_itself_dropped_is_still_reported(self):
+        self.edit("OD-044 and ", "")
+        self.commit()
+        code, out, _ = self.run_cli(DOC, "--base-ref", "main")
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"[id] OD-044  (from {DOC})", out)
+        self.assertNotIn("OD-777", out)
+        self.assertIn(f"Base: {self.fork[:12]}", out)
+        self.assertEqual(self.run_cli("--changed", "--base-ref", "main")[0], 1)
+
+    def test_a_doc_main_added_after_the_fork_is_not_a_path_that_is_missing(self):
+        self.git("checkout", "-q", "main")
+        write(self.repo, {".claude/agents/main-only.md": "OD-888\n"})
+        self.commit()
+        self.git("checkout", "-q", "feature")
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(self.run_cli(".claude/agents/main-only.md", "--base-ref", "main")[0], 2)
+
+    def test_without_a_merge_base_it_is_exit_2_with_a_clear_message(self):
+        self.git("checkout", "-q", "--orphan", "unrelated")
+        self.git("rm", "-rqf", ".")
+        write(self.repo, {"CLAUDE.md": "# Other\n"})
+        self.commit()
+        self.git("checkout", "-q", "feature")
+        code, out, err = self.run_cli(DOC, "--base-ref", "unrelated")
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("no merge base between 'unrelated' and HEAD", err)
 
 
 class UsageErrorTests(RepoTestCase):

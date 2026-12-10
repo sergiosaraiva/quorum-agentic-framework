@@ -25,9 +25,9 @@ Per primary task of the persona, list the happy path as a step table:
 | page switch | A route change, or the main content replaced |
 | context loss | A step whose "needs" are no longer visible |
 
-Report totals: steps, page switches, overlays, context losses, and a keystroke-level estimate in seconds. There is no click cap: the "3 clicks" rule has no data behind it; cost per step, labels and load time matter more (`reference/sources.md`). Compare options on all totals together.
+Report totals: steps, page switches, overlays, context losses, and a keystroke-level estimate in seconds. There is no click cap: the "3 clicks" rule has no data behind it; cost per step, labels and load time matter more (`reference/sources.md`). Compare options on all totals.
 
-Keystroke-level model, error-free expert time, for comparing options only, never as a promise of real time: key 0.20 s, point 1.1 s, button press or release 0.1 s (a click is 0.2 s), hands between keyboard and mouse 0.4 s, mental preparation 1.35 s, plus only the waited system time. One mental step before each command-selecting point and each non-text keystroke. A redesign reports the same task before and after. A frequent task is repeated daily or per period, not yearly.
+Keystroke-level model, error-free expert time, for comparing options only: key 0.20 s, point 1.1 s, button press or release 0.1 s (a click is 0.2 s), hands between keyboard and mouse 0.4 s, mental preparation 1.35 s, plus only the waited system time. One mental step before each command-selecting point and each non-text keystroke. A redesign reports the same task before and after. A frequent task is repeated daily or per period, not yearly.
 
 ## 2. Flow checks
 
@@ -42,7 +42,7 @@ Keystroke-level model, error-free expert time, for comparing options only, never
 | TF-7 | Actions sit on the data: fewer than 3 row actions inline and labelled, else a visible overflow menu; bulk actions appear on selection; inline edit for frequent independent fields (Enter saves, Esc cancels); every shortcut or menu action also has a visible route |
 | TF-8 | Tabs only when users never compare across them; a wizard only for a rare unfamiliar process; a multi-step panel has 2 to 3 steps at most |
 | TF-9 | A link or button names the destination object and scope ("Open invoice"), not "More" or "Details" |
-| TF-10 | Every reachable view, an open panel included, has URL state; Back restores selection and scroll; closing returns focus to the trigger |
+| TF-10 | Every reachable view, an open panel included, has URL state (ids and non-personal values only, never personal data); Back restores selection and scroll; closing returns focus to the trigger |
 | TF-11 | A hub page that only lists links adds a page switch to every task below it: justify it or offer direct entry |
 
 A finding's `category` names the heuristic and the rule id, for example `recognition over recall (TF-2)`.

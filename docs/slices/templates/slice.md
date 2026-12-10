@@ -49,10 +49,10 @@ Hard: `VS-...`. Soft: `VS-...`.
 
 ## Carried items
 
-Filled at closure (guide, section 7). "none" if nothing is carried.
+Filled at closure (guide, section 7). "none" if nothing is carried. A carried item is valid only when the same PR adds it to the receiving slice's acceptance criteria with a link back here.
 
-| Item | Class (carried / waived / optional) | Owner (a slice not `Done`, or the waiving `OD`) |
-|------|-------------------------------------|--------------------------------------------------|
+| Item | Class (carried / waived / optional) | Owner (a slice not `Done`, or the waiving `OD`) | Link to the receiving criterion |
+|------|-------------------------------------|--------------------------------------------------|----------------------------------|
 
 ## Approved screen (the spike)
 

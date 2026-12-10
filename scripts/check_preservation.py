@@ -10,17 +10,20 @@ compaction); only dropping the last copy fails.
 
     PATH         framework docs to check (repo-relative, or relative to the current directory)
     --changed    also check every framework doc that differs between REF and the working tree, deleted ones included
-    --base-ref   the git ref holding the "before" text (default HEAD)
+    --base-ref   the git ref whose history holds the "before" text (default HEAD). The text is read at the merge base of REF and
+                 HEAD (git merge-base), not at REF's tip, so a branch behind main is not blamed for what main added after the
+                 fork; with HEAD nothing changes. The merge base is printed ("Base: <sha> ...") when REF is not HEAD
     --allow      tokens whose removal is intended: reported as allowed, not as dropped (put every PATH before it)
 
 Exit 0 nothing dropped, 1 a token was dropped, 2 a usage error (no PATH and no --changed, a path that is not a framework doc or
-outside the repository, a PATH that exists neither at the ref nor on disk, an unknown ref, not inside a git repository). When no doc
+outside the repository, a PATH that exists neither at the merge base nor on disk, an unknown ref, no merge base between the ref
+and HEAD (unrelated histories, or a shallow clone without the fork point), not inside a git repository). When no doc
 could be compared (for example --changed with nothing changed since HEAD) it still exits 0 but prints a notice saying so; for
 --changed against HEAD the notice suggests --base-ref origin/main, because committed work shows no change against HEAD.
 
 Framework docs: .claude/agents/**/*.md, .claude/skills/**/*.md and every CLAUDE.md (not under node_modules, bin, obj or
 .claude/worktrees). The "after" tree is every such file now on disk: tracked ones as edited, and untracked new ones that git
-does not ignore, so a section moved into a new file before `git add` still counts. A doc that did not exist at REF has nothing to
+does not ignore, so a section moved into a new file before `git add` still counts. A doc that did not exist at the merge base has nothing to
 preserve and is skipped.
 
 Tokens (few on purpose, so a reword is not a failure)
@@ -123,14 +126,21 @@ def kept(kind: str, token: str, tokens: set[tuple[str, str]], text: str) -> bool
 
 
 def run_check(repo: Path, paths: list[str], ref: str, changed: bool, allow: list[str]) -> dict:
-    """{"dropped": [...], "allowed": [...], "checked": [...]}; raises ValueError on a usage problem."""
+    """{"dropped": [...], "allowed": [...], "checked": [...], "base": <commit>}; raises ValueError on a usage problem.
+    The before text is read at the merge base of `ref` and HEAD, so what the ref gained after this branch forked (a branch
+    behind main) is not reported as dropped. For the default ref HEAD the merge base is HEAD itself."""
     if git(repo, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}") is None:
         raise ValueError(f"unknown --base-ref {ref!r}: not a commit in this repository")
+    merge_base = git(repo, "merge-base", ref, "HEAD")
+    if not merge_base or not merge_base.strip():
+        raise ValueError(f"no merge base between {ref!r} and HEAD: unrelated histories, or a shallow clone that lacks the "
+                         "fork point (fetch more history, for example `git fetch --unshallow`)")
+    base = merge_base.decode("utf-8", errors="replace").strip()
     files = list(paths)
     if changed:
-        out = git(repo, "diff", "--name-only", "--no-renames", "-z", ref, "--")
+        out = git(repo, "diff", "--name-only", "--no-renames", "-z", base, "--")
         if out is None:
-            raise ValueError(f"git diff against {ref!r} failed")
+            raise ValueError(f"git diff against {base[:12]} (merge base of {ref!r} and HEAD) failed")
         files += [f for f in out.decode("utf-8", errors="replace").split("\0") if f and is_framework_doc(f)]
     for rel in files:
         if not is_framework_doc(rel):
@@ -140,20 +150,22 @@ def run_check(repo: Path, paths: list[str], ref: str, changed: bool, allow: list
     allowed: list[dict] = []
     checked: list[str] = []
     for rel in sorted(set(files)):
-        old = git(repo, "show", f"{ref}:{rel}")
+        old = git(repo, "show", f"{base}:{rel}")
         if old is None:
             if rel in paths and not (repo / rel).exists():
-                raise ValueError(f"{rel} exists neither at {ref} nor on disk: check the path")
+                raise ValueError(f"{rel} exists neither at {base[:12]} (merge base of {ref!r} and HEAD) nor on disk: check the path")
             continue  # absent at the ref: a new file has nothing to preserve
         checked.append(rel)
         for kind, token in sorted(extract(old.decode("utf-8", errors="replace"))):
             if not kept(kind, token, after_tokens, after_text):
                 (allowed if token in allow else dropped).append({"token": token, "kind": kind, "file": rel})
-    return {"dropped": dropped, "allowed": allowed, "checked": checked}
+    return {"dropped": dropped, "allowed": allowed, "checked": checked, "base": base}
 
 
-def report(result: dict) -> str:
+def report(result: dict, ref: str = "HEAD") -> str:
     lines = [f"Checked {len(result['checked'])} framework doc(s)."]
+    if ref != "HEAD":  # the text compared is the merge base's, not the ref's tip: say which commit
+        lines.append(f"Base: {result['base'][:12]} (merge base of {ref} and HEAD).")
     if result["allowed"]:
         lines.append(f"Allowed removals ({len(result['allowed'])}):")
         lines += [f"  [{i['kind']}] {i['token']}  (from {i['file']})" for i in result["allowed"]]
@@ -166,9 +178,10 @@ def report(result: dict) -> str:
     return "\n".join(lines)
 
 
-def notice(ref: str, changed: bool) -> str:
+def notice(ref: str, changed: bool, base: str) -> str:
     """Said when no doc was compared: the result is then 'nothing dropped' only because nothing was looked at."""
-    text = f"Notice: nothing was compared (no checked doc exists at {ref})."
+    where = "HEAD" if ref == "HEAD" else f"{base[:12]}, the merge base of {ref} and HEAD"
+    text = f"Notice: nothing was compared (no checked doc exists at {where})."
     if changed and ref == "HEAD":
         text += (" --changed compares the working tree with HEAD, so work that is already committed shows no change;"
                  " use --base-ref origin/main (or the branch point) to check the commits of a branch.")
@@ -203,9 +216,9 @@ def main(argv: list[str] | None = None, cwd: Path | None = None) -> int:
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-    print(report(result))
+    print(report(result, args.base_ref))
     if not result["checked"]:
-        print(notice(args.base_ref, args.changed))
+        print(notice(args.base_ref, args.changed, result["base"]))
     return 1 if result["dropped"] else 0
 
 

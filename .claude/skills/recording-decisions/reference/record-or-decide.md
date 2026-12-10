@@ -22,6 +22,7 @@ This list overrides the test below. An item on it is never settled by taking the
 | An irreversible or outward-facing action (data deletion, a destructive migration, a message sent, a deployment to a shared environment) |
 | Business behaviour on which the Business KB and the spec conflict, or on which both are silent |
 | A decision that belongs to another role (the item is recorded with that `decider`, not decided by the asker) |
+| A visible difference from a screen inventory the owner approved (placement, flow, fields, order, wording; `running-screen-spikes`) |
 | An accepted risk (an `OD` with `accepted_risk`, `expires` and the owner's name) |
 
 Fail closed: when unsure whether an item is on the list, treat it as on it.
@@ -70,7 +71,7 @@ When recording a decision, or adding or changing a framework rule (a skill, lane
 | Step | Action |
 |------|--------|
 | 1 | Search the Q&A KB with the topic and synonyms; `grep` the governing framework files and the slice specs the change touches |
-| 2 | Per hit, add a dated History line pointing to the new record, or for a framework rule to the file and heading. The sweep itself never supersedes or edits a decision |
+| 2 | A record whose premise the new decision changes or narrows gets a dated History line pointing to the new record (for a framework rule, the file and heading). Other hits are listed in the new record. The sweep itself never supersedes or edits a decision |
 | 3 | An open record waiting on the new record's decider takes the new answer in its own record, never a duplicate. Any other open hit keeps its status and only gets the pointer |
 | 4 | None found: write "no overlap found, searched: <terms>" in the record or the PR description |
 

@@ -17,7 +17,7 @@ Detail for `optimizing-task-flow-and-layout` section 3. Choose the lightest patt
 ## Side panel behaviour
 
 - Non-modal: the page stays operable; no focus trap. Escape closes it and focus returns to the opener.
-- Open state lives in the URL (one query parameter): opening and closing add a history entry, switching rows replaces the entry (TF-10).
+- Open state lives in the URL as an id or other non-personal value (one query parameter; never personal data such as a typed name): opening and closing add a history entry, switching rows replaces the entry (TF-10).
 - Layout: from a wide window (provisional: 80rem) the panel is a second column beside the list; below that it follows the list at full width.
 - Cost: the list loses the panel's width (provisional: 24 to 28rem), so a wide table needs a compact column set while the panel is open.
 

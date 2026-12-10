@@ -14,7 +14,9 @@ compaction); only dropping the last copy fails.
     --allow      tokens whose removal is intended: reported as allowed, not as dropped (put every PATH before it)
 
 Exit 0 nothing dropped, 1 a token was dropped, 2 a usage error (no PATH and no --changed, a path that is not a framework doc or
-outside the repository, an unknown ref, not inside a git repository).
+outside the repository, a PATH that exists neither at the ref nor on disk, an unknown ref, not inside a git repository). When no doc
+could be compared (for example --changed with nothing changed since HEAD) it still exits 0 but prints a notice saying so; for
+--changed against HEAD the notice suggests --base-ref origin/main, because committed work shows no change against HEAD.
 
 Framework docs: .claude/agents/**/*.md, .claude/skills/**/*.md and every CLAUDE.md (not under node_modules, bin, obj or
 .claude/worktrees). The "after" tree is every such file now on disk: tracked ones as edited, and untracked new ones that git
@@ -140,6 +142,8 @@ def run_check(repo: Path, paths: list[str], ref: str, changed: bool, allow: list
     for rel in sorted(set(files)):
         old = git(repo, "show", f"{ref}:{rel}")
         if old is None:
+            if rel in paths and not (repo / rel).exists():
+                raise ValueError(f"{rel} exists neither at {ref} nor on disk: check the path")
             continue  # absent at the ref: a new file has nothing to preserve
         checked.append(rel)
         for kind, token in sorted(extract(old.decode("utf-8", errors="replace"))):
@@ -160,6 +164,15 @@ def report(result: dict) -> str:
     else:
         lines.append("Nothing dropped.")
     return "\n".join(lines)
+
+
+def notice(ref: str, changed: bool) -> str:
+    """Said when no doc was compared: the result is then 'nothing dropped' only because nothing was looked at."""
+    text = f"Notice: nothing was compared (no checked doc exists at {ref})."
+    if changed and ref == "HEAD":
+        text += (" --changed compares the working tree with HEAD, so work that is already committed shows no change;"
+                 " use --base-ref origin/main (or the branch point) to check the commits of a branch.")
+    return text
 
 
 def main(argv: list[str] | None = None, cwd: Path | None = None) -> int:
@@ -191,6 +204,8 @@ def main(argv: list[str] | None = None, cwd: Path | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     print(report(result))
+    if not result["checked"]:
+        print(notice(args.base_ref, args.changed))
     return 1 if result["dropped"] else 0
 
 

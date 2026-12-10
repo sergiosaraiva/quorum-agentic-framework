@@ -51,8 +51,8 @@ Hard: `VS-...`. Soft: `VS-...`.
 
 Filled at closure (guide, section 7). "none" if nothing is carried.
 
-| Item | Class (carried / optional) | Owner (slice not `Done`, or record) |
-|------|----------------------------|--------------------------------------|
+| Item | Class (carried / waived / optional) | Owner (a slice not `Done`, or the waiving `OD`) |
+|------|-------------------------------------|--------------------------------------------------|
 
 ## Approved screen (the spike)
 

@@ -1017,6 +1017,19 @@ class ClaudeMapTests(RepoChecksBase):
         self.assertIn("new/CLAUDE.md", errors[0])
 
 
+class RepoFilesTests(unittest.TestCase):
+    def test_a_git_checkout_without_a_git_binary_falls_back_to_the_walk(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as empty:
+            repo = Path(tmp)
+            (repo / ".git").mkdir()
+            for rel in ("docs/a.md", "node_modules/p/CLAUDE.md", ".claude/agents/b.md"):
+                (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+                (repo / rel).write_text("x\n", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"PATH": empty}):  # an empty directory: no `git` on the path
+                found = fl.repo_files(repo)
+        self.assertEqual(found, [".claude/agents/b.md", "docs/a.md"])
+
+
 class PathCheckTests(RepoChecksBase):
     GUIDE = ROOT_GUIDE.format(rows="")
 

@@ -189,11 +189,34 @@ class CheckTests(RepoTestCase):
     def test_changed_ignores_edits_outside_the_framework_docs(self):
         write(self.repo, {"docs/a.md": "x\n"})
         self.git("add", "-A")
-        self.assertEqual(self.run_cli("--changed")[1], "Checked 0 framework doc(s).\nNothing dropped.\n")
+        self.assertTrue(self.run_cli("--changed")[1].startswith("Checked 0 framework doc(s).\nNothing dropped.\n"))
 
     def test_changed_with_nothing_changed_checks_nothing(self):
         code, out, _ = self.run_cli("--changed")
-        self.assertEqual((code, out), (0, "Checked 0 framework doc(s).\nNothing dropped.\n"))
+        self.assertEqual(code, 0)
+        self.assertTrue(out.startswith("Checked 0 framework doc(s).\nNothing dropped.\n"), out)
+        self.assertIn("Notice: nothing was compared", out)
+        self.assertIn("--base-ref origin/main", out)
+
+    def test_nothing_compared_against_another_ref_has_the_notice_without_the_suggestion(self):
+        code, out, _ = self.run_cli("--changed", "--base-ref", "HEAD~0")
+        self.assertEqual(code, 0)
+        self.assertIn("Notice: nothing was compared (no checked doc exists at HEAD~0).", out)
+        self.assertNotIn("origin/main", out)
+
+    def test_no_notice_when_a_doc_was_compared(self):
+        self.assertNotIn("Notice", self.run_cli(DOC)[1])
+
+    def test_a_drop_that_is_already_committed_is_found_with_base_ref_and_hinted_without_it(self):
+        self.edit("OD-044 and ", "")
+        self.commit()
+        code, out, _ = self.run_cli("--changed")
+        self.assertEqual(code, 0)
+        self.assertIn("--base-ref origin/main", out)
+        code, out, _ = self.run_cli("--changed", "--base-ref", "HEAD~1")
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"[id] OD-044  (from {DOC})", out)
+        self.assertNotIn("Notice", out)
 
     def test_base_ref_selects_the_before_version(self):
         self.edit("OD-044 and ", "")
@@ -209,6 +232,7 @@ class CheckTests(RepoTestCase):
         write(self.repo, {".claude/agents/new.md": "OD-099\n"})
         code, out, _ = self.run_cli(".claude/agents/new.md")
         self.assertEqual((code, "Checked 0 framework doc(s)." in out), (0, True))
+        self.assertIn("Notice: nothing was compared", out)
 
 
 class UsageErrorTests(RepoTestCase):
@@ -221,6 +245,16 @@ class UsageErrorTests(RepoTestCase):
                 except SystemExit as exit_:  # argparse reports a missing PATH and --changed itself
                     code = exit_.code
                 self.assertEqual(code, 2)
+
+    def test_a_path_that_exists_neither_at_the_ref_nor_on_disk_is_exit_2_and_named(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            code, out, err = self.run_cli(".claude/agents/typo.md")
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn(".claude/agents/typo.md", err)
+
+    def test_a_path_present_at_the_ref_but_deleted_from_disk_is_checked(self):
+        (self.repo / DOC).unlink()
+        self.assertEqual(self.run_cli(DOC)[0], 1)
 
     def test_exit_2_outside_a_git_repository(self):
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stderr(io.StringIO()):

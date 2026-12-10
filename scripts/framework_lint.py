@@ -603,9 +603,12 @@ def repo_files(repo: Path) -> list[str]:
     scripts/check_preservation.py carry the same listing (standalone scripts do not import each other)."""
     if (repo / ".git").exists():
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-        proc = subprocess.run(["git", "-C", str(repo), "ls-files", "-co", "--exclude-standard", "-z"],
-                              capture_output=True, env=env)
-        if proc.returncode == 0:
+        try:
+            proc = subprocess.run(["git", "-C", str(repo), "ls-files", "-co", "--exclude-standard", "-z"],
+                                  capture_output=True, env=env)
+        except OSError:  # no git binary on PATH: walk the tree instead
+            proc = None
+        if proc is not None and proc.returncode == 0:
             names = (n for n in proc.stdout.decode("utf-8", errors="replace").split("\0") if n)
             return sorted(n for n in names if (repo / n).is_file())
     found = []

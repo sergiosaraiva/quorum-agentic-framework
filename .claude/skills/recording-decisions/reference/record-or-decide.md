@@ -61,7 +61,7 @@ An answer can settle other open records with the same root cause. List them in t
 - its `decider` role is the same as the answerer's role;
 - the answer covers every part of that record.
 
-Close it with a History line naming the settling record and the date, and set its status to `answered` or `decided`. A record whose decider is another role, or that is only partly answered, is not closed: add a History line naming the missing part and leave it `open`. Never write that a person decided what they did not answer. A record on the never-defaulted list is closed only by the role that owns it. A true duplicate is `closed` with "Superseded by <id>".
+Close it by setting its status to `answered` or `decided`, with an `## Answer` (or `## Decision` for an `OD`) section naming the settling record (the lint fails without the section) and a dated History line. A record whose decider is another role, or that is only partly answered, is not closed: add a History line naming the missing part and leave it `open`. Never write that a person decided what they did not answer. A record on the never-defaulted list is closed only by the role that owns it. A true duplicate is `closed` with "Superseded by <id>".
 
 ## 6. Supersession sweep
 

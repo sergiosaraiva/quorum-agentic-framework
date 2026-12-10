@@ -51,7 +51,7 @@ Done by `requirements-analyst` then `solution-architect`, recorded with [`templa
 | `Proposed -> Analysed` | the readiness analysis is written (S1..S5) with every gap recorded |
 | `Analysed -> Ready` | zero open blockers (`docs/slices/CLAUDE.md`, rule "Readiness before build"), per rung when the analysis says so |
 | `Ready -> In progress` | the first code PR of the slice carries the INDEX update; a docs-only R0 PR does not move it |
-| `In progress -> Done` | the last rung is merged and the definition of done (section 7) holds: no blocking item remains in the closure test |
+| `In progress -> Done` | the last rung is merged and the definition of done (section 7) holds, and no blocking item remains in the closure test (which adds to section 7, never replaces it) |
 | back to `Analysed` | a material delta in the pickup check (section 6) |
 | any -> `Blocked` (OD-022) | work cannot continue; the INDEX Readiness cell names the blocking record or slice; the slice returns to its earlier status when that is resolved |
 
@@ -92,12 +92,13 @@ Before starting a slice (or a rung) that was analysed earlier, compare the analy
 
 ### Closing a slice (closure test)
 
-At the last rung, and whenever every rung of the slice is merged, list every remaining item of the slice and class it. Only a blocking item keeps the slice from `Done`. This is the closure test; it is not the readiness blocker of `docs/slices/CLAUDE.md` ("Readiness before build"), which governs starting work.
+At the last rung, and whenever every rung of the slice is merged, list every remaining item of the slice and class it. Only a blocking item keeps the slice from `Done`. The closure test adds to the definition of done above and never replaces it. It is not the readiness blocker of `docs/slices/CLAUDE.md` ("Readiness before build"), which governs starting work.
 
 | Class | Meaning |
 |-------|---------|
 | Blocking | An item on the closed list below |
-| Carried | The item has an owner: a named slice that is not `Done` (or a recorded decision) owns finishing it. It does not keep this slice from `Done` |
+| Carried | A named slice that is not `Done` owns finishing it. This is the only carrier: an `OD` alone is never a carrier |
+| Waived | An owner `OD` waives the item or accepts its risk (OD-022; examples OD-036, OD-043). Not blocking while the `OD` is `decided` and not expired; it is listed with the `OD` id. It is not carried to another slice |
 | Optional | The item needs no owner: polish, a nice-to-have, a parked criterion whose need is not established |
 
 The closed list of what blocks. Nothing else blocks:
@@ -105,21 +106,22 @@ The closed list of what blocks. Nothing else blocks:
 | Id | Blocking item |
 |----|---------------|
 | B1 | A test of this slice fails on the integration branch (fix the code, or correct the test if the test is wrong) |
-| B2 | An acceptance criterion of this slice has no passing test and no carrier (a slice that is not `Done` and will prove it, named in a record or the spec) |
+| B2 | An acceptance criterion of this slice has no passing test, no carrier and no waiver |
 | B3 | Something this slice's shipped code consumes from another slice is not merged and has no stand-in with a named owner (the shipped code would not work) |
-| B4 | A control protecting security, access, permissions, personal data or data integrity is missing, bypassed or untested. This covers a migration not reviewed, an endpoint without an explicit auth decision and a failing required review or CI row of the table above |
-| B5 | An open decision on the never-defaulted list (`recording-decisions`, `reference/record-or-decide.md`) whose answer could change behaviour this slice already ships |
+| B4 | A control protecting security, access, permissions, personal data or data integrity is missing, bypassed or untested (a migration not reviewed, an endpoint without an explicit auth decision) |
+| B5 | An open record on the never-defaulted list (`recording-decisions`, `reference/record-or-decide.md`) whose answer could change behaviour this slice already ships, unless it meets the readiness definition of a non-blocking record (OD-022): a recorded working assumption, and the later milestone by which it must be answered, named in the record |
+| B6 | Any applicable row of the definition-of-done table above is unmet and no `OD` waives it (Observability, Docs, Grounding, Review, Tests, Migration, Auth, CI). A table row is never carried |
 
 Rules of the test:
 
-- An item that touches security, access, personal data or data integrity is class B4 unless shown not to. A criterion that proves such a control is never carried, and an item is never optional.
+- An item that touches security, access, personal data or data integrity is class B4 unless shown not to. A criterion that proves such a control is never carried, and an item touching such a control is never optional. An accepted risk under OD-022 stays possible (Waived).
 - Nothing is carried twice. A proof already carried once to a later slice is blocking there if still unproven at that slice's close.
-- A later rung of the same slice is not a carrier: until it is built, the slice is not `Done` (example: VS-004, criteria deferred to a browser rung, OD-036).
+- A later rung of the same slice is not a carrier: until it is built, the slice is not `Done` (example: VS-004, criteria deferred to a browser rung, waived by OD-036 only for the risk it accepts).
 - The product owner may reclassify any item as blocking, which reopens the slice with the reason recorded. A decided record that makes something a Done condition is blocking.
 - Carrying never decides a record: an open BQ/TQ stays open with its `decider`; the test only sets its effect on this slice's `Done`.
-- Carried and optional items are visible: each is a row in the closing slice's spec section "Carried items" (item, class, owner slice or record), and the `INDEX.md` Readiness cell names how many remain. The slice that finishes the item removes its row.
+- Carried, waived and optional items are visible: each is a row in the closing slice's spec section "Carried items" (item, class, owner slice or `OD`), and the `INDEX.md` Readiness cell names how many remain. The slice that finishes the item removes its row.
 
-Close-out edits ride in the slice's last code PR (docs only, counted in that PR): spec status, deviations recorded in the spec, the carried-items rows, the INDEX row.
+Close-out edits are docs only: deviations recorded in the spec, the "Carried items" rows and the `INDEX.md` row (status lives only there). They ride in the slice's last code PR (counted in it) or in one separate docs-only close-out PR.
 
 ## 8. PR checklist
 

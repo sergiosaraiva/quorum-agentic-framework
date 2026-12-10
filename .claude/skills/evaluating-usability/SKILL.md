@@ -82,7 +82,7 @@ Produce: the user task and frequency; the flow with step count; layout of region
 
 ## 10. UX acceptance criteria
 
-Write testable lines: "From the orders list, a user refunds an invoice in at most 3 interactions", "Each state in section 4 is reachable and displays a next action", "All controls operable by keyboard only", "Axe scan has no serious or critical violations". These feed `test-automator` and `writing-playwright-e2e-tests`.
+Write testable lines: "Refunding an invoice from the orders list needs no page switch and keeps the order and amount visible", "Each state in section 4 is reachable and displays a next action", "All controls operable by keyboard only", "Axe scan has no serious or critical violations". These feed `test-automator` and `writing-playwright-e2e-tests`.
 
 ## Quality Checklist
 

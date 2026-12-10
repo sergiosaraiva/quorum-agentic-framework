@@ -79,6 +79,10 @@ Suggested budgets for the files you write by hand: root under about 12 KB, a sub
 | A rule is stated in two files | Keep one, replace the other with a pointer |
 | A layer grows non-obvious conventions | Add a sub-file and a row in the map |
 | A section nears its budget | Move detail into a skill reference or doc |
+| A `CLAUDE.md` is added or removed | Update the root map; `framework_lint.py` errors when the map and the files on disk differ |
+| An agent lists a skill in `skills:` | The skill folder must exist; the lint errors when it does not |
+| A doc names a repository path | The lint warns when the path does not exist |
+| A framework doc is shortened | Run `python3 scripts/check_preservation.py --changed --base-ref origin/main` to see any rule, id or path lost |
 
 Edits to governed sections (Immutable Rules, Design Principles, Agent Workflow, Working Style, Team) and to agent and skill files are framework changes. They are delegated to documentation-curator and then reviewed by quality-guardian and regression-detective in parallel and by documentation-reviewer, because a wrong sentence here steers every future session. `python3 scripts/framework_lint.py` (frontmatter, names, index, sizes) runs in CI and catches drift in agents and skills; a scheduled review of the prose is yours to add.
 

@@ -109,6 +109,17 @@ class ScanTests(unittest.TestCase):
         self.assertEqual([h.split(":")[0] for h in found], ["docs/new.md"])
 
 
+class RepoFilesTests(unittest.TestCase):
+    def test_a_git_checkout_without_a_git_binary_falls_back_to_the_walk(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as empty:
+            repo = Path(tmp)
+            (repo / ".git").mkdir()
+            write(repo, {"docs/a.md": "x\n", "node_modules/p/CLAUDE.md": "x\n", ".claude/agents/b.md": "x\n"})
+            with mock.patch.dict(os.environ, {"PATH": empty}):  # an empty directory: no `git` on the path
+                found = cl.repo_files(repo)
+        self.assertEqual(found, [".claude/agents/b.md", "docs/a.md"])
+
+
 class MainTests(unittest.TestCase):
     def run_main(self, root: Path):
         out = io.StringIO()

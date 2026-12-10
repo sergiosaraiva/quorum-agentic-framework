@@ -23,5 +23,5 @@ This file exists because it is loaded when you work under `docs/slices/`; the ne
 | Baseline stamp | each readiness analysis records the commit it was written against; the pickup delta check compares it with `HEAD` |
 | Grounding | behaviour in a slice spec cites `business-kb` chunk ids or `qa-kb` record ids; a gap becomes a BQ/TQ, not a guess |
 | Skill names | skill names in slice specs written before OD-044 are retired names; map them with the rename map in TQ-047; agents use the new names. Do not edit old specs for this |
-| Closure | `Done` needs no blocking item in the closure test (guide, section 7): a closed list that adds to the definition of done; carrier rule, waivers and visibility are in the guide, section 7; distinct from the readiness blocker above |
+| Closure | `Done` needs no blocking item in the closure test (guide, section 7): a closed list that adds to the definition of done (a criterion may be carried or waived, TQ-048); carrier rule, waivers and visibility are in the guide, section 7; distinct from the readiness blocker above |
 | Revision log | append a row per change to the slice; never edit earlier rows |

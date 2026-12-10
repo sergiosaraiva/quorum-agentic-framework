@@ -40,7 +40,7 @@ Keystroke-level estimate, for comparing options only, applied the same way to ev
 | TF-5 | One overlay surface at a time; the only allowed second surface is the confirmation of an irreversible action (our proposal); no other dialog from a dialog. A modal only for blocking input, an irreversible confirmation or a critical warning; never for a frequent task, a multi-step flow, a large table or a decision needing data the modal hides |
 | TF-6 | When the user reads or copies from the screen while working, the panel is non-modal or inline |
 | TF-7 | Actions sit on the data: fewer than 3 row actions inline and labelled, else a visible overflow menu; bulk actions appear on selection; inline edit for frequent independent fields (Enter saves, Esc cancels); every shortcut or menu action also has a visible route |
-| TF-8 | Tabs only when users never compare across them; a wizard only for a rare unfamiliar process; a multi-step panel has 2 to 3 steps at most (Fluent drawers; for every panel is ours) |
+| TF-8 | Tabs only when users never compare across them; a wizard only for a rare unfamiliar process; a multi-step panel has 2 to 3 steps at most (2 to 3 steps is the Fluent drawer guidance; applying it to every panel is ours) |
 | TF-9 | A link or button names the destination object and scope ("Open invoice"), not "More" or "Details" |
 | TF-10 | Every reachable view, an open panel included, has URL state (ids and non-personal values only, never personal data); Back restores selection and scroll; closing returns focus to the trigger |
 | TF-11 | A hub page that only lists links adds a page switch to every task below it: justify it or offer direct entry |
@@ -75,7 +75,7 @@ Give the section 1 totals per flow; justify each page switch or overlay or repla
 
 ## Common mistakes
 
-Counting clicks against a cap, a modal for a frequent task, thresholds treated as design rules: [`reference/common-mistakes.md`](reference/common-mistakes.md).
+Click caps, modals for frequent tasks, thresholds as design rules: [`reference/common-mistakes.md`](reference/common-mistakes.md).
 
 ## Related skills
 

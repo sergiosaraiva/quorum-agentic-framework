@@ -33,11 +33,13 @@ The reviewers still re-run after the batch. The cap counts rounds, not findings.
 
 ## 3. Tests by stage
 
+Rule confirmed by the owner in TQ-048, with a condition: the full suite passes on the exact commit being pushed.
+
 | When | Run |
 |------|-----|
 | Per increment | The build, the format check and the tests that cover the changed files or the behaviour added (backend and frontend, by the `Verify:` line of each chosen pack in `SKILL-INDEX.md`, narrowed to the affected tests). A change to shared test setup, auth, middleware, a database context or a build-wide input (package versions, SDK or compiler settings, lint config) affects every test that uses it |
-| Once, before the first push | The full suite of each pack touched, as step 1 of "Order" in `running-local-ai-review`. A later change re-runs only what it affects, plus the gate when the gate requires it |
-| In CI | The full suite on every PR; a CI failure is fixed in the next round, not pre-empted by another local full run |
+| Before the first push, and again after any later fix that changes code | The full suite of each pack touched, as step 1 of "Order" in `running-local-ai-review`: it must pass on the exact commit being pushed. A fix that changes no code (docs only) needs no re-run; the gate re-runs when it requires it |
+| In CI | The full suite on every PR; a fix for a CI failure follows the row above: the full suite passes locally on the commit being pushed |
 
 A test that needs a container or other external service follows the pack's own rule (`writing-integration-tests-dotnet`); this file does not change it. The reported result is real command output, never "tests pass" (Anti-Hallucination Rules).
 

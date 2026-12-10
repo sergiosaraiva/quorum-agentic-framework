@@ -1,6 +1,6 @@
 # Space-use checks
 
-Detail for `optimizing-task-flow-and-layout` section 4. Every number here is a default to calibrate on the adopter's own screens, not a design rule: SP-3 and SP-6 take their figure from the guidance in `sources.md`; the other thresholds and the viewports are starting proposals. For the flow checks, TF-8's 2 to 3 steps comes from the Fluent drawer guidance (applying it to every multi-step panel is ours) and TF-4 uses the widths of one SAP control (provisional elsewhere). A finding that rests on one says "provisional threshold". All findings are Minor at most (SKILL.md section 5).
+Detail for `optimizing-task-flow-and-layout` section 4. Every number here is a default to calibrate on the adopter's own screens, not a design rule: SP-3 and SP-6 take their figure from the guidance in `sources.md`; the other thresholds and the viewports are starting proposals. A finding that rests on one says "provisional threshold". All findings are Minor at most (SKILL.md section 5).
 
 Viewports (provisional): 1366x768 for "visible without scrolling", 1920x1080 for space use.
 

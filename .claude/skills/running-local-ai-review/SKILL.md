@@ -5,7 +5,7 @@ description: Runs scripts/ai_review_local.py, the required local AI review of th
 
 # Running the local AI review
 
-The script reviews your branch diff with the `claude` CLI and your own sign-in. It is the required AI review: together with the in-session pair `quality-guardian || regression-detective` over the whole branch (Pre-Push Branch Gate) it is the gate, and a human then merges. The GitHub review (`pr-review`) is an optional, stronger second gate that runs only when `AI_REVIEW_ENABLED` is `true` (TQ-019); otherwise its job is skipped and the green check is not a review. The script does not replace tests.
+The script reviews your branch diff with the `claude` CLI and your own sign-in. It is the required AI review: together with the in-session pair `quality-guardian || regression-detective` over the whole branch (Pre-Push Branch Gate) it is the gate, and a human then merges. The GitHub review (`pr-review`) is an optional second gate that runs only when `AI_REVIEW_ENABLED` is `true` (TQ-019); otherwise its job is skipped and the green check is not a review. The script does not replace tests.
 
 ## What it does
 
@@ -35,7 +35,7 @@ Exit codes: 0 no blocking findings, or skipped when the `claude` CLI is missing 
 | `--reset` | Reset the branch's round count (after a human review) |
 | `--dry-run` | Print the first prompt, call no model, spend nothing |
 
-Flags are exact (no abbreviations). A branch rename starts a new round count (known limit). The round number is kept in the fixed `.ai-review/state.json`, even with `--out-dir`; there is no `--round` flag. In `.claude/settings.json`, each of `--reset`, `--max-rounds`, `--claude-bin` and `--out-dir` has its own `ask` rule. Run `python3 scripts/ai_review_local.py --help` to confirm the current flags.
+Flags are exact. A branch rename starts a new round count. The round number is kept in the fixed `.ai-review/state.json`, even with `--out-dir`; there is no `--round` flag. In `.claude/settings.json`, each of `--reset`, `--max-rounds`, `--claude-bin` and `--out-dir` has its own `ask` rule. Run `python3 scripts/ai_review_local.py --help` to confirm the current flags.
 
 ```bash
 python3 scripts/ai_review_local.py --dry-run                       # inspect the prompt
@@ -73,6 +73,6 @@ Three counters exist and none shares state: the in-session Loop-Back cap (5 per 
 
 ## Order
 
-1. Build, tests and format green locally.
+1. Build, format and the full suite green on the exact commit to push; re-run after any later code fix (TQ-048).
 2. In-session pair over the whole branch, then this script with `--require`, up to 5 rounds (`--model opus` for risky changes).
-3. Push and open the PR; a human merges. If `AI_REVIEW_ENABLED` is `true`, the GitHub review (`pr-review`) also runs as an optional second gate.
+3. Push and open the PR; a human merges. With `AI_REVIEW_ENABLED` `true`, the GitHub review (`pr-review`) also runs.

@@ -51,7 +51,7 @@ Done by `requirements-analyst` then `solution-architect`, recorded with [`templa
 | `Proposed -> Analysed` | the readiness analysis is written (S1..S5) with every gap recorded |
 | `Analysed -> Ready` | zero open blockers (`docs/slices/CLAUDE.md`, rule "Readiness before build"), per rung when the analysis says so |
 | `Ready -> In progress` | the first code PR of the slice carries the INDEX update; a docs-only R0 PR does not move it |
-| `In progress -> Done` | the last rung is merged and the definition of done (section 7) holds (a criterion may be carried or waived), and no blocking item remains in the closure test (which adds to section 7, never replaces it) |
+| `In progress -> Done` | the last rung is merged and the definition of done (section 7) holds (a criterion may be carried or waived, TQ-048), and no blocking item remains in the closure test (which adds to section 7, never replaces it) |
 | back to `Analysed` | a material delta in the pickup check (section 6) |
 | any -> `Blocked` (OD-022) | work cannot continue; the INDEX Readiness cell names the blocking record or slice; the slice returns to its earlier status when that is resolved |
 
@@ -80,7 +80,7 @@ Before starting a slice (or a rung) that was analysed earlier, compare the analy
 
 | Item | Check |
 |------|-------|
-| Behaviour | every acceptance criterion has a test that fails without the change, or is carried or waived (closure test below) |
+| Behaviour | every acceptance criterion has a test that fails without the change, or is carried or waived (closure test below, TQ-048) |
 | Grounding | behaviour cites KB chunk or record ids; no open blockers |
 | Review | quality-guardian and regression-detective clean; local AI review clean (or capped and human-reviewed); findings dispositioned |
 | Tests | unit and integration green; Angular tests green for UI |
@@ -110,7 +110,7 @@ The closed list of what blocks. Nothing else blocks:
 | CL-3 | Something this slice's shipped code consumes from another slice is not merged and has no stand-in with a named owner (the shipped code would not work) |
 | CL-4 | A control protecting security, access, permissions, personal data or data integrity is missing, bypassed or untested (a migration not reviewed, an endpoint without an explicit auth decision) |
 | CL-5 | An open record on the never-defaulted list (`recording-decisions`, `reference/record-or-decide.md`) whose answer could change behaviour this slice already ships, unless it meets the readiness definition of a non-blocking record (OD-022): a recorded working assumption, and the later milestone by which it must be answered, named in the record |
-| CL-6 | Any applicable row of the definition-of-done table above is unmet and no `OD` waives it. A table row is never carried. No `OD` waives an Immutable Rule (root `CLAUDE.md`) or a mandatory gate: the Auth row (an explicit auth decision per endpoint), the Migration row (review of every migration), the Review row (the review pair, the local AI review and "What blocks" in `_SHARED-PATTERNS.md`) and the CI row are never waived, carried or optional |
+| CL-6 | Any applicable row of the definition-of-done table above is unmet and no `OD` waives it. No table row as such is carried; a criterion of the Behaviour row may be carried or waived (TQ-048). No `OD` waives an Immutable Rule (root `CLAUDE.md`) or a mandatory gate: the Auth row (an explicit auth decision per endpoint), the Migration row (review of every migration), the Grounding row (the grounding rule, never waived in any lane), the Review row (the review pair, the local AI review and "What blocks" in `_SHARED-PATTERNS.md`) and the CI row are never waived, carried or optional |
 
 Rules of the test:
 
@@ -119,7 +119,7 @@ Rules of the test:
 - A later rung of the same slice is not a carrier: until it is built, the slice is not `Done` (example: VS-004, criteria deferred to a browser rung).
 - The product owner may reclassify any item as blocking, which reopens the slice with the reason recorded. A decided record that makes something a Done condition is blocking.
 - Carrying never decides a record: an open BQ/TQ stays open with its `decider`; the test only sets its effect on this slice's `Done`.
-- Carried, waived and optional items are visible: each is a row in the closing slice's spec section "Carried items" (item, class, owner slice or `OD`), and the `INDEX.md` Readiness cell names how many remain. The slice that finishes the item removes its row.
+- Carried, waived and optional items are visible: each is a row in the closing slice's spec section "Carried items" (item, class, owner slice or `OD` for a carried or waived item, its record id or "none" for an optional one, and the link to the receiving criterion for a carried item), and the `INDEX.md` Readiness cell names how many remain. The slice that finishes the item removes its row.
 
 Close-out edits are docs only: deviations recorded in the spec, the "Carried items" rows and the `INDEX.md` row (status lives only there). They ride in the slice's last code PR (counted in it) or in one separate docs-only close-out PR.
 

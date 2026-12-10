@@ -1,6 +1,6 @@
 # Space-use checks
 
-Detail for `optimizing-task-flow-and-layout` section 4. Every number here is a provisional default for the adopter to calibrate on its own screens, not a published figure and not a design rule. A finding that rests on one says "provisional threshold". All findings are Minor at most (SKILL.md section 5).
+Detail for `optimizing-task-flow-and-layout` section 4. Every number here is a default to calibrate on the adopter's own screens, not a design rule: SP-3 and SP-6 take their figure from the guidance in `sources.md`; the other thresholds and the viewports are starting proposals. A finding that rests on one says "provisional threshold". All findings are Minor at most (SKILL.md section 5).
 
 Viewports (provisional): 1366x768 for "visible without scrolling", 1920x1080 for space use.
 
@@ -10,7 +10,7 @@ Viewports (provisional): 1366x768 for "visible without scrolling", 1920x1080 for
 | SP-2 | Table width follows content: flag a table that fills most of its container while its content uses little of that width, with nothing beside it | Container fill above 90 percent and content fill below 60 percent |
 | SP-3 | A table has 3 or more columns; fewer is a list or a description list | 3 columns |
 | SP-4 | A single-line text input is no wider than its maximum length plus a few characters; with no maximum, a standard width; a fixed-length input is sized to its length | Maximum length plus 4, else 40 characters |
-| SP-5 | Inside one form group, one column; independent groups or cards sit side by side when width allows. Never interleave one group's fields across columns | Two groups at about 1056 px, three at about 1440 px |
+| SP-5 | Inside one form group, one column; independent groups or cards sit side by side when width allows. Never interleave one group's fields across columns. The single-column evidence is checkout research (`sources.md`) | Two groups at about 1056 px, three at about 1440 px |
 | SP-6 | Prose and help text keep a readable line length | 50 to 75 characters, about 70ch |
 | SP-7 | The primary action and the key figures are visible without scrolling | At 1366x768 |
 | SP-8 | Sticky chrome (top bar, sticky headers, action bars) together takes a small share of the viewport height | At most 15 percent |

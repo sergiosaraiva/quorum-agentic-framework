@@ -5,9 +5,9 @@ description: Minimises task cost, page switches, context loss and wasted screen 
 
 # Optimizing task flow and layout
 
-Owner of the rules against extra clicks, page switches, lost context and unused width. Findings keep the `evaluating-usability` format and severity names; this skill adds checks and a mapping to that rubric (section 5), not a second one. Accessibility stays in `evaluating-usability` section 6 and applies to every pattern chosen here.
+Owner of the rules against extra clicks, page switches, lost context and unused width. Findings keep the `evaluating-usability` format and severity names; this skill adds checks and a mapping to that rubric (section 5), not a second one. Accessibility (`evaluating-usability` section 6) applies to every pattern chosen here.
 
-Numeric thresholds below are provisional defaults, not facts: no published validated figure exists for them. The adopter calibrates them on its own screens and records the result (a TQ or the slice spec). A finding resting on one says "provisional threshold". Sources and what each supports: [`reference/sources.md`](reference/sources.md).
+Numeric thresholds are defaults to calibrate. TF-4, TF-7, TF-8, SP-3 and SP-6 take their figure from the named guidance; the other thresholds and the viewports are starting proposals. The adopter calibrates all of them on its own screens and records the result (a TQ or the slice spec). A finding resting on one says "provisional threshold". Sources: [`reference/sources.md`](reference/sources.md).
 
 ## 1. Task cost (TF-1)
 
@@ -25,10 +25,9 @@ Per primary task of the persona, list the happy path as a step table:
 | page switch | A route change, or the main content replaced |
 | context loss | A step whose "needs" are no longer visible |
 
-Report totals: steps, page switches, overlays, context losses, and a keystroke-level estimate in seconds. There is no click cap: the "3 clicks" rule has no data behind it; cost per step, labels and load time matter more (`reference/sources.md`). Compare options on all totals.
+Report totals: steps, page switches, overlays, context losses, and a keystroke-level estimate in seconds. There is no click cap: NN/g finds the "3 clicks" rule unsupported by data and rates labels, wayfinding, cost per click and load time at least as important as the click count (`reference/sources.md`). Compare options on all totals.
 
-Keystroke-level model, error-free expert time, for comparing options only: key 0.20 s, point 1.1 s, button press or release 0.1 s (a click is 0.2 s), hands between keyboard and mouse 0.4 s, mental preparation 1.35 s, plus only the waited system time. One mental step before each command-selecting point and each non-text keystroke. A redesign reports the same task before and after. A frequent task is repeated daily or per period, not yearly.
-
+Keystroke-level estimate, for comparing options only, applied the same way to every option: operator times and caveats in [`reference/keystroke-model.md`](reference/keystroke-model.md). A redesign reports the same task before and after. 
 ## 2. Flow checks
 
 | Id | Check |
@@ -37,7 +36,7 @@ Keystroke-level model, error-free expert time, for comparing options only: key 0
 | TF-2 | Context-loss test: a step that needs a value shown earlier (selected row, entity, period, a figure being traced) opens beside the earlier view or repeats the value in its own header. Replacing the earlier view is a context loss |
 | TF-3 | Pogo-stick test: a list whose rows users open one after another shows the detail beside the list, or carries the deciding columns itself |
 | TF-4 | Depth: side-by-side levels follow the width (provisional: 3 at 1280 px or wider, 2 from 960 to 1280, 1 below); deeper opens as its own page with a breadcrumb and the parent's key values in its header |
-| TF-5 | One overlay surface at a time, plus at most a confirmation; no dialog from a dialog. A modal only for blocking input, an irreversible confirmation or a critical warning; never for a frequent task, a multi-step flow, a large table or a decision needing data the modal hides |
+| TF-5 | One overlay surface at a time; the only allowed second surface is the confirmation of an irreversible action (our proposal); no other dialog from a dialog. A modal only for blocking input, an irreversible confirmation or a critical warning; never for a frequent task, a multi-step flow, a large table or a decision needing data the modal hides |
 | TF-6 | When the user reads or copies from the screen while working, the panel is non-modal or inline |
 | TF-7 | Actions sit on the data: fewer than 3 row actions inline and labelled, else a visible overflow menu; bulk actions appear on selection; inline edit for frequent independent fields (Enter saves, Esc cancels); every shortcut or menu action also has a visible route |
 | TF-8 | Tabs only when users never compare across them; a wizard only for a rare unfamiliar process; a multi-step panel has 2 to 3 steps at most |

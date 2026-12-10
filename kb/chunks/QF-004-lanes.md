@@ -3,7 +3,7 @@ chunk_id: QF-004
 title: Quorum lanes: full, iterate, trivial and spike
 topics: [pipeline, process]
 links: [QF-003, QF-016, QF-026]
-sources: [".claude/agents/_SHARED-PATTERNS.md", "docs/concepts/01-overview-and-pipeline.md"]
+sources: [".claude/agents/_SHARED-PATTERNS.md", "docs/concepts/01-overview-and-pipeline.md", ".claude/skills/running-screen-spikes/SKILL.md"]
 ---
 Quorum scales process to risk with four lanes, all defined in `.claude/agents/_SHARED-PATTERNS.md`. The orchestrating session names the lane in its one-line pipeline statement before it starts.
 

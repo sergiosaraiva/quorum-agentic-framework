@@ -59,7 +59,7 @@ Read a whole file only when the task is the file itself (restructuring it, a ref
 
 ## 6. Parallel writers and worktrees
 
-Reason: a writer can stall silently (a write denied or hanging) and the session loses hours before noticing.
+Reason: a writer can stall silently (a write denied or hanging) and the session may not notice.
 
 | Rule | Detail |
 |------|--------|
@@ -68,4 +68,4 @@ Reason: a writer can stall silently (a write denied or hanging) and the session 
 | First write | The first write in a new worktree is the task's first real edit, not a probe file. The session hands over the next increment only after that write returned |
 | A denied or hanging write | Stop and report it; never retry the same folder or work around it with Bash |
 | Small increments | One increment per writer run; the session commits each returned increment locally before the next (a writer commits or pushes only when the session asks) |
-| Stall check | A background writer whose output has not changed for 15 minutes is stalled: stop it, fix the cause (location, permission), then relaunch elsewhere. Say work has started only after the agent is launched, never as an intention |
+| Stall check | A background writer whose output has not changed for 15 minutes (a starting default; tune it) is stalled: stop it, fix the cause (location, permission), then relaunch elsewhere. Say work has started only after the agent is launched, never as an intention |

@@ -28,6 +28,7 @@ Per primary task of the persona, list the happy path as a step table:
 Report totals: steps, page switches, overlays, context losses, and a keystroke-level estimate in seconds. There is no click cap: NN/g finds the "3 clicks" rule unsupported by data and rates labels, wayfinding, cost per click and load time at least as important as the click count (`reference/sources.md`). Compare options on all totals.
 
 Keystroke-level estimate, for comparing options only, applied the same way to every option: operator times and caveats in [`reference/keystroke-model.md`](reference/keystroke-model.md). A redesign reports the same task before and after.
+
 ## 2. Flow checks
 
 | Id | Check |

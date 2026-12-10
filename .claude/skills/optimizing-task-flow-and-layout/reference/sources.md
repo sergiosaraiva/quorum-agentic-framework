@@ -35,4 +35,4 @@ Published sources behind `optimizing-task-flow-and-layout`. Cite a source only f
 
 ## The adopter's own numbers
 
-None is cited here for wasted horizontal space. The SP-1, SP-2, SP-4, SP-5, SP-8 and SP-9 numbers, the 1366x768 and 1920x1080 viewports, the allowance for a confirmation on top of one overlay surface (TF-5) are starting proposals. TF-8's 2 to 3 steps comes from the Fluent drawer guidance; applying it to every multi-step panel is ours. TF-4 uses the widths of one SAP control and is provisional for other layouts. The adopter calibrates them on its own screens and records the result.
+None is cited here for wasted horizontal space. The SP-1, SP-2, SP-4, SP-5, SP-8 and SP-9 numbers, the 1366x768 and 1920x1080 viewports, and the allowance for a confirmation on top of one overlay surface (TF-5) are starting proposals. TF-8's 2 to 3 steps comes from the Fluent drawer guidance; applying it to every multi-step panel is ours. TF-4 uses the widths of one SAP control and is provisional for other layouts. The adopter calibrates them on its own screens and records the result.

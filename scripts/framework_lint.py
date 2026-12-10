@@ -3,11 +3,13 @@
 check when it happens to be installed).
 
     python3 scripts/framework_lint.py                 # whole framework; exit 1 on any error
-    python3 scripts/framework_lint.py --strict        # size warnings become errors
+    python3 scripts/framework_lint.py --strict        # warnings (sizes, unknown tools, unresolved paths) become errors
     python3 scripts/framework_lint.py --staged        # only files staged in git, staged deletions included
                                                       # (the pre-commit hook does not use it: it runs --root on a
                                                       # temp copy of the staged index)
-    python3 scripts/framework_lint.py --root <dir>    # directory holding agents/ and skills/
+    python3 scripts/framework_lint.py --root <dir>    # directory holding agents/ and skills/; the map and paths checks
+                                                      # also need the repository's CLAUDE.md in <dir>/.. and skip without it;
+                                                      # they read the whole working tree, also with --staged
 
 Checks
   frontmatter   present, valid YAML (a plain value containing ": " must be quoted), no duplicate keys
@@ -35,6 +37,13 @@ Checks
                 16 KB that --strict does not turn into an error
   layout        (warning) .md files in a subfolder of agents/ are not loaded as agents (the agents folder is not
                 searched recursively)
+  skills        every entry of an agent's `skills:` frontmatter has a folder skills/<name>/ with a SKILL.md (error);
+                see check_agent_skills
+  map           (only when CLAUDE.md sits beside the lint root) every CLAUDE.md in the repository other than the root
+                one is listed in a table row of the root CLAUDE.md section "Multi-CLAUDE.md Map" (first cell, as a
+                backticked path), and every file listed there exists (error); see check_map
+  paths         (only when CLAUDE.md sits beside the lint root) a backticked repo-relative path in an agent, a skill or
+                a CLAUDE.md file that resolves to nothing is a warning (an error with --strict); see check_paths
   coherence     (only when agents/_SHARED-PATTERNS.md exists, and it is itself checked as the owner) single
                 owner of two shared rules: rule 7 (KB unreachable fallback) and "What blocks"; see
                 check_shared_rules. It reads the working tree under the lint root, so it does not honour
@@ -50,6 +59,7 @@ if __name__ == "__main__" and not sys.flags.isolated and not getattr(sys.flags, 
     del sys.path[0]  # the script directory: a planted scripts/<stdlib-name>.* must not shadow the standard library (OD-032)
 
 import argparse
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -119,6 +129,26 @@ RETIRED_SKILLS = {
     "writing-angular-tests": "writing-component-tests-angular",
 }
 BLOCKING_STATUSES = ("ungrounded", "fabricated-citation", "stale", "conflict", "gate-failure")
+
+# Repository-wide checks (map, paths) need the files of the whole repository, one level above the lint root.
+REPO_MARKER = "CLAUDE.md"  # the root guide beside the lint root: without it the root is a partial copy (the pre-commit hook's temp tree)
+MAP_HEADING = "Multi-CLAUDE.md Map"
+# Never a framework CLAUDE.md: dependency or build output and agent worktrees (git already omits ignored ones). Also the
+# directories the no-git file walk skips.
+SKIP_DIRS = {".git", "node_modules", "bin", "obj", ".venv", "venv", "__pycache__"}
+SKIP_PREFIXES = (".claude/worktrees/",)
+# A backticked repo-relative path is only checked when its first segment is a top-level entry of the repository, so prose such as
+# `and/or`, `read/write` or a path of another repository is never flagged. The allowlist is for paths that name a top-level
+# entry but legitimately do not exist in a clean checkout; an entry matches the path itself and anything below it, and
+# carries its reason. Prefer rewording the doc; remove an entry when its file lands.
+PATH_ALLOWLIST: tuple[tuple[str, str], ...] = (
+    ("frontend/e2e", "created with the first Playwright test (test-automator, writing-playwright-e2e-tests)"),
+    ("frontend/playwright.config.ts", "created with the first Playwright test (test-automator)"),
+    ("tests/perf", "created when the first load test is needed (test-automator, load-and-performance-testing)"),
+    ("docs/datamodel/CONVENTIONS.md", "adopter-supplied data-model conventions, not shipped (database-dotnet)"),
+    ("src/Domain", "design intent in the root CLAUDE.md: the folder appears when logic outgrows CRUD"),
+    ("src/app/shared", "frontend/CLAUDE.md names it relative to frontend/; created when 3+ features share a component"),
+)
 
 
 # ------------------------------------------------------------------ frontmatter
@@ -310,6 +340,7 @@ def check_file(path: Path, kind: str, expected_name: str, report: Report, reader
         if bad:
             report.error(path, f"tools must not list {', '.join(bad)}: subagents cannot spawn agents or ask the user; "
                                "return open items to the calling session instead")
+        check_agent_skills(path, data.get("skills"), report)
         for t in tool_names(data.get("tools")):
             if t in LEGACY_TOOLS:
                 report.error(path, f"tool {t!r} is the legacy name of {LEGACY_TOOLS[t]!r} (and subagents must not list it)")
@@ -322,6 +353,21 @@ def check_file(path: Path, kind: str, expected_name: str, report: Report, reader
 
 def index_text(index_path: Path, reader=None) -> str:
     return reader(index_path).decode("utf-8", errors="replace") if reader else index_path.read_text(encoding="utf-8")
+
+
+def skill_names(value) -> list[str]:
+    """Skill names from an agent's `skills` frontmatter: a list, or a comma or space separated string."""
+    raw = value if isinstance(value, list) else re.split(r"[\s,]+", str(value or ""))
+    return [str(v).strip() for v in raw if str(v).strip()]
+
+
+def check_agent_skills(path: Path, value, report: Report) -> None:
+    """Every entry of an agent's `skills:` has a folder skills/<name>/ with a SKILL.md beside the agent's folder.
+    Reads the working tree (the pre-commit hook lints a temp copy of the staged index, so it sees staged content)."""
+    skills_dir = path.parent.parent / "skills"
+    for name in skill_names(value):
+        if not (skills_dir / name / "SKILL.md").is_file():
+            report.error(path, f"`skills:` names {name!r} but skills/{name}/SKILL.md does not exist")
 
 
 def index_row_name(line: str) -> str | None:
@@ -539,7 +585,100 @@ def lint(root: Path, strict: bool = False, only: set[Path] | None = None, reader
     check_retired_names(root, report)
     check_shared_rules(root, report)
     check_slice_index(root, report)
+    repo = root.parent
+    if (repo / REPO_MARKER).is_file():  # a partial copy of the repository (the hook's temp tree) has no root CLAUDE.md: skipped
+        files = repo_files(repo)
+        check_map(repo, files, report)
+        check_paths(repo, files, report, root)
     return report
+
+
+# ------------------------------------------------------------------ repository checks: map and paths
+
+
+def repo_files(repo: Path) -> list[str]:
+    """Repo-relative POSIX paths of the existing files: tracked and untracked-but-not-ignored when `repo` is a git
+    checkout, else a walk without SKIP_DIRS. Untracked files count so the checks work before a commit. GIT_* variables
+    of the caller (a hook sets GIT_INDEX_FILE) are not passed on. scripts/check_line_cites.py and
+    scripts/check_preservation.py carry the same listing (standalone scripts do not import each other)."""
+    if (repo / ".git").exists():
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        proc = subprocess.run(["git", "-C", str(repo), "ls-files", "-co", "--exclude-standard", "-z"],
+                              capture_output=True, env=env)
+        if proc.returncode == 0:
+            names = (n for n in proc.stdout.decode("utf-8", errors="replace").split("\0") if n)
+            return sorted(n for n in names if (repo / n).is_file())
+    found = []
+    for base, dirs, files in os.walk(repo):
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        found += [(Path(base) / f).relative_to(repo).as_posix() for f in files]
+    return sorted(found)
+
+
+def framework_claude_files(files: list[str]) -> list[str]:
+    return [f for f in files if Path(f).name == "CLAUDE.md" and not f.startswith(SKIP_PREFIXES)]
+
+
+def check_map(repo: Path, files: list[str], report: Report) -> None:
+    """The root CLAUDE.md section "Multi-CLAUDE.md Map" lists every other CLAUDE.md of the repository, and every file it
+    lists exists. A listed file is a backticked path ending in CLAUDE.md in the first cell of a table row (a link around
+    it is fine; one cell may hold several). A missing section is an error."""
+    root_md = repo / REPO_MARKER
+    text = root_md.read_text(encoding="utf-8", errors="replace")
+    section = re.search(rf"^## {re.escape(MAP_HEADING)}[ \t]*$(.*?)(?=^## |\Z)", text, re.M | re.S)
+    if not section:
+        report.error(root_md, f"no '## {MAP_HEADING}' section")
+        return
+    listed: set[str] = set()
+    for line in section.group(1).splitlines():
+        if line.lstrip().startswith("|"):
+            first_cell = line.strip().strip("|").split("|")[0]
+            listed |= {p for p in re.findall(r"`([^`\n]+)`", first_cell) if p.endswith("CLAUDE.md")}
+    for rel in sorted(set(framework_claude_files(files)) - {REPO_MARKER} - listed):
+        report.error(root_md, f"{rel} is not listed in the '{MAP_HEADING}' section")
+    for rel in sorted(listed):
+        if not (repo / rel).is_file():
+            report.error(root_md, f"the '{MAP_HEADING}' section lists {rel} but the file does not exist")
+
+
+FENCE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$", re.M | re.S)
+PATH_SHAPE = re.compile(r"[A-Za-z0-9_.@-]+(?:/[A-Za-z0-9_.@-]+)+")
+
+
+def path_candidate(span: str) -> str | None:
+    """A backticked span reduced to a repo-relative path (no `#anchor`, `:line`, trailing `/`), or None when it is not
+    one: it needs a `/`, only path characters (so no glob, placeholder, URL or command) and no `..` segment."""
+    tok = re.sub(r":\d+(?:-\d+)?$", "", re.sub(r"#.*$", "", span.strip())).rstrip("/")
+    if not PATH_SHAPE.fullmatch(tok) or any(seg in ("", ".", "..") or seg.startswith("...") for seg in tok.split("/")):
+        return None
+    return tok
+
+
+def check_paths(repo: Path, files: list[str], report: Report, root: Path) -> None:
+    """Warn on a backticked repo-relative path, in an agent, skill or CLAUDE.md file, that resolves to nothing.
+    Only a path whose first segment is a top-level entry of the repository (a top-level name in `files`, so ignored
+    folders count the same on every machine) is checked; a skill's `reference/x.md` or `<skill>/SKILL.md` is therefore
+    never checked. It resolves from the repo root or from the folder of the citing file (or any folder above it: a
+    CLAUDE.md that names `src/app/x.ts` relative to its own folder). Fenced code blocks are not read: they hold
+    illustrative samples. PATH_ALLOWLIST holds the exceptions."""
+    tops = {f.split("/")[0] for f in files}
+    framework = (root / "agents", root / "skills")
+    docs = [repo / f for f in files if f.endswith(".md")
+            and (Path(f).name == "CLAUDE.md" or any(d in (repo / f).parents for d in framework))]
+    allow = [path for path, _reason in PATH_ALLOWLIST]
+    for doc in sorted(docs):
+        seen: set[str] = set()
+        text = FENCE.sub("", doc.read_text(encoding="utf-8", errors="replace"))
+        for span in re.findall(r"`([^`\n]+)`", text):
+            cand = path_candidate(span)
+            if cand is None or cand in seen or cand.split("/")[0] not in tops:
+                continue
+            seen.add(cand)
+            if any((d / cand).exists() for d in (doc.parent, *doc.parent.parents) if d == repo or repo in d.parents):
+                continue
+            if any(cand == a or cand.startswith(a + "/") for a in allow):
+                continue
+            report.warn(doc, f"`{cand}` resolves to nothing (fix it, or add it to PATH_ALLOWLIST in framework_lint.py with a reason)")
 
 
 def _rule7(shared: str) -> str | None:
@@ -710,7 +849,7 @@ def check_slice_index(root: Path, report: Report) -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", help="directory holding agents/ and skills/ (default: .claude, else claude-staging)")
-    ap.add_argument("--strict", action="store_true", help="treat size warnings as errors")
+    ap.add_argument("--strict", action="store_true", help="treat warnings (sizes, unknown tools, unresolved paths) as errors")
     ap.add_argument("--staged", action="store_true", help="lint only files staged in git")
     args = ap.parse_args(argv)
 

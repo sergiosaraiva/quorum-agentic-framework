@@ -7,7 +7,7 @@ This file exists because it is loaded when you work under `docs/slices/`; the ne
 | File | Role |
 |------|------|
 | `INDEX.md` | the single status table plus the dependency graph; the first thing read before slice work |
-| `IMPLEMENTATION-GUIDE.md` | branching model, rungs, readiness steps S1..S5, scoring, definition of done |
+| `IMPLEMENTATION-GUIDE.md` | branching model, rungs, readiness steps S1..S5, scoring, definition of done and the closure test |
 | `templates/slice.md` | one slice spec per `VS-nnn` (copy to `docs/slices/VS-nnn-<name>.md`) |
 | `templates/readiness-analysis.md` | the S1..S5 analysis record (appended to the slice spec, never a separate file) |
 
@@ -23,4 +23,5 @@ This file exists because it is loaded when you work under `docs/slices/`; the ne
 | Baseline stamp | each readiness analysis records the commit it was written against; the pickup delta check compares it with `HEAD` |
 | Grounding | behaviour in a slice spec cites `business-kb` chunk ids or `qa-kb` record ids; a gap becomes a BQ/TQ, not a guess |
 | Skill names | skill names in slice specs written before OD-044 are retired names; map them with the rename map in TQ-047; agents use the new names. Do not edit old specs for this |
+| Closure | `Done` needs no blocking item in the closure test (guide, section 7): a closed list, carried items owned by a named slice that is not `Done`, never carried twice, never for security, access, personal data or data integrity, and listed in the spec's "Carried items"; distinct from the readiness blocker above |
 | Revision log | append a row per change to the slice; never edit earlier rows |

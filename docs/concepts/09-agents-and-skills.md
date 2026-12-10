@@ -82,9 +82,9 @@ description: Writes xUnit v3 unit tests with the built-in Assert, AAA structure,
 
 A stack pack is the set of skills tied to one technology for one tier, backend or frontend, plus a small working sample. Each skill in a pack is named `<base>-<pack id>`, for example `backend-dotnet`. A project keeps one backend pack and one frontend pack (OD-044, TQ-037, TQ-047). Today the packs are dotnet and angular. A NestJS backend pack and a React frontend pack are the planned pilot.
 
-The index `.claude/skills/SKILL-INDEX.md` lists all 39 skills with the agents that use them, so an agent can choose without loading all of them. It has two stack packs (dotnet, 9 skills; angular, 4). The other skills sit in seven shared groups: Backend, Data, Delivery and infrastructure, Frontend, Testing and quality, Documentation and knowledge, and Planning, process and framework.
+The index `.claude/skills/SKILL-INDEX.md` lists all 41 skills with the agents that use them, so an agent can choose without loading all of them. It has two stack packs (dotnet, 9 skills; angular, 4). The other skills sit in seven shared groups: Backend, Data, Delivery and infrastructure, Frontend, Testing and quality, Documentation and knowledge, and Planning, process and framework.
 
-The lint checks that the index and the skill folders agree. It also checks that each pack skill ends in its pack id, that each pack section is well formed, and that no retired skill name reappears.
+The lint checks that the index and the skill folders agree. It also checks that each pack skill ends in its pack id, that each pack section is well formed, and that no retired skill name reappears. It also checks that every skill an agent lists in `skills:` has a folder and that the root `CLAUDE.md` map matches the `CLAUDE.md` files on disk, and warns about a backticked repository path that does not exist. `scripts/check_preservation.py` (local) finds rules, ids and paths lost in a compaction, and `scripts/check_line_cites.py` (also in CI) finds line-number citations.
 
 ## Which skills each agent uses
 
@@ -94,8 +94,8 @@ The "Used by" column of `.claude/skills/SKILL-INDEX.md` is the source; the same 
 |-------|--------|
 | requirements-analyst | `planning-vertical-slices`, `recording-decisions` |
 | solution-architect | `planning-vertical-slices`, `implementing-vertical-slice-features`, `implementing-caching-strategies` |
-| ux-usability-specialist | `frontend-angular`, `evaluating-usability` |
-| code-engineer | the backend, data, frontend and delivery build skills, `implementing-vertical-slice-features`, `running-local-ai-review` |
+| ux-usability-specialist | `frontend-angular`, `evaluating-usability`, `optimizing-task-flow-and-layout` |
+| code-engineer | the backend, data, frontend and delivery build skills, `implementing-vertical-slice-features`, `running-local-ai-review`, `running-screen-spikes` for a spike |
 | quality-guardian | `backend-dotnet`, `database-dotnet`, `writing-migrations-dotnet`; `pr-review` through CI |
 | regression-detective | `detecting-regressions`, `verifying-cross-file-coupling`; `pr-review` through CI |
 | test-automator | the testing skills plus `tuning-postgresql-queries` and `scaling-performance-test-data` |

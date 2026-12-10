@@ -5,14 +5,14 @@ topics: [agents, skills]
 links: [QF-005, QF-006, QF-007, QF-008, QF-019, QF-027]
 sources: [".claude/skills/SKILL-INDEX.md", ".claude/agents/code-engineer.md", ".claude/agents/test-automator.md"]
 ---
-The skill index `.claude/skills/SKILL-INDEX.md` has a "Used by" column that names the agents expected to load each of the 39 skills. Skills with no stage-specific user are loaded by the main session.
+The skill index `.claude/skills/SKILL-INDEX.md` has a "Used by" column that names the agents expected to load each of the 41 skills. Skills with no stage-specific user are loaded by the main session.
 
 | Agent | Skills |
 |-------|--------|
 | requirements-analyst | `planning-vertical-slices`, `recording-decisions` |
 | solution-architect | `planning-vertical-slices`, `implementing-vertical-slice-features`, `implementing-caching-strategies` |
-| ux-usability-specialist | `frontend-angular`, `evaluating-usability` |
-| code-engineer | the build skills below, `implementing-vertical-slice-features`, `running-local-ai-review` |
+| ux-usability-specialist | `frontend-angular`, `evaluating-usability`, `optimizing-task-flow-and-layout` |
+| code-engineer | the build skills below, `implementing-vertical-slice-features`, `running-local-ai-review`; `running-screen-spikes` for a spike |
 | quality-guardian | `backend-dotnet`, `database-dotnet`, `writing-migrations-dotnet`; `pr-review` through CI |
 | regression-detective | `detecting-regressions`, `verifying-cross-file-coupling`; `pr-review` through CI |
 | test-automator | `writing-unit-tests-dotnet`, `writing-integration-tests-dotnet`, `writing-component-tests-angular`, `writing-playwright-e2e-tests`, `running-mutation-tests-dotnet`, `load-and-performance-testing`, `tuning-postgresql-queries`, `scaling-performance-test-data` |

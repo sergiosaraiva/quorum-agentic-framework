@@ -12,7 +12,7 @@ Quorum scales process to risk with four lanes, all defined in `.claude/agents/_S
 | Trivial | A one-line fix or typo with no behaviour change | Edit directly; no review gate; normal CI still runs |
 | Iterate | Small, low-risk, reversible change in one slice, with no new contract, no migration and no auth, data or infrastructure change | code-engineer; the review pair at the gate before push; test-automator only for behaviour no test covers |
 | Full | Anything else: a new feature, a contract change, a migration, authentication, a multi-layer change | Every stage of the pipeline, each skippable only with a stated reason |
-| Spike | The owner explicitly asks for a throwaway exploration | Local only, no review, never merged; the code is discarded or rebuilt through the Full lane |
+| Spike | The owner explicitly asks for a throwaway exploration | Local only, no review, never merged, invented data only; the code is discarded or rebuilt through the Full lane, with an approved screen's behaviour inventory recorded in the slice spec first |
 
 Iterate batches one review pair per batch of changes instead of per change, and always runs cheap checks such as build, format and affected tests. A change that touches migrations, entity changes, authentication or authorization, tenancy, integrity safeguards or secrets goes back to the Full lane. The size threshold is an example that an adopting team tunes: about 150 added lines and 5 files.
 

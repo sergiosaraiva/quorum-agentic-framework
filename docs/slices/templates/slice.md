@@ -47,6 +47,17 @@ Hard: `VS-...`. Soft: `VS-...`.
 |------|-------|----|
 | R1 | | |
 
+## Carried items
+
+Filled at closure (guide, section 7). "none" if nothing is carried.
+
+| Item | Class (carried / optional) | Owner (slice not `Done`, or record) |
+|------|----------------------------|--------------------------------------|
+
+## Approved screen (the spike)
+
+Only when the owner approved a screen spike (`running-screen-spikes`). Behaviour inventory: id, behaviour, status, rung that builds it.
+
 ## Revision log
 
 | Date | Change |

@@ -22,7 +22,7 @@ Framework = `.claude/agents/**`, `.claude/skills/**`, every `CLAUDE.md`. It deca
 | Retired names | No name in `RETIRED_SKILLS` (`scripts/framework_lint.py`) reappears under `.claude/agents/` or `.claude/skills/`; on a future rename, extend that map. Limits: the plain words backend, database and frontend are caught only as skill references (`` `x` skill``, "the x skill", `skills/x/` paths, `skills:` frontmatter, SKILL-INDEX first column); a bare backticked plain word, the plural forms "x skills" and "skills `x`", and a path with no trailing slash are not caught, so grep after a rename; the stack-neutral exemptions apply only to unbackticked wording: "pack's backend" plus "skill", and "backend" plus "skill of the ..." where the tail must reach the word "pack" within three words (spelled split here so this row passes the lint) |
 | Shared rules | Never Invent rule 7 and "What blocks" live only in `agents/_SHARED-PATTERNS.md` (scan scope: `.claude/**/*.md`). Outside it: no copy of the rule 7 CLI command or of its branch bullets; every line saying "KB unreachable" says "rule 7", and every agent with KB MCP tools has such a line; two outdated blocking phrasings (a confidence-based one and a table header; the lint prints them) are banned; a line that says "block" (whole word) and names three or more of the five blocking statuses must name "What blocks". Agents in `NO_BASH_AGENTS` (`requirements-analyst`, `solution-architect`, `prompt-engineer`) list no `Bash` and have a Bash-free row in Common Tool Permissions; other agents with KB MCP tools list `Bash`; rule 7 names only agents that have a file. Limits: a blocking source naming fewer than three statuses, an unhyphenated agent name in rule 7, and anything outside `.claude/` are not caught (`docs/reference/pipeline-trial-findings.md`, F6) |
 
-Run `python3 scripts/framework_lint.py` (stdlib only; `--root` selects the framework folder, default `.claude`, falling back to `claude-staging` with a notice while the template is not yet installed). The pre-commit hook `.claude/hooks/pre-commit-framework-check.sh` runs the full lint (`--root`) on a temp copy of the staged index, so partial staging and staged deletions are judged as committed. The lint does not check that body paths exist, that an agent's `skills:` entries have folders, or forbidden strings: do those in section 3. KB lint is separate: `python3 scripts/kb/check_chunks.py`; KB tooling tests: `python3 -m unittest discover -s scripts/kb/tests`.
+Run `python3 scripts/framework_lint.py` (stdlib only; `--root` selects the framework folder, default `.claude`, falling back to `claude-staging` with a notice while the template is not yet installed). The pre-commit hook `.claude/hooks/pre-commit-framework-check.sh` runs the full lint (`--root`) on a temp copy of the staged index, so partial staging and staged deletions are judged as committed. It also errors on a `skills:` entry with no folder and on a `CLAUDE.md` missing from the root map, and warns on a backticked repo path that does not exist; forbidden strings stay a manual check (section 3). Detail, `scripts/check_preservation.py` and `scripts/check_line_cites.py`: [`reference/script-checks.md`](reference/script-checks.md). KB lint is separate: `python3 scripts/kb/check_chunks.py`; KB tooling tests: `python3 -m unittest discover -s scripts/kb/tests`.
 
 ## 2. Size budgets
 
@@ -32,15 +32,15 @@ Run `python3 scripts/framework_lint.py` (stdlib only; `--root` selects the frame
 | SKILL.md | at most 7 KB; move detail to `reference/` only when needed |
 | CLAUDE.md | about 12 KB root (not lint-checked), smaller in sub-folders |
 
-Over budget: cut repetition, replace prose with tables, move examples to `reference/`. A rule lives in one file; others point to it. Compaction must not drop rules, ids or paths: diff before and after.
+Over budget: cut repetition, replace prose with tables, move examples to `reference/`. A rule lives in one file; others point to it. Compaction must not drop rules, ids or paths: run `scripts/check_preservation.py` and diff. Fewer repeated agent and test runs: [`reference/run-economy.md`](reference/run-economy.md).
 
 ## 3. Freshness check
 
 | Drift | How to detect |
 |-------|---------------|
 | Counts (agents, skills) | Compare stated numbers with `ls` |
-| Paths | Check each backticked path in a body exists (not linted) |
-| Agent skills | Every skill named in an agent's `skills:` has a folder (not linted) |
+| Paths | Lint warns on a missing backticked repo path; check any path outside the repo roots by hand |
+| Agent skills | Linted (error) |
 | Forbidden terms | Grep for project-specific or private strings not allowed in the template (not linted) |
 | Versions | Compare stack versions in CLAUDE.md with project files |
 | Duplicate rules | Grep a distinctive phrase; keep one owner |

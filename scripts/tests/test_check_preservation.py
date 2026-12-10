@@ -1,0 +1,241 @@
+"""Tests for scripts/check_preservation.py. Run: python3 -m unittest discover -s scripts/tests"""
+import contextlib
+import io
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import check_preservation as cp  # noqa: E402
+
+ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+def setUpModule():
+    """The temporary repositories must not depend on the developer's git configuration (signing, hooks path, init branch)."""
+    patcher = mock.patch.dict(os.environ, {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull})
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
+
+
+DOC = ".claude/agents/a.md"
+SKILL = ".claude/skills/s/SKILL.md"
+BEFORE = """# Title
+
+## Rules
+
+Decision OD-044 and BQ-001 hold; TQ-2, VS-3, BC-4 and QF-5 too. Immutable Rule 4 applies.
+Run `dotnet build Quorum.slnx` within 30 minutes; keep files under 16 KB and 85% coverage.
+See `src/Api/Program.cs:42`.
+
+```
+`not-a-token-in-a-fence` 99 lines
+```
+"""
+
+
+def write(repo: Path, files: dict[str, str]) -> None:
+    for rel, text in files.items():
+        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (repo / rel).write_text(text, encoding="utf-8")
+
+
+class RepoTestCase(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.repo = Path(self._tmp.name).resolve()
+        self.git("init", "-q")
+        self.git("config", "user.email", "t@example.com")
+        self.git("config", "user.name", "tester")
+        write(self.repo, {DOC: BEFORE, SKILL: "# Skill\n"})
+        self.commit()
+
+    def git(self, *args):
+        subprocess.run(["git", "-C", str(self.repo), *args], check=True, env=ENV, capture_output=True)
+
+    def commit(self):
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "x")
+
+    def run_cli(self, *argv, cwd=None):
+        out, err = io.StringIO(), io.StringIO()
+        # a hook or an outer git command exports GIT_*; the script must not follow them into another repository
+        with mock.patch.dict(os.environ, {"GIT_DIR": str(self.repo / "nowhere"), "GIT_INDEX_FILE": str(self.repo / "nowhere")}), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = cp.main(list(argv), cwd=cwd or self.repo)
+        return code, out.getvalue(), err.getvalue()
+
+    def edit(self, old: str, new: str, rel: str = DOC):
+        path = self.repo / rel
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new), encoding="utf-8")
+
+
+class ExtractTests(unittest.TestCase):
+    def test_each_token_kind_is_found(self):
+        found = cp.extract(BEFORE)
+        for pair in (("id", "OD-044"), ("id", "BQ-001"), ("id", "TQ-2"), ("id", "VS-3"), ("id", "BC-4"), ("id", "QF-5"),
+                     ("rule", "Immutable Rule 4"), ("heading", "Title"), ("heading", "Rules"),
+                     ("code", "dotnet build Quorum.slnx"), ("number", "30 minutes"), ("number", "16 KB"), ("number", "85%")):
+            self.assertIn(pair, found)
+
+    def test_the_plural_rule_form_gives_one_token_per_number(self):
+        found = cp.extract("Immutable Rules 5, 6 and Immutable Rules 1 and 2; Immutable Rule 4.\n")
+        self.assertEqual({t for k, t in found if k == "rule"}, {f"Immutable Rule {n}" for n in (1, 2, 4, 5, 6)})
+
+    def test_line_pointers_are_not_part_of_a_code_token_and_fences_are_not_read(self):
+        found = cp.extract(BEFORE)
+        self.assertIn(("code", "src/Api/Program.cs"), found)
+        self.assertNotIn(("code", "src/Api/Program.cs:42"), found)
+        self.assertNotIn(("code", "not-a-token-in-a-fence"), found)
+        self.assertNotIn(("number", "99 lines"), found)
+
+    def test_other_ids_and_short_or_letterless_spans_are_not_tokens(self):
+        found = cp.extract("ZZ-001 and XOD-1 and `ab` and `1234` and OD-1x\n")
+        self.assertEqual(found, set())
+
+
+class CheckTests(RepoTestCase):
+    def test_an_unchanged_doc_passes(self):
+        code, out, _ = self.run_cli(DOC)
+        self.assertEqual(code, 0, out)
+        self.assertIn("Nothing dropped.", out)
+
+    def test_each_dropped_kind_fails_naming_token_and_file(self):
+        for old, new, kind, token in (
+            ("OD-044 and ", "", "id", "OD-044"),
+            ("Immutable Rule 4", "the fourth rule", "rule", "Immutable Rule 4"),
+            ("`dotnet build Quorum.slnx`", "the build", "code", "dotnet build Quorum.slnx"),
+            ("within 30 minutes", "soon", "number", "30 minutes"),
+            ("## Rules", "Rules", "heading", "Rules"),
+        ):
+            with self.subTest(kind=kind):
+                self.edit(old, new)
+                code, out, _ = self.run_cli(DOC)
+                self.assertEqual(code, 1, out)
+                self.assertIn(f"[{kind}] {token}  (from {DOC})", out)
+                self.git("checkout", "-q", "--", DOC)
+
+    def test_a_rewrite_that_keeps_the_text_without_backticks_or_with_other_wording_around_a_number_passes(self):
+        self.edit("`dotnet build Quorum.slnx` within 30 minutes", "dotnet build Quorum.slnx, at most 30 minutes")
+        self.assertEqual(self.run_cli(DOC)[0], 0)
+
+    def test_a_number_inside_a_longer_number_does_not_count_as_kept(self):
+        self.edit("within 30 minutes", "within 130 minutes")
+        code, out, _ = self.run_cli(DOC)
+        self.assertEqual(code, 1)
+        self.assertIn("[number] 30 minutes", out)
+
+    def test_a_changed_line_pointer_alone_is_not_a_drop(self):
+        self.edit("Program.cs:42", "Program.cs:77")
+        self.assertEqual(self.run_cli(DOC)[0], 0)
+
+    def test_a_token_moved_to_another_tracked_doc_passes(self):
+        self.edit("Decision OD-044 and BQ-001 hold;", "Decision BQ-001 holds;")
+        self.edit("# Skill\n", "# Skill\n\nOD-044 lives here now.\n", SKILL)
+        self.assertEqual(self.run_cli(DOC)[0], 0)
+
+    def test_a_token_moved_to_a_new_untracked_doc_passes(self):
+        self.edit("Decision OD-044 and BQ-001 hold;", "Decision BQ-001 holds;")
+        write(self.repo, {".claude/skills/new/SKILL.md": "# New\n\nOD-044 moved here.\n"})
+        self.assertEqual(self.run_cli(DOC)[0], 0)
+
+    def test_a_token_moved_only_to_a_file_that_is_not_a_framework_doc_fails(self):
+        self.edit("Decision OD-044 and BQ-001 hold;", "Decision BQ-001 holds;")
+        write(self.repo, {"docs/notes.md": "OD-044\n", "node_modules/p/CLAUDE.md": "OD-044\n", ".gitignore": "ignored/\n",
+                          "ignored/CLAUDE.md": "OD-044\n"})
+        self.assertEqual(self.run_cli(DOC)[0], 1)
+
+    def test_a_rule_reworded_from_singular_to_plural_form_is_kept(self):
+        self.edit("Immutable Rule 4 applies", "Immutable Rules 3, 4 apply")
+        self.assertEqual(self.run_cli(DOC)[0], 0)
+
+    def test_a_heading_demoted_to_plain_text_is_dropped(self):
+        self.edit("## Rules", "Rules")
+        self.assertEqual(self.run_cli(DOC)[0], 1)
+
+    def test_allow_reports_the_removal_as_allowed_and_exits_0(self):
+        self.edit("Decision OD-044 and BQ-001 hold;", "Decision BQ-001 holds;")
+        code, out, _ = self.run_cli(DOC, "--allow", "OD-044", "nothing-else")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Allowed removals (1):", out)
+        self.assertIn("[id] OD-044", out)
+
+    def test_an_allowed_token_does_not_excuse_another_drop(self):
+        self.edit("Decision OD-044 and BQ-001 hold;", "Decision holds;")
+        code, out, _ = self.run_cli(DOC, "--allow", "OD-044")
+        self.assertEqual(code, 1)
+        self.assertIn("DROPPED", out)
+        self.assertIn("[id] BQ-001", out)
+
+    def test_changed_checks_edited_docs_and_ignores_new_ones(self):
+        self.edit("OD-044 and ", "")
+        write(self.repo, {".claude/agents/new.md": "# New\n"})
+        code, out, _ = self.run_cli("--changed")
+        self.assertEqual(code, 1)
+        self.assertIn("Checked 1 framework doc(s).", out)
+
+    def test_changed_includes_a_deleted_doc(self):
+        (self.repo / DOC).unlink()
+        code, out, _ = self.run_cli("--changed")
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"[id] OD-044  (from {DOC})", out)
+
+    def test_changed_ignores_edits_outside_the_framework_docs(self):
+        write(self.repo, {"docs/a.md": "x\n"})
+        self.git("add", "-A")
+        self.assertEqual(self.run_cli("--changed")[1], "Checked 0 framework doc(s).\nNothing dropped.\n")
+
+    def test_changed_with_nothing_changed_checks_nothing(self):
+        code, out, _ = self.run_cli("--changed")
+        self.assertEqual((code, out), (0, "Checked 0 framework doc(s).\nNothing dropped.\n"))
+
+    def test_base_ref_selects_the_before_version(self):
+        self.edit("OD-044 and ", "")
+        self.commit()
+        self.assertEqual(self.run_cli(DOC)[0], 0)  # HEAD already lacks it
+        self.assertEqual(self.run_cli(DOC, "--base-ref", "HEAD~1")[0], 1)
+
+    def test_a_path_relative_to_the_current_directory_is_resolved(self):
+        self.edit("OD-044 and ", "")
+        self.assertEqual(self.run_cli("a.md", cwd=self.repo / ".claude" / "agents")[0], 1)
+
+    def test_a_doc_absent_at_the_ref_is_skipped(self):
+        write(self.repo, {".claude/agents/new.md": "OD-099\n"})
+        code, out, _ = self.run_cli(".claude/agents/new.md")
+        self.assertEqual((code, "Checked 0 framework doc(s)." in out), (0, True))
+
+
+class UsageErrorTests(RepoTestCase):
+    def test_exit_2_cases(self):
+        outside = Path(tempfile.gettempdir()) / "elsewhere.md"
+        for argv in ([], ["--allow", "x"], [DOC, "--base-ref", "nope"], ["README.md"], [str(outside)], ["docs/x.md"]):
+            with self.subTest(argv=argv), contextlib.redirect_stderr(io.StringIO()):
+                try:
+                    code = self.run_cli(*argv)[0]
+                except SystemExit as exit_:  # argparse reports a missing PATH and --changed itself
+                    code = exit_.code
+                self.assertEqual(code, 2)
+
+    def test_exit_2_outside_a_git_repository(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(self.run_cli("CLAUDE.md", cwd=Path(tmp))[0], 2)
+
+
+class FrameworkDocTests(unittest.TestCase):
+    def test_which_paths_are_framework_docs(self):
+        for rel in (".claude/agents/a.md", ".claude/agents/_SHARED-PATTERNS.md", ".claude/skills/s/SKILL.md",
+                    ".claude/skills/s/reference/r.md", "CLAUDE.md", "src/Api/CLAUDE.md"):
+            self.assertTrue(cp.is_framework_doc(rel), rel)
+        for rel in ("README.md", "docs/a.md", "kb/chunks/c.md", ".claude/settings.json", ".claude/agents/a.txt",
+                    "node_modules/p/CLAUDE.md", ".claude/worktrees/w/CLAUDE.md", "src/bin/CLAUDE.md"):
+            self.assertFalse(cp.is_framework_doc(rel), rel)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -13,7 +13,7 @@ node_modules, bin, obj, venv and .claude/worktrees. Exit 0 clean, 1 a citation f
 
 A line citation, per line (fenced code blocks are scanned too):
   file:N      a file name with a known extension, then a colon and a number, a range (`:10-20`), a list (`:10,12`) or an L
-              prefix (`:L10`); one closing backtick may sit before the colon (`a.cs`:10)
+              prefix (`:L10`); closing backticks, `**` or `)` may sit before the colon (`a.cs`:10, **a.cs**:10, [a.cs](a.cs):10)
   #LN         a URL or anchor fragment `#L10` or `#L10-L20` (upper-case L; a heading anchor is lower-case)
   line N      prose `line 7`, `lines 7-9`, `lines 7 to 9`, `lines 7 and 9` on a line that also names a file (a known extension,
               or Dockerfile / Makefile). A decimal after the number (`line 1.5`) is not a line number
@@ -21,10 +21,11 @@ Allowed (never reported)
   - the commit-pinned form `path@<7-40 hex>:N` (a commit never changes); a GitHub permalink `/blob|blame|raw/<40 hex>/...#LN`.
     A prose `line N` on a line that holds such a pinned cite is allowed too (it refers to the pinned file)
   - host:port, times, `path:line` and any `file:` not followed by a digit; a file with an unknown extension
-Limits: a line number written another way (`row 12`, `L12` alone, `p.12`), a continuation after the first cite (`a.cs:1, :5`, which
-the first hit already flags), and an extension outside EXTENSIONS are not seen; `line N` on a line that names no file is not
-flagged (the sentence is usually about something else). There is no baseline and no per-line escape: rewrite the cite as
-path + anchor, or pin it to a commit.
+Limits: a port after a file-like name (`appsettings.json:8080`) is reported as a line number, like any `name.ext:N`; there is no
+exception, so write the host (`localhost:8080`) or the setting's name instead. A line number written another way (`row 12`, `L12`
+alone, `p.12`), a continuation after the first cite (`a.cs:1, :5`, which the first hit already flags) and an extension outside
+EXTENSIONS are not seen; `line N` on a line that names no file is not flagged (the sentence is usually about something else). There
+is no baseline and no per-line escape: rewrite the cite as path + anchor, or pin it to a commit.
 """
 import sys  # builtin: cannot be shadowed. Nothing else is imported before the next statement (not even `from __future__`, which imports a module)
 if __name__ == "__main__" and not sys.flags.isolated and not getattr(sys.flags, "safe_path", False) and sys.path and sys.path[0]:
@@ -46,7 +47,7 @@ FILE = rf"(?:[\w.\-/\\]*\w\.(?:{'|'.join(EXTENSIONS)})|\b(?:Dockerfile|Makefile)
 NUMBER = r"\d+(?!\d|\.\d)"
 LINESPEC = rf"L?{NUMBER}(?:[-\u2013,]L?{NUMBER})*"  # 12, L12, 10-20, L10-L20, 10,12
 # file[@ref]:spec. A ref of 7-40 hex characters is a commit, which never changes; a branch or tag is not pinned.
-FILE_LINE = re.compile(rf"(?<![\w@])(?P<file>{FILE})(?:@(?P<ref>[\w.\-/]+))?`?:{LINESPEC}")
+FILE_LINE = re.compile(rf"(?<![\w@])(?P<file>{FILE})(?:@(?P<ref>[\w.\-/]+))?(?:`|\*\*|\))*:{LINESPEC}")  # a closing backtick, bold or link paren may sit before the colon
 COMMIT = re.compile(r"[0-9a-f]{7,40}")
 FRAGMENT = re.compile(rf"#L{NUMBER}(?:[-\u2013]L?{NUMBER})?")
 PERMALINK = re.compile(r"/(?:blob|blame|raw)/[0-9a-f]{40}/")

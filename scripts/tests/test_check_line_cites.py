@@ -45,9 +45,17 @@ class CitationTests(unittest.TestCase):
             "The check lives in Program.cs, line 42.",
             "Program.cs lines 10-20 hold it; also lines 3 to 5 and lines 3 and 5 of x.py.",
             "In `Dockerfile`, Line 3 sets it.",
+            "Bold **Program.cs**:42 and link [Program.cs](src/Program.cs):42 and both **`a.cs`**:7.",
+            "Set `appsettings.json:8080`, a port after a file-like name, is reported (documented limit).",
         ):
             with self.subTest(line=line):
                 self.assertTrue(cl.citations(line), line)
+
+    def test_closing_backtick_bold_and_link_paren_before_the_colon_are_seen(self):
+        for line, hit in (("**a.cs**:10", "a.cs**:10"), ("[a.cs](a.cs):10", "a.cs):10"), ("`a.cs`:10", "a.cs`:10"),
+                          ("**`a.cs`**:10-12", "a.cs`**:10-12")):
+            with self.subTest(line=line):
+                self.assertEqual(cl.citations(line), [hit])
 
     def test_each_form_reports_the_cite_text(self):
         self.assertEqual(cl.citations("see src/a.cs:12-20 here"), ["src/a.cs:12-20"])

@@ -138,6 +138,38 @@ class CheckTests(RepoTestCase):
         self.assertEqual(code, 1)
         self.assertIn("[number] 30 minutes", out)
 
+    def test_500_rows_is_not_found_inside_1_500_rows(self):
+        self.edit("Run `dotnet", "Reads at most 500 rows. Run `dotnet")
+        self.commit()
+        self.edit("500 rows", "1,500 rows")
+        code, out, _ = self.run_cli(DOC)
+        self.assertEqual(code, 1, out)
+        self.assertIn("[number] 500 rows", out)
+        self.edit("1,500 rows", "500 rows")
+        self.assertEqual(self.run_cli(DOC)[0], 0)
+
+    def test_a_removed_dash_token_is_allowed_with_the_joined_form_and_the_hint_says_so(self):
+        self.edit("Run `dotnet", "Pass `--no-restore` or `--verbosity`. Run `dotnet")
+        self.commit()
+        self.edit("Pass `--no-restore` or `--verbosity`. ", "")
+        code, out, _ = self.run_cli(DOC)
+        self.assertEqual(code, 1)
+        self.assertIn("--allow=TOKEN for a token that starts with a dash", out)
+        code, out, _ = self.run_cli(DOC, "--allow=--no-restore")
+        self.assertEqual(code, 1, out)  # --verbosity is still dropped: one option does not excuse the other token
+        self.assertIn("[code] --verbosity", out)
+        self.assertIn("Allowed removals (1):", out)
+
+    def test_several_allow_options_accumulate_and_mix_with_lists(self):
+        self.edit("Run `dotnet", "Pass `--no-restore` or `--verbosity`. Run `dotnet")
+        self.commit()
+        self.edit("Pass `--no-restore` or `--verbosity`. ", "")
+        code, out, _ = self.run_cli(DOC, "--allow=--no-restore", "--allow=--verbosity")
+        self.assertEqual((code, "Allowed removals (2):" in out), (0, True), out)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:  # a bare dash token is an option
+            self.run_cli(DOC, "--allow=--no-restore", "--allow", "--verbosity")
+        self.assertEqual(raised.exception.code, 2)
+
     def test_a_changed_port_is_a_drop(self):
         self.edit("Run `dotnet", "Listens on `localhost:5432`. Run `dotnet")
         self.commit()

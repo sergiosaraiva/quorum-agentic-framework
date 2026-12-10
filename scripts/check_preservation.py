@@ -13,7 +13,9 @@ compaction); only dropping the last copy fails.
     --base-ref   the git ref whose history holds the "before" text (default HEAD). The text is read at the merge base of REF and
                  HEAD (git merge-base), not at REF's tip, so a branch behind main is not blamed for what main added after the
                  fork; with HEAD nothing changes. The merge base is printed ("Base: <sha> ...") when REF is not HEAD
-    --allow      tokens whose removal is intended: reported as allowed, not as dropped (put every PATH before it)
+    --allow      tokens whose removal is intended: reported as allowed, not as dropped. Put every PATH before it; repeat the
+                 option or list several tokens. A token that starts with a dash (a removed `--foo`) needs the joined form
+                 --allow=--foo, because `--allow --foo` reads --foo as an option and exits 2
 
 Exit 0 nothing dropped, 1 a token was dropped, 2 a usage error (no PATH and no --changed, a path that is not a framework doc or
 outside the repository, a PATH that exists neither at the merge base nor on disk, an unknown ref, no merge base between the ref
@@ -66,7 +68,8 @@ FILE_EXTENSIONS = ("py", "cs", "csproj", "slnx", "props", "ts", "tsx", "js", "mj
                    "sh", "ps1", "sql", "html", "css", "scss", "xml", "txt", "razor", "config")
 LINE_POINTER_RE = re.compile(rf"(\.(?:{'|'.join(FILE_EXTENSIONS)})):\d+(?:-\d+)?\b|#L\d+(?:-L?\d+)?\b")
 # Plain-text fallback boundaries, so "5 lines" is not found inside "25 lines" nor a path inside a longer one.
-FALLBACK_BOUNDS = {"number": (r"(?<![\w.])", r"(?!\w)"), "code": (r"(?<![\w./-])", r"(?![\w/-])(?!\.\w)")}
+FALLBACK_BOUNDS = {"number": (r"(?<![\w.])(?<!\d,)", r"(?!\w)"),  # (?<!\d,): "500 rows" is not inside "1,500 rows"
+                    "code": (r"(?<![\w./-])", r"(?![\w/-])(?!\.\w)")}
 
 
 def norm(text: str) -> str:
@@ -175,7 +178,8 @@ def report(result: dict, ref: str = "HEAD") -> str:
     if result["dropped"]:
         lines.append(f"DROPPED, no copy left in any framework doc ({len(result['dropped'])}):")
         lines += [f"  [{i['kind']}] {i['token']}  (from {i['file']})" for i in result["dropped"]]
-        lines.append("Restore it, move it to its owner doc, or pass --allow TOKEN if the removal is intended.")
+        lines.append("Restore it, move it to its owner doc, or pass --allow TOKEN if the removal is intended "
+                     "(--allow=TOKEN for a token that starts with a dash).")
     else:
         lines.append("Nothing dropped.")
     return "\n".join(lines)

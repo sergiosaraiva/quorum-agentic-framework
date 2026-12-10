@@ -13,7 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import check_preservation as cp  # noqa: E402
 
-ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+ISOLATED_GIT = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}  # the developer's global config (gpgsign, hooks, excludes) must not apply
+ENV = {**{k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, **ISOLATED_GIT}
 def setUpModule():
     """The temporary repositories must not depend on the developer's git configuration (signing, hooks path, init branch)."""
     patcher = mock.patch.dict(os.environ, {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull})
@@ -51,6 +52,7 @@ class RepoTestCase(unittest.TestCase):
         self.git("init", "-q")
         self.git("config", "user.email", "t@example.com")
         self.git("config", "user.name", "tester")
+        self.git("config", "core.excludesFile", os.devnull)  # the code under test strips GIT_*: no global excludes either
         write(self.repo, {DOC: BEFORE, SKILL: "# Skill\n"})
         self.commit()
 
@@ -95,6 +97,11 @@ class ExtractTests(unittest.TestCase):
         self.assertNotIn(("code", "not-a-token-in-a-fence"), found)
         self.assertNotIn(("number", "99 lines"), found)
 
+    def test_a_host_and_port_keeps_its_port_while_a_file_line_pointer_is_dropped(self):
+        found = cp.extract("`localhost:5432` and `db.example.com:443` and `src/a.py:12-20` and `Program.cs:5`\n")
+        codes = {t for k, t in found if k == "code"}
+        self.assertEqual(codes, {"localhost:5432", "db.example.com:443", "src/a.py", "Program.cs"})
+
     def test_other_ids_and_short_or_letterless_spans_are_not_tokens(self):
         found = cp.extract("ZZ-001 and XOD-1 and `ab` and `1234` and OD-1x\n")
         self.assertEqual(found, set())
@@ -130,6 +137,14 @@ class CheckTests(RepoTestCase):
         code, out, _ = self.run_cli(DOC)
         self.assertEqual(code, 1)
         self.assertIn("[number] 30 minutes", out)
+
+    def test_a_changed_port_is_a_drop(self):
+        self.edit("Run `dotnet", "Listens on `localhost:5432`. Run `dotnet")
+        self.commit()
+        self.edit("localhost:5432", "localhost:5433")
+        code, out, _ = self.run_cli(DOC)
+        self.assertEqual(code, 1, out)
+        self.assertIn("[code] localhost:5432", out)
 
     def test_a_changed_line_pointer_alone_is_not_a_drop(self):
         self.edit("Program.cs:42", "Program.cs:77")

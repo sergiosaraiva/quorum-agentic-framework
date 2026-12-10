@@ -98,7 +98,7 @@ At the last rung, and whenever every rung of the slice is merged, list every rem
 |-------|---------|
 | Blocking | An item on the closed list below |
 | Carried | A named slice that is not `Done` owns finishing it. This is the only carrier: an `OD` alone is never a carrier. A carry is valid only when the same PR adds the item to the receiving slice's acceptance criteria, with a link back to the source slice |
-| Waived | An owner `OD` names the criterion or definition-of-done row and says the slice may be `Done` without it. Not blocking while that `OD` is `decided` and not expired; listed with the `OD` id; not carried to another slice. An accepted risk to merge a rung without a test is not such a waiver, and a criterion deferred to a later, still planned rung of the same slice keeps the slice open |
+| Waived | An owner `OD` (never for an Immutable Rule or a mandatory gate, see CL-6) names the criterion or definition-of-done row and says the slice may be `Done` without it. Not blocking while that `OD` is `decided` and not expired; listed with the `OD` id; not carried to another slice. An accepted risk to merge a rung without a test is not such a waiver, and a criterion deferred to a later, still planned rung of the same slice keeps the slice open |
 | Optional | The item needs no owner: polish or a nice-to-have that was never an acceptance criterion; or scope the spec lists as deferred under a decided record and that was never an acceptance criterion of the slice (it stays listed with its record id). Moving an existing acceptance criterion to Deferred is a scope change and needs an `OD` (OD-022) |
 
 The closed list of what blocks. Nothing else blocks:
@@ -110,11 +110,11 @@ The closed list of what blocks. Nothing else blocks:
 | CL-3 | Something this slice's shipped code consumes from another slice is not merged and has no stand-in with a named owner (the shipped code would not work) |
 | CL-4 | A control protecting security, access, permissions, personal data or data integrity is missing, bypassed or untested (a migration not reviewed, an endpoint without an explicit auth decision) |
 | CL-5 | An open record on the never-defaulted list (`recording-decisions`, `reference/record-or-decide.md`) whose answer could change behaviour this slice already ships, unless it meets the readiness definition of a non-blocking record (OD-022): a recorded working assumption, and the later milestone by which it must be answered, named in the record |
-| CL-6 | Any applicable row of the definition-of-done table above is unmet and no `OD` waives it (Observability, Docs, Grounding, Review, Tests, Migration, Auth, CI). A table row is never carried |
+| CL-6 | Any applicable row of the definition-of-done table above is unmet and no `OD` waives it. A table row is never carried. No `OD` waives an Immutable Rule (root `CLAUDE.md`) or a mandatory gate: the Auth row (an explicit auth decision per endpoint), the Migration row (review of every migration), the Review row (the review pair, the local AI review and "What blocks" in `_SHARED-PATTERNS.md`) and the CI row are never waived, carried or optional |
 
 Rules of the test:
 
-- An item that touches security, access, personal data or data integrity is class CL-4 unless shown not to. A criterion that proves such a control is never carried, and an item touching such a control is never optional. An accepted risk under OD-022 stays possible (Waived, if its `OD` meets the wording above).
+- An item that touches security, access, personal data or data integrity is class CL-4 unless shown not to. A criterion that proves such a control is never carried, and an item touching such a control is never optional. An accepted risk under OD-022 stays possible (Waived, if its `OD` meets the wording above), but never for an item that breaks an Immutable Rule or a mandatory gate.
 - Nothing is carried twice. A proof already carried once to a later slice is blocking there if still unproven at that slice's close.
 - A later rung of the same slice is not a carrier: until it is built, the slice is not `Done` (example: VS-004, criteria deferred to a browser rung).
 - The product owner may reclassify any item as blocking, which reopens the slice with the reason recorded. A decided record that makes something a Done condition is blocking.

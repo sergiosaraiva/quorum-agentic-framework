@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import framework_lint as fl  # noqa: E402
 
+ISOLATED_GIT = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}  # the developer's global config must not apply
 GOOD_AGENT = "---\nname: {n}\ndescription: Does a thing\nmodel: sonnet\ntools: Read, Grep\n---\n\n# Body\n"
 GOOD_SKILL = "---\nname: {n}\ndescription: Does a thing\n---\n\n# Body\n"
 INDEX = "# Index\n\n| Skill | Purpose | Used by |\n|---|---|---|\n{rows}"
@@ -1002,8 +1003,9 @@ class ClaudeMapTests(RepoChecksBase):
     def test_untracked_files_in_a_git_checkout_count_and_caller_git_variables_are_ignored(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
-            env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+            env = {**{k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, **ISOLATED_GIT}
             subprocess.run(["git", "init", "-q", str(repo)], check=True, env=env)
+            subprocess.run(["git", "-C", str(repo), "config", "core.excludesFile", os.devnull], check=True, env=env)
             build(repo / ".claude", {"a": GOOD_AGENT.format(n="a")}, {"s": GOOD_SKILL.format(n="s")})
             (repo / "CLAUDE.md").write_text(ROOT_GUIDE.format(rows=""), encoding="utf-8")
             (repo / "new").mkdir()
@@ -1038,7 +1040,7 @@ class PathCheckTests(RepoChecksBase):
         files = dict(files or {"src/real.py": "x"})
         if doc == "claude":
             files["src/CLAUDE.md"] = body
-        r = self.lint_repo(files, agent, self.GUIDE + ("| `src/CLAUDE.md` | x |\n" if doc == "claude" else ""), strict)
+        r = self.lint_repo(files, agent, ROOT_GUIDE.format(rows="| `src/CLAUDE.md` | x |\n" if doc == "claude" else ""), strict)
         return r, [w for w in r.warnings if "resolves to nothing" in w]
 
     def test_a_backticked_path_under_an_existing_top_level_folder_that_does_not_exist_is_a_warning(self):
@@ -1070,6 +1072,15 @@ class PathCheckTests(RepoChecksBase):
         _, warns = self.warnings("Use `src/app/gone.ts`.\n", files, doc="claude")
         self.assertEqual(len(warns), 1, warns)
 
+    def test_a_path_that_resolves_only_from_the_citing_folder_is_not_a_warning(self):
+        files = {"frontend/CLAUDE.md": "Use `src/app/x.ts`.\n", "frontend/src/app/x.ts": "x", "src/other.py": "x"}
+        guide = ROOT_GUIDE.format(rows="| `frontend/CLAUDE.md` | x |\n")
+        r = self.lint_repo(files, root_guide=guide)
+        self.assertEqual((r.errors, r.warnings), ([], []))
+        files["frontend/CLAUDE.md"] = "Use `src/app/gone.ts`.\n"
+        r = self.lint_repo(files, root_guide=guide)
+        self.assertEqual(len([w for w in r.warnings if "`src/app/gone.ts`" in w]), 1, r.warnings)
+
     def test_skill_files_and_reference_files_are_scanned(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
@@ -1092,8 +1103,9 @@ class PathCheckTests(RepoChecksBase):
     def test_an_ignored_top_level_folder_is_not_a_top_level_entry_so_results_match_ci(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
-            env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+            env = {**{k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, **ISOLATED_GIT}
             subprocess.run(["git", "init", "-q", str(repo)], check=True, env=env)
+            subprocess.run(["git", "-C", str(repo), "config", "core.excludesFile", os.devnull], check=True, env=env)
             agent = GOOD_AGENT.format(n="a") + "`cache/missing.py`\n"
             root = build(repo / ".claude", {"a": agent}, {"s": GOOD_SKILL.format(n="s")})
             (repo / "CLAUDE.md").write_text(self.GUIDE, encoding="utf-8")

@@ -66,7 +66,7 @@ Status flow: `open` -> `answered` (a question answered) or `decided` (an owner d
 
 ## Flag is not ask
 
-Owner of the rule: root `CLAUDE.md` Working Style ("Flag is not ask", "Batch questions"). A subagent cannot ask: it returns the open items to the calling session. A question that belongs to another role is recorded with that `decider`, not asked.
+Owner of the rule: root `CLAUDE.md` Working Style ("Act by default" says when to ask; "Flag is not ask", "Batch questions"). A subagent cannot ask: it returns the open items to the calling session. A question that belongs to another role is recorded with that `decider`, not asked.
 
 ## Anti-patterns
 

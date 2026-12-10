@@ -29,7 +29,7 @@ preserve and is skipped.
 Tokens (few on purpose, so a reword is not a failure)
   id       BQ-, TQ-, OD-, VS-, BC-, QF- plus digits
   code     a backticked span of 3+ characters with a letter (path, command, identifier, flag), outside code fences, after a
-           `:N` or `:N-M` suffix after a file extension is removed (a line number is not a fact)
+           `:N` or `:N-M` suffix after a known file extension is removed (a line number is not a fact)
   heading  a Markdown heading's text, outside code fences
   rule     "Immutable Rule N", one token per number: "Immutable Rules 5, 6" is the rules 5 and 6
   number   a percentage, a decimal 0.xx or 1.00, or an integer before a unit word (lines, bytes, KB, chars, characters,
@@ -61,7 +61,10 @@ NUMBER_RE = re.compile(
     r"(?<![\w.])(?:\d+(?:\.\d+)?%|[01]\.\d{2}(?!\d)"
     r"|\d[\d,]*\s+(?:lines?|bytes|KB|chars?|characters|rounds?|minutes|seconds|days|files|rows)\b)")
 FENCE_RE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$", re.M | re.S)
-LINE_POINTER_RE = re.compile(r"(\.\w{1,6}):\d+(?:-\d+)?\b|#L\d+(?:-L?\d+)?\b")
+# A pointer is `:N` after a known file extension (the list of scripts/check_line_cites.py), so `127.0.0.1:5432` keeps its port.
+FILE_EXTENSIONS = ("py", "cs", "csproj", "slnx", "props", "ts", "tsx", "js", "mjs", "cjs", "jsx", "json", "yml", "yaml", "toml", "md",
+                   "sh", "ps1", "sql", "html", "css", "scss", "xml", "txt", "razor", "config")
+LINE_POINTER_RE = re.compile(rf"(\.(?:{'|'.join(FILE_EXTENSIONS)})):\d+(?:-\d+)?\b|#L\d+(?:-L?\d+)?\b")
 # Plain-text fallback boundaries, so "5 lines" is not found inside "25 lines" nor a path inside a longer one.
 FALLBACK_BOUNDS = {"number": (r"(?<![\w.])", r"(?!\w)"), "code": (r"(?<![\w./-])", r"(?![\w/-])(?!\.\w)")}
 

@@ -21,6 +21,7 @@ def setUpModule():
 
 
 SHA40 = "a" * 40
+ISOLATED_GIT = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}  # the developer's global config (gpgsign, hooks, excludes) must not apply
 
 
 def write(root: Path, files: dict[str, str]) -> None:
@@ -101,8 +102,9 @@ class ScanTests(unittest.TestCase):
     def test_untracked_files_count_ignored_ones_do_not_and_caller_git_variables_are_not_used(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
-            env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+            env = {**{k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, **ISOLATED_GIT}
             subprocess.run(["git", "init", "-q", str(repo)], check=True, env=env)
+            subprocess.run(["git", "-C", str(repo), "config", "core.excludesFile", os.devnull], check=True, env=env)
             write(repo, {".gitignore": "docs/ignored.md\n", "docs/new.md": "x.py:3\n", "docs/ignored.md": "x.py:3\n"})
             with mock.patch.dict(os.environ, {"GIT_DIR": str(repo / "nowhere"), "GIT_INDEX_FILE": str(repo / "nowhere")}):
                 found = cl.scan(repo)

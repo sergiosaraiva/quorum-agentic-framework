@@ -56,7 +56,7 @@ Filled at closure (guide, section 7). "none" if nothing is carried. A carried it
 
 ## Approved screen (the spike)
 
-Only when the owner approved a screen spike (`running-screen-spikes`). Behaviour inventory: id, behaviour, status, rung that builds it.
+Only when the owner approved a screen spike (`running-screen-spikes`). Behaviour inventory: id, behaviour, status, rung that builds it, and the `OD` id for each row whose status is `different by owner decision`.
 
 ## Revision log
 

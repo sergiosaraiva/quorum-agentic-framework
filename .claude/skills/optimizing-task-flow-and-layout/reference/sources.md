@@ -8,7 +8,7 @@ Published sources behind `optimizing-task-flow-and-layout`. Cite a source only f
 - NN/g: the "3 clicks" rule is not supported by data in any published study; labels, wayfinding, cost per click and load time are "at least as important" as the number of clicks (https://www.nngroup.com/articles/3-click-rule/).
 - Information scent: a label names the destination object and scope (https://www.nngroup.com/articles/information-scent/).
 - Recognition over recall: make information and functions visible and easily accessible. "Where it is needed" is our paraphrase (https://www.nngroup.com/articles/recognition-and-recall/).
-- Keystroke-level model (Card, Moran and Newell, CACM 23(7), 1980): the operator times in SKILL.md section 1; it models error-free expert time. 0.20 s per key is for an average skilled typist (55 wpm; the range is 0.08 to 1.20 s). The mental-step rule is only the starting rule; later rules remove steps that are fully anticipated, so ours is a simplification (https://en.wikipedia.org/wiki/Keystroke-level_model).
+- Keystroke-level model (Card, Moran and Newell, CACM 23(7), 1980): the operator times in `keystroke-model.md`; it models error-free expert time. 0.20 s per key is for an average skilled typist (55 wpm; the range is 0.08 to 1.20 s). The mental-step rule is only the starting rule; later rules remove steps that are fully anticipated, so ours is a simplification (https://en.wikipedia.org/wiki/Keystroke-level_model).
 - Pogo-sticking, bouncing between a list and its detail, shows the list lacks deciding information; the page's fix is better item descriptions on the list page. Showing the detail beside the list is our own addition, in line with the primary-detail source (https://www.nngroup.com/articles/pogo-sticking/).
 
 ## Context-preserving patterns
@@ -27,7 +27,6 @@ Published sources behind `optimizing-task-flow-and-layout`. Cite a source only f
 ## Space use and density
 
 - Whitespace groups: a label sits closer to its field than the next field; groups are separated by more space (https://www.nngroup.com/articles/form-design-white-space/).
-- Window size classes: the page refers to "a specific canonical layout" for extra space; it does not name list-detail or a supporting pane (https://developer.android.com/develop/ui/compose/layouts/adaptive/use-window-size-classes).
 - Field width should match the expected input length; fixed-length inputs are sized exactly (https://baymard.com/blog/form-field-usability-matching-user-expectations).
 - Single-column forms cause fewer errors; its examples of inputs forming one entity are day/month/year, names, city/state/ZIP and card details. This is consumer checkout research; for expert data entry the defensible step is independent field groups side by side, which is our reading (https://baymard.com/blog/avoid-multi-column-forms).
 - Line length of prose: 50 to 75 characters is the stated optimum; the page also cites WCAG's 80 or fewer (https://baymard.com/blog/line-length-readability).
@@ -36,4 +35,4 @@ Published sources behind `optimizing-task-flow-and-layout`. Cite a source only f
 
 ## The adopter's own numbers
 
-None is cited here for wasted horizontal space. The SP-1, SP-2, SP-4, SP-5, SP-8 and SP-9 numbers, the 1366x768 and 1920x1080 viewports, the allowance for a confirmation on top of one overlay surface (TF-5) and the use of the drawer step limit for every multi-step panel (TF-8) are starting proposals. The adopter calibrates them on its own screens and records the result.
+None is cited here for wasted horizontal space. The SP-1, SP-2, SP-4, SP-5, SP-8 and SP-9 numbers, the 1366x768 and 1920x1080 viewports, the allowance for a confirmation on top of one overlay surface (TF-5) are starting proposals. TF-8's 2 to 3 steps comes from the Fluent drawer guidance; applying it to every multi-step panel is ours. TF-4 uses the widths of one SAP control and is provisional for other layouts. The adopter calibrates them on its own screens and records the result.

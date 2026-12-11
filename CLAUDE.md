@@ -1,6 +1,6 @@
 # {{PRODUCT_NAME}} - Project Guide
 
-A web product built from stack packs: one backend pack and one frontend pack (today dotnet + angular), PostgreSQL. Replace every `{{PLACEHOLDER}}` when you adopt this template. Statements here are design intent, not verified fact, where no code has landed.
+A web product built from stack packs: one backend pack and one frontend pack (today dotnet + angular), PostgreSQL. Replace every `{{PLACEHOLDER}}` on adoption. Statements are design intent where no code has landed.
 
 ## Objective
 
@@ -44,7 +44,7 @@ Technical questions go to the technical role, business questions to the business
 |-------|--------|
 | Stack | Packs: backend `dotnet`, frontend `angular` (OD-044, TQ-037); skills per pack in `.claude/skills/SKILL-INDEX.md` |
 | Backend | Per pack. (dotnet) .NET 10, C# 14, ASP.NET Core Minimal APIs, EF Core + Npgsql |
-| Database | PostgreSQL 16+ (default); MySQL/MariaDB and SQL Server by dialect reference (OD-044, TQ-045); pgvector for the KBs |
+| Database | PostgreSQL 16+ (default); MySQL/MariaDB and SQL Server planned as dialect references (OD-044, TQ-045); pgvector for the KBs |
 | Frontend | Per pack. (angular) Angular (latest major), standalone components, signals, plain CSS/SCSS |
 | Auth | Any OIDC identity provider issuing JWTs; the API validates, the product authorizes (`Auth` options in `src/Api`) |
 | Deployment | A container image plus a target you choose (`{{DEPLOY_TARGET}}`), recorded as a TQ, never guessed; all infrastructure is defined as code (`infrastructure-engineer` agent) |

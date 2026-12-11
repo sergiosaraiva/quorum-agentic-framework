@@ -7,7 +7,7 @@ description: Owns the no-hard-coded-values pattern, strongly-typed configuration
 
 This skill owns the "no hard-coded values" rule; other skills point here. Principle: `.claude/agents/_SHARED-PATTERNS.md`.
 
-Pack specifics: read `reference/<pack>.md` for the chosen pack (root CLAUDE.md Stack row); today `dotnet` (and `angular`). Code, binding API and secret tooling live there.
+Pack specifics: read `reference/<pack>.md` for the chosen pack (root CLAUDE.md Stack row); today `dotnet`. Code, binding API and secret tooling live there.
 
 ## Quick Reference
 

@@ -7,7 +7,7 @@ description: Implements caching only when a measured need exists, choosing a ten
 
 Design Principles: `.claude/agents/_SHARED-PATTERNS.md`.
 
-Pack specifics: read `reference/<pack>.md` for the chosen pack (root CLAUDE.md Stack row); today `dotnet` (and `angular`). Cache types, the tenant wrapper and code live there.
+Pack specifics: read `reference/<pack>.md` for the chosen pack (root CLAUDE.md Stack row); today `dotnet`. Cache types, the tenant wrapper and code live there.
 
 ## When NOT to Cache
 

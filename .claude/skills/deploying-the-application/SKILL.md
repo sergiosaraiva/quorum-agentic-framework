@@ -5,7 +5,7 @@ description: "Designs how a web build (backend and frontend) reaches an environm
 
 # Deploying the Application
 
-Pack specifics: read `reference/<pack>.md` for the chosen pack (root CLAUDE.md Stack row); today `dotnet` (and `angular`). Runtime base images, the Dockerfile path and the migration bundle step live there.
+Pack specifics: read `reference/<pack>.md` for the chosen pack (root CLAUDE.md Stack row); today `dotnet`. Runtime base images, the Dockerfile path and the migration bundle step live there.
 
 ## Quick Reference
 

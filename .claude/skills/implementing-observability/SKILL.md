@@ -7,7 +7,7 @@ description: Implements structured logging, metrics and distributed tracing for 
 
 Design Principles: `.claude/agents/_SHARED-PATTERNS.md`. Observability is a required concern; do it with the least machinery that answers real operational questions.
 
-Pack specifics: read `reference/<pack>.md` for the chosen pack (root CLAUDE.md Stack row); today `dotnet` (and `angular`). Logger, OpenTelemetry wiring code and package notes live there.
+Pack specifics: read `reference/<pack>.md` for the chosen pack (root CLAUDE.md Stack row); today `dotnet`. Logger, OpenTelemetry wiring code and package notes live there.
 
 ## Proportionality
 

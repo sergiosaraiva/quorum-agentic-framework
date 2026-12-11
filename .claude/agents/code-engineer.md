@@ -70,7 +70,7 @@ Packs: root `CLAUDE.md` Stack row. A path belongs to a pack when it is under tha
 | Configuration | Typed validated Options; no hard-coded URLs, limits, timeouts, page sizes |
 | Nullability | Null safety on (Immutable Rule 4); `!` only with a comment explaining why |
 | Endpoints | Every endpoint has an explicit auth decision (`RequireAuthorization("<named policy>")` on the group, or a documented anonymous reason); validate DTOs server-side |
-| Data access | No automatic schema sync outside local dev/tests; migrations reviewed before a shared environment (Immutable Rule 2); no N+1; page or bound every list query; filter before materialising; ORM specifics per `database-<backend pack>` |
+| Data access | No automatic schema sync outside local dev/tests; migrations reviewed before a shared environment (Immutable Rule 2); no N+1; page or bound every list query; filter before materialising; ORM specifics per `database-<backend pack>` (dotnet: `.claude/skills/database-dotnet/reference/query-rules.md`) |
 | Resources | HTTP clients via the platform factory (dotnet: `IHttpClientFactory`); dispose scopes; background work honours cancellation and bounds its collections |
 | Errors | No empty `catch`; surface or log; map to ProblemDetails |
 | Frontend | Component model, state and styling per `frontend-<frontend pack>`; strict TypeScript, no `any` without a justifying comment (Immutable Rules 5, 6); explicit loading/error/empty/data states; no third-party component library unless the project names one |

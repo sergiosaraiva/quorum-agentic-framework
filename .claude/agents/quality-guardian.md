@@ -71,13 +71,13 @@ Finding form: `_SHARED-PATTERNS.md` (canonical field names). State "no blocking 
 
 ## Data-Access Safety Checklist (run for every query or entity change)
 
-ORM-specific forms of each item (tracking, loading, projection, client evaluation): per `database-<backend pack>`. Examples below are dotnet / EF Core.
+ORM-specific forms of each item (tracking, loading, projection, client evaluation): per `database-<backend pack>`. Dotnet / EF Core forms: `.claude/skills/database-dotnet/reference/query-rules.md`.
 
 | # | Check | Failing scenario example |
 |---|-------|--------------------------|
 | 1 | No N+1 (query or lazy load inside a loop; missing eager load or projection) | List of 500 rows issues 501 queries |
 | 2 | Result sets bounded (limit, paging, streaming) and a server-side cap on growing tables | Unfiltered `ToListAsync()` on an audit table |
-| 3 | Tracking and loading choices fit the use: reads do not track a large graph (per `database-<backend pack>`) | Tracked graph of 100k entities |
+| 3 | Reads are untracked or projected, not tracked entity graphs (per `database-<backend pack>`) | Tracked graph of 100k entities |
 | 4 | Filter and sort in the database; nothing materialised before the filter | Whole table pulled to memory |
 | 5 | Index backs each new filter or join on a large table | Sequential scan on a hot path |
 | 6 | Raw SQL parameterised, never string-built; no client-evaluated expression over a large set | Injection or full scan |

@@ -21,7 +21,7 @@ An agent is a Markdown file: YAML frontmatter, then the system prompt as the bod
 ```markdown
 ---
 name: quality-guardian
-description: Use proactively after any implementation to review correctness, security and EF Core query safety. No Write or Edit tools.
+description: Use proactively after any implementation to review correctness, security and data-access safety. No Write or Edit tools.
 model: opus
 effort: high
 tools: Read, Grep, Glob, Bash, Skill, mcp__business-kb__search, mcp__business-kb__chunk, mcp__qa-kb__search

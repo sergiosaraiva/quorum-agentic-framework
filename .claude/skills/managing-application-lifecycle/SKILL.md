@@ -7,7 +7,7 @@ description: Manages backend host startup and shutdown, background workers, heal
 
 Design Principles: `.claude/agents/_SHARED-PATTERNS.md`.
 
-Pack specifics: read `reference/<pack>.md` for the chosen pack (root CLAUDE.md Stack row); today `dotnet` (and `angular`). Host APIs, the worker pattern and code live there.
+Pack specifics: read `reference/<pack>.md` for the chosen pack (root CLAUDE.md Stack row); today `dotnet`. Host APIs, the worker pattern and code live there.
 
 ## When NOT to Add Lifecycle Machinery
 

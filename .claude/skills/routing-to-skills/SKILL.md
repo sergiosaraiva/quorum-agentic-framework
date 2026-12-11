@@ -11,7 +11,7 @@ On-demand router. It recommends; the caller reads the skill and decides.
 
 1. State the task in one line and list the files involved.
 2. Read `.claude/skills/SKILL-INDEX.md` (the only catalogue).
-3. Match by role first (table below), then by topic or task keywords.
+3. Match by role first (table below), by path against the per-pack path tables in `reference/<pack>.md`, then by topic or task keywords.
 4. Resolve the pack (next section), then confirm each candidate exists (Glob `.claude/skills/<name>/SKILL.md`).
 5. Return 1-3 skills ranked, one-line reason each; the caller then reads the top one in full.
 

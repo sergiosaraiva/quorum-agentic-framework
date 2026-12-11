@@ -50,7 +50,6 @@ Role to skill table, pack resolution and path globs: `routing-to-skills` (`refer
 
 | Role (typical file) | Skill |
 |---------------------|-------|
-| Options classes, `appsettings*.json` | `creating-configuration-options` |
 | Caching, observability, host lifecycle | `implementing-caching-strategies`, `implementing-observability`, `managing-application-lifecycle` |
 | Whole feature | `implementing-vertical-slice-features` |
 | Dockerfile, workflows, deployment configuration | `deploying-the-application`, `implementing-infrastructure-as-code` (hand infra to `infrastructure-engineer`) |

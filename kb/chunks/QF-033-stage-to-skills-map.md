@@ -3,7 +3,7 @@ chunk_id: QF-033
 title: Which skills each Quorum agent uses
 topics: [agents, skills]
 links: [QF-005, QF-006, QF-007, QF-008, QF-019, QF-027]
-sources: [".claude/skills/SKILL-INDEX.md", ".claude/agents/code-engineer.md", ".claude/agents/test-automator.md"]
+sources: [".claude/skills/SKILL-INDEX.md", ".claude/agents/code-engineer.md", ".claude/agents/test-automator.md", ".claude/skills/routing-to-skills/SKILL.md"]
 ---
 The skill index `.claude/skills/SKILL-INDEX.md` has a "Used by" column that names the agents expected to load each of the 39 skills. Skills with no stage-specific user are loaded by the main session.
 

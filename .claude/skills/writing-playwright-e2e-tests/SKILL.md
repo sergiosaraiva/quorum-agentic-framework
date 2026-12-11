@@ -1,6 +1,6 @@
 ---
 name: writing-playwright-e2e-tests
-description: Use when writing end-to-end tests for web user journeys, in any frontend stack, with Playwright against a real running frontend and backend. Role-based locators, storageState auth, fixtures, trace-on-retry, CI sharding and axe accessibility checks. Not component tests (writing-component-tests-<frontend pack>) and not load tests (load-and-performance-testing).
+description: Use when writing end-to-end tests for web user journeys, in any frontend stack, with Playwright against a real running frontend and backend. Role-based locators, storageState auth, fixtures, trace-on-retry, CI sharding and axe accessibility checks. Not component tests (the frontend pack's component-test skill), not API contract tests without a browser (the backend pack's integration-test skill) and not load tests (load-and-performance-testing).
 ---
 
 # Writing Playwright E2E Tests

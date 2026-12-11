@@ -3,7 +3,7 @@ chunk_id: QF-034
 title: Settings permissions and the pre-commit framework hook
 topics: [claude-code, configuration, security]
 links: [QF-019, QF-029, QF-033]
-sources: [".claude/settings.json", ".claude/hooks/pre-commit-framework-check.sh", ".claude/hooks/install-framework-check-hook.sh", ".claude/hooks/guard_bash.py", "scripts/framework_lint.py"]
+sources: [".claude/settings.json", ".claude/hooks/pre-commit-framework-check.sh", ".claude/hooks/install-framework-check-hook.sh", ".claude/hooks/guard_bash.py", "scripts/framework_lint.py", "scripts/check_line_cites.py", "scripts/check_preservation.py"]
 ---
 `.claude/settings.json` sets Claude Code permissions in three lists.
 

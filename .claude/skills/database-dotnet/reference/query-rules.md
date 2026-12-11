@@ -9,6 +9,6 @@ Owner of the EF Core forms of the data-access checks in `quality-guardian` (Data
 | Filter before materialising | No `ToList()` before `Where`; filter and sort server-side |
 | Bounded results | `Take` or paging on every list query, with a server-side cap, on growing tables |
 | No silent client evaluation | No client-evaluated expression over a large set; keep the predicate translatable to SQL |
-| Raw SQL | Only through `FromSql` interpolation (parameterised); never string concatenation |
+| Raw SQL | Interpolated, parameterised family only (`FromSql`, `SqlQuery<T>`, `ExecuteSqlAsync`); the `*Raw` variants only with constant SQL text or explicit parameters; never concatenated or string-interpolated input |
 
 Migrations and schema: `writing-migrations-dotnet`. Measuring a slow query: `tuning-postgresql-queries`.

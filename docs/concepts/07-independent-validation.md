@@ -25,7 +25,7 @@ After code-engineer finishes, `quality-guardian` and `regression-detective` are 
 | Reviewer | Owns |
 |----------|------|
 | quality-guardian | Correctness, pattern compliance, security, data-access safety (N+1, unbounded queries), resource leaks, and all design findings against the Design Principles |
-| regression-detective | Contract drift between API and Angular client, sibling-branch parity (two endpoints that should behave alike), config coupling, duplicated formulas drifting apart, required-invariant violations, silently swallowed exceptions |
+| regression-detective | Contract drift between the API and the frontend client, sibling-branch parity (two endpoints that should behave alike), config coupling, duplicated formulas drifting apart, required-invariant violations, silently swallowed exceptions |
 | ux-usability-specialist (UI changes only) | Usability and screen-level design consistency, in the same message |
 
 `test-automator` runs only after the reviewers are clean, so tests are written for the final code, and it consumes the reviewers' hints about which test would have caught each finding. Then documentation-curator updates docs and documentation-reviewer, a different agent, checks they are grounded. `security-engineer` and `infrastructure-engineer` review auth, data and infrastructure proactively, outside the line.

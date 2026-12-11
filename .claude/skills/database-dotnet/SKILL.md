@@ -65,15 +65,16 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 }
 ```
 
-Interceptor (when `*_by` is required): a `SaveChangesInterceptor` walks `ChangeTracker.Entries<IAudited>()`, stamps `Created*` on `Added`, `Updated*` on `Modified`, from `TimeProvider` and the principal.
+Interceptor (when `*_by` is required): `reference/audit-interceptor.md`.
 
 ## Quality Checklist
 
-- [ ] snake_case, singular, explicit `ToTable`; UUIDv7 key; `HasPrecision` on every decimal
+- [ ] snake_case, singular, explicit `ToTable`, schema-qualified when several schemas; UUIDv7 key; `HasPrecision` on every decimal
 - [ ] Enum is text + `CHECK` from one vocabulary source, or a lookup table; no native enum
 - [ ] Audit columns set by one mechanism; `xmin` concurrency token on mutable aggregates
 - [ ] Every index names a real query; no speculative columns or generic `jsonb` blobs
-- [ ] Delete behaviour per relationship; soft delete only when required; tenant model decided
+- [ ] Delete behaviour chosen per relationship; soft delete only when required
+- [ ] Tenant model decided and applied consistently
 
 ## Common Mistakes
 

@@ -20,6 +20,7 @@ On-demand router. It recommends; the caller reads the skill and decides.
 - `<backend pack>` and `<frontend pack>`: the ids named in the root CLAUDE.md "Stack" row (today `dotnet` backend, `angular` frontend; OD-044, TQ-037). A skill name is `<base>-<pack id>`.
 - Folders and verify command: the `Paths:` / `Verify:` line that opens the pack's `## Pack: <id>` section in `.claude/skills/SKILL-INDEX.md`. Match a file path against those folders to pick the tier.
 - Pack-specific detail of a shared skill (for example `creating-configuration-options`): its `reference/<pack>.md`.
+- Path globs to skills, per pack: `reference/dotnet.md`, `reference/angular.md` in this skill.
 
 ## Role to skill
 

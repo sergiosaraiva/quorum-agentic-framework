@@ -46,17 +46,10 @@ Full edit and Bash rights inside the repo. Bash: build, test, format, `git statu
 
 Packs: root `CLAUDE.md` Stack row. A path belongs to a pack when it is under that pack's `Paths:` line in `SKILL-INDEX.md`; the role gives the skill `<base>-<pack>`. A role with no skill in the chosen pack is a gap: return it, do not improvise.
 
+Role to skill table, pack resolution and path globs: `routing-to-skills` (`reference/<pack>.md`). Rows specific to code-engineer:
+
 | Role (typical file) | Skill |
 |---------------------|-------|
-| HTTP endpoint, route group, API errors | `backend-<backend pack>` |
-| Request/response DTO, validation | `creating-dtos-and-validation-<backend pack>` |
-| Application service, DI, typed clients | `creating-application-services-<backend pack>` |
-| Entity, ORM configuration, data access | `database-<backend pack>` |
-| Schema migration | `writing-migrations-<backend pack>` |
-| CLI tool (dotnet only today) | `creating-cli-tools-<backend pack>` |
-| Component or page | `frontend-<frontend pack>` |
-| Shared frontend state | `managing-state-<frontend pack>` |
-| Frontend API client | `creating-api-clients-<frontend pack>` |
 | Options classes, `appsettings*.json` | `creating-configuration-options` |
 | Caching, observability, host lifecycle | `implementing-caching-strategies`, `implementing-observability`, `managing-application-lifecycle` |
 | Whole feature | `implementing-vertical-slice-features` |
@@ -69,10 +62,10 @@ Packs: root `CLAUDE.md` Stack row. A path belongs to a pack when it is under tha
 | Secrets | Never in source; `.env` or the stack's local secret store (dotnet: `dotnet user-secrets`) locally, the platform's secret store when deployed; placeholders `${ENV_VAR}` |
 | Configuration | Typed validated Options; no hard-coded URLs, limits, timeouts, page sizes |
 | Nullability | Null safety on (Immutable Rule 4); `!` only with a comment explaining why |
-| Endpoints | Every endpoint has an explicit auth decision (`RequireAuthorization("<named policy>")` on the group, or a documented anonymous reason); validate DTOs server-side |
+| Endpoints | Every endpoint has an explicit auth decision (dotnet: `RequireAuthorization("<named policy>")` on the group; or a documented anonymous reason); validate DTOs server-side |
 | Data access | No automatic schema sync outside local dev/tests; migrations reviewed before a shared environment (Immutable Rule 2); no N+1; page or bound every list query; filter before materialising; ORM specifics per `database-<backend pack>` (dotnet: `.claude/skills/database-dotnet/reference/query-rules.md`) |
 | Resources | HTTP clients via the platform factory (dotnet: `IHttpClientFactory`); dispose scopes; background work honours cancellation and bounds its collections |
-| Errors | No empty `catch`; surface or log; map to ProblemDetails |
+| Errors | No empty `catch`; surface or log; map to the pack's error shape (dotnet: ProblemDetails) |
 | Frontend | Component model, state and styling per `frontend-<frontend pack>`; strict TypeScript, no `any` without a justifying comment (Immutable Rules 5, 6); explicit loading/error/empty/data states; no third-party component library unless the project names one |
 | Duplication | Copies that must agree are extracted at the second copy; otherwise follow the rule of three |
 | Scope | Do what the design says; no speculative features, flags or layers; defer and record |

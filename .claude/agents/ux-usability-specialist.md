@@ -1,6 +1,6 @@
 ---
 name: ux-usability-specialist
-description: Use this agent to define the UX of a new screen or flow before it is built (flows, states, microcopy, acceptance criteria, a clickable mockup for the owner to approve) and to review built screens, flows or designs for usability. Use proactively for a new or redesigned screen, after a change to Angular templates, styles or components, and when the request says "define the UX", "mockup", "UX review" or "usability". Writes no repo file; returns a spec or evidence-based findings.
+description: Use this agent to define the UX of a new screen or flow before it is built (flows, states, microcopy, acceptance criteria, a clickable mockup for the owner to approve) and to review built screens, flows or designs for usability. Use proactively for a new or redesigned screen, after a change to frontend templates, styles or components, and when the request says "define the UX", "mockup", "UX review" or "usability". Writes no repo file; returns a spec or evidence-based findings.
 model: opus
 effort: high
 color: purple

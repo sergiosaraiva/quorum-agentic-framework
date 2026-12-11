@@ -1,6 +1,6 @@
 # Skill index
 
-The only catalogue of skills. Each row: purpose and the agents that use it. `main` = the main session or any agent that needs it. See [README.md](README.md) for what a skill is. A project keeps one backend pack and one frontend pack (OD-044, TQ-037, TQ-047); every skill in a pack section ends in `-<pack id>`. The shared groups hold the skills outside any pack; their pack-specific parts live in `reference/<pack>.md` inside each skill (TQ-047). To resolve `<backend pack>` and `<frontend pack>` and map a role to a skill, use `routing-to-skills`.
+The only catalogue of skills. Each row: purpose and the agents that use it. `main` = the main session or any agent that needs it. See [README.md](README.md) for what a skill is. A project keeps one backend pack and one frontend pack (OD-044, TQ-037, TQ-047); every skill in a pack section ends in `-<pack id>`. The shared groups hold the skills outside any pack; where a shared skill has stack code, it lives in `reference/<pack>.md` inside that skill; other shared skills label their stack examples inline (TQ-047). To resolve `<backend pack>` and `<frontend pack>` and map a role to a skill, use `routing-to-skills`.
 
 ## Pack: dotnet (backend)
 

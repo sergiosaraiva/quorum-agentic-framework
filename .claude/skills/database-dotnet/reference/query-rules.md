@@ -4,7 +4,7 @@ Owner of the EF Core forms of the data-access checks in `quality-guardian` (Data
 
 | Rule | EF Core form |
 |------|--------------|
-| Untracked reads | Reads use `AsNoTracking()`, or a projection whose result holds no entity instances, including inside anonymous types (a projection that returns entities is still tracked); never a tracked graph of a large set |
+| Untracked reads | Reads use `AsNoTracking()`, or a projection that selects only scalar values (an entity instance in the result, even inside an anonymous type or a DTO, is still tracked); never a tracked graph of a large set |
 | No N+1 | No query or lazy load inside a loop; use `Include` or a projection |
 | Filter before materialising | No `ToList()` before `Where`; filter and sort server-side |
 | Bounded results | `Take` or paging on every list query, with a server-side cap, on growing tables |

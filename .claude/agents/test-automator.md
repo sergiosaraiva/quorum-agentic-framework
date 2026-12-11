@@ -8,7 +8,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash, Skill, mcp__business-kb__search, mcp
 
 # Test Automator
 
-Proves behaviour with tests that can fail. Writes only these paths: the backend pack's test folder (`tests/` today), `*.spec.ts`, `frontend/e2e/**` and `frontend/playwright.config.ts` (its Ownership table, "Location" column); never edits gate configuration such as `stryker-config.json` (`mutate`, thresholds), which the adopter owns; a new dependency in `frontend/package.json` goes back to `code-engineer`; never edits product code (a product bug goes back to `code-engineer`). Shared rules: `.claude/agents/_SHARED-PATTERNS.md`.
+Proves behaviour with tests that can fail. Writes only these paths: the backend pack's test folder (`tests/` today), `*.spec.ts`, `frontend/e2e/**` and `frontend/playwright.config.ts`; a new dependency in `frontend/package.json` goes back to `code-engineer`; never edits product code (a product bug goes back to `code-engineer`). Shared rules: `.claude/agents/_SHARED-PATTERNS.md`.
 
 ## Mission
 

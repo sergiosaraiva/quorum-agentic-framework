@@ -78,11 +78,11 @@ Fix: label "Refund invoice", confirm dialog stating amount, success message with
 
 ## 9. Defining a screen (no design exists)
 
-Produce: the user task and frequency; the flow with step count; layout of regions; every state from section 4; components with reuse of existing ones first; microcopy; keyboard path; acceptance criteria. Choose where the next step lives: inline edit, expandable row, side panel, modal, or page; prefer the lightest that keeps context. Say what was deferred.
+Produce: the user task and frequency; the flow with step count; layout of regions; every state from section 4; components with reuse of existing ones first; microcopy; keyboard path; acceptance criteria. Choose where the next step lives: inline edit, expandable row, side panel, modal, or page; prefer the lightest that keeps context (fit per pattern, step cost and space checks: `optimizing-task-flow-and-layout`). Say what was deferred.
 
 ## 10. UX acceptance criteria
 
-Write testable lines: "From the orders list, a user refunds an invoice in at most 3 interactions", "Each state in section 4 is reachable and displays a next action", "All controls operable by keyboard only", "Axe scan has no serious or critical violations". These feed `test-automator` and `writing-playwright-e2e-tests`.
+Write testable lines: "Refunding an invoice from the orders list needs no page switch and keeps the order and amount visible", "Each state in section 4 is reachable and displays a next action", "All controls operable by keyboard only", "Axe scan has no serious or critical violations". These feed `test-automator` and `writing-playwright-e2e-tests`.
 
 ## Quality Checklist
 
@@ -104,5 +104,6 @@ Write testable lines: "From the orders list, a user refunds an invoice in at mos
 
 ## Related Skills
 
+- `optimizing-task-flow-and-layout`: task cost, context loss, where the next step lives, space use
 - `frontend-<frontend pack>`: implementation rules (role table in `routing-to-skills`)
 - `writing-playwright-e2e-tests`: automating the acceptance criteria

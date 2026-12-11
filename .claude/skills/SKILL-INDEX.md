@@ -57,6 +57,7 @@ Paths: `frontend/`. Verify: `(cd frontend && npm ci && npm run build && npm test
 | Skill | Purpose | Used by |
 |-------|---------|---------|
 | evaluating-usability | Task-scoped walkthrough, heuristics, states, microcopy, UX acceptance criteria | ux-usability-specialist |
+| optimizing-task-flow-and-layout | Step table and keystroke-level estimate, context loss, where the next step lives, space-use checks | ux-usability-specialist |
 
 ## Testing and quality
 
@@ -85,6 +86,7 @@ Paths: `frontend/`. Verify: `(cd frontend && npm ci && npm run build && npm test
 |-------|---------|---------|
 | implementing-vertical-slice-features | Build one feature end to end in the right file order | code-engineer, solution-architect |
 | planning-vertical-slices | Plan as slices: ids, dependencies, readiness, priority, rungs, INDEX | requirements-analyst, solution-architect |
+| running-screen-spikes | Throwaway screen spike (Spike lane): hygiene, invented data, behaviour-inventory hand-off to the slice spec | main, code-engineer |
 | running-local-ai-review | Required local AI review before push (no API key, capped rounds; with the in-session pair it is the gate) | main, code-engineer |
 | pr-review | Rules for the GitHub review and the local review prompts: tiers, comment format, round cap, escalation (never auto-triggered) | quality-guardian, regression-detective (via CI) |
 | maintaining-agent-framework | `scripts/framework_lint.py`, size budgets, freshness, evaluating framework changes | documentation-curator, main |

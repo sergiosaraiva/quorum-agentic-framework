@@ -47,6 +47,17 @@ Hard: `VS-...`. Soft: `VS-...`.
 |------|-------|----|
 | R1 | | |
 
+## Carried items
+
+Filled at closure (guide, section 7). "none" if nothing is carried. A carried item is valid only when the same PR adds it to the receiving slice's acceptance criteria with a link back here.
+
+| Item | Class (carried / waived / optional) | Owner (a slice not `Done`, the waiving `OD`, or for an optional item its record id or "none") | Link to the receiving criterion (carried only) |
+|------|-------------------------------------|--------------------------------------------------|----------------------------------|
+
+## Approved screen (the spike)
+
+Only when the owner approved a screen spike (`running-screen-spikes`). Behaviour inventory: id, behaviour, status, rung that builds it, and the `OD` id for each row whose status is `different by owner decision`.
+
 ## Revision log
 
 | Date | Change |

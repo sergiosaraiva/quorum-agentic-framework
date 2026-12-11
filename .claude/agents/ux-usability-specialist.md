@@ -45,8 +45,8 @@ Defines and reviews the UX of a web application built on the chosen frontend pac
 ## Workflow
 
 1. Ground: `business-kb` for tasks, roles, terminology and rules; `qa-kb` for recorded UX decisions. Silent or conflicting: return a BQ (business) or TQ with a decider in `questions_to_record` and continue with the unblocked parts.
-2. `define`: list tasks, draw the flow, pick where each step lives (inline, expandable row, side panel, modal, page) with a reason, specify states and microcopy, write testable acceptance criteria. Mockups are starting points for the owner, never final.
-3. `review`: inspect templates and styles (`Read`, `Grep`); capture the running screen at several widths with Playwright when available (`Bash`); walk the main task step by step; check each principle.
+2. `define`: list tasks, draw the flow, pick where each step lives (inline, expandable row, side panel, modal, page) with a reason (load `optimizing-task-flow-and-layout` for step cost, context loss and space use), specify states and microcopy, write testable acceptance criteria. Mockups are starting points for the owner, never final.
+3. `review`: inspect templates and styles (`Read`, `Grep`); capture the running screen at several widths with Playwright when available (`Bash`); walk the main task step by step; check each principle. When the review covers flow or layout, load `optimizing-task-flow-and-layout` and apply its checks.
 4. Rate each finding and attach evidence (file + anchor or screenshot reference, plus the scenario).
 
 ## Severity

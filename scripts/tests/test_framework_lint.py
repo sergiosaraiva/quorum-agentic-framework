@@ -1,4 +1,6 @@
 """Tests for scripts/framework_lint.py. Run: python3 -m unittest discover -s scripts/tests"""
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -9,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import framework_lint as fl  # noqa: E402
 
+ISOLATED_GIT = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}  # the developer's global config must not apply
 GOOD_AGENT = "---\nname: {n}\ndescription: Does a thing\nmodel: sonnet\ntools: Read, Grep\n---\n\n# Body\n"
 GOOD_SKILL = "---\nname: {n}\ndescription: Does a thing\n---\n\n# Body\n"
 INDEX = "# Index\n\n| Skill | Purpose | Used by |\n|---|---|---|\n{rows}"
@@ -115,6 +118,13 @@ class LintTests(unittest.TestCase):
             root = build(Path(tmp) / ".claude", {"a": "# broken\n", "b": GOOD_AGENT.format(n="b")}, {})
             r = fl.lint(root, only={(root / "agents" / "b.md").resolve()})
             self.assertEqual(r.errors, [])
+
+
+def setUpModule():
+    """The temporary repositories must not depend on the developer's git configuration (signing, hooks path, init branch)."""
+    patcher = mock.patch.dict(os.environ, {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull})
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
 
 
 class ParserTests(unittest.TestCase):
@@ -914,6 +924,199 @@ class RetiredNameTests(unittest.TestCase):
         self.assertEqual(len(fl.RETIRED_SKILLS), 13)
         self.assertEqual(len(set(fl.RETIRED_SKILLS.values())), 13)
         self.assertFalse(set(fl.RETIRED_SKILLS) & set(fl.RETIRED_SKILLS.values()))
+
+
+ROOT_GUIDE = "# Guide\n\n## Multi-CLAUDE.md Map\n\n| File | Layer |\n|---|---|\n{rows}\n## Next\n"
+
+
+def agent_with(extra: str) -> str:
+    return GOOD_AGENT.format(n="a").replace("---\n\n#", extra + "---\n\n#", 1)
+
+
+class RepoChecksBase(unittest.TestCase):
+    """A throwaway repository: <tmp>/CLAUDE.md beside <tmp>/.claude/{agents,skills}."""
+
+    def lint_repo(self, files: dict[str, str], agent: str | None = None, root_guide: str | None = None, strict=False):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            build(repo / ".claude", {"a": agent or GOOD_AGENT.format(n="a")}, {"s": GOOD_SKILL.format(n="s")})
+            if root_guide is not None:
+                (repo / "CLAUDE.md").write_text(root_guide, encoding="utf-8")
+            for rel, text in files.items():
+                (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+                (repo / rel).write_text(text, encoding="utf-8")
+            return fl.lint(repo / ".claude", strict)
+
+
+class AgentSkillsTests(RepoChecksBase):
+    def test_a_listed_skill_without_a_folder_is_an_error(self):
+        r = self.lint_repo({}, agent_with("skills:\n  - s\n  - ghost\n"))
+        self.assertEqual(len([e for e in r.errors if "ghost" in e]), 1, r.errors)
+        self.assertFalse(any("'s'" in e for e in r.errors))
+
+    def test_a_skill_folder_without_skill_md_is_an_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = build(Path(tmp) / ".claude", {"a": agent_with("skills: [s, hollow]\n")}, {"s": GOOD_SKILL.format(n="s")})
+            (root / "skills" / "hollow").mkdir()
+            errors = [e for e in fl.lint(root).errors if "hollow" in e and "does not exist" in e]
+        self.assertEqual(len(errors), 1, errors)
+
+    def test_existing_skills_in_list_and_string_forms_pass(self):
+        for extra in ("skills:\n  - s\n", "skills: [s]\n", "skills: s\n"):
+            with self.subTest(extra=extra):
+                self.assertEqual(self.lint_repo({}, agent_with(extra)).errors, [])
+
+
+class ClaudeMapTests(RepoChecksBase):
+    def map_errors(self, files, rows, guide=ROOT_GUIDE):
+        return [e for e in self.lint_repo(files, root_guide=guide.format(rows=rows)).errors if "Multi-CLAUDE.md Map" in e]
+
+    def test_a_claude_md_missing_from_the_map_is_an_error(self):
+        errors = self.map_errors({"src/CLAUDE.md": "x"}, "| `kb/CLAUDE.md` | kb |\n")
+        self.assertTrue(any("src/CLAUDE.md is not listed" in e for e in errors), errors)
+
+    def test_a_listed_file_that_does_not_exist_is_an_error(self):
+        errors = self.map_errors({}, "| [`ghost/CLAUDE.md`](ghost/CLAUDE.md) | x |\n")
+        self.assertTrue(any("ghost/CLAUDE.md but the file does not exist" in e for e in errors), errors)
+
+    def test_a_complete_map_passes_with_links_and_several_files_in_one_cell(self):
+        files = {"src/CLAUDE.md": "x", "kb/CLAUDE.md": "x", "q/CLAUDE.md": "x"}
+        rows = "| [`src/CLAUDE.md`](src/CLAUDE.md) | a |\n| `kb/CLAUDE.md`, `q/CLAUDE.md` | b |\n"
+        self.assertEqual(self.map_errors(files, rows), [])
+
+    def test_a_file_named_only_in_a_later_column_does_not_count_as_listed(self):
+        errors = self.map_errors({"src/CLAUDE.md": "x"}, "| note | `src/CLAUDE.md` |\n")
+        self.assertTrue(any("src/CLAUDE.md is not listed" in e for e in errors), errors)
+
+    def test_a_missing_map_section_is_an_error(self):
+        r = self.lint_repo({}, root_guide="# Guide\n")
+        self.assertTrue(any("no '## Multi-CLAUDE.md Map' section" in e for e in r.errors), r.errors)
+
+    def test_claude_md_under_node_modules_and_worktrees_is_not_a_framework_file(self):
+        files = {"node_modules/pkg/CLAUDE.md": "x", ".claude/worktrees/w/CLAUDE.md": "x"}
+        self.assertEqual(self.map_errors(files, ""), [])
+
+    def test_skipped_without_the_root_claude_md_as_in_the_hooks_partial_copy(self):
+        r = self.lint_repo({"src/CLAUDE.md": "x"}, root_guide=None)
+        self.assertEqual(r.errors, [])
+
+    def test_untracked_files_in_a_git_checkout_count_and_caller_git_variables_are_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            env = {**{k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, **ISOLATED_GIT}
+            subprocess.run(["git", "init", "-q", str(repo)], check=True, env=env)
+            subprocess.run(["git", "-C", str(repo), "config", "core.excludesFile", os.devnull], check=True, env=env)
+            build(repo / ".claude", {"a": GOOD_AGENT.format(n="a")}, {"s": GOOD_SKILL.format(n="s")})
+            (repo / "CLAUDE.md").write_text(ROOT_GUIDE.format(rows=""), encoding="utf-8")
+            (repo / "new").mkdir()
+            (repo / "new" / "CLAUDE.md").write_text("x", encoding="utf-8")
+            (repo / ".gitignore").write_text("ignored/\n", encoding="utf-8")
+            (repo / "ignored").mkdir()
+            (repo / "ignored" / "CLAUDE.md").write_text("x", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"GIT_DIR": str(repo / "nowhere"), "GIT_INDEX_FILE": str(repo / "nowhere")}):
+                errors = [e for e in fl.lint(repo / ".claude").errors if "Multi-CLAUDE.md Map" in e]
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("new/CLAUDE.md", errors[0])
+
+
+class RepoFilesTests(unittest.TestCase):
+    def test_a_git_checkout_without_a_git_binary_falls_back_to_the_walk(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as empty:
+            repo = Path(tmp)
+            (repo / ".git").mkdir()
+            for rel in ("docs/a.md", "node_modules/p/CLAUDE.md", ".claude/agents/b.md"):
+                (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+                (repo / rel).write_text("x\n", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"PATH": empty}):  # an empty directory: no `git` on the path
+                found = fl.repo_files(repo)
+        self.assertEqual(found, [".claude/agents/b.md", "docs/a.md"])
+
+
+class PathCheckTests(RepoChecksBase):
+    GUIDE = ROOT_GUIDE.format(rows="")
+
+    def warnings(self, body, files=None, strict=False, doc="agent"):
+        agent = GOOD_AGENT.format(n="a") + body if doc == "agent" else None
+        files = dict(files or {"src/real.py": "x"})
+        if doc == "claude":
+            files["src/CLAUDE.md"] = body
+        r = self.lint_repo(files, agent, ROOT_GUIDE.format(rows="| `src/CLAUDE.md` | x |\n" if doc == "claude" else ""), strict)
+        return r, [w for w in r.warnings if "resolves to nothing" in w]
+
+    def test_a_backticked_path_under_an_existing_top_level_folder_that_does_not_exist_is_a_warning(self):
+        _, warns = self.warnings("See `src/missing.py` and `src/real.py`.\n")
+        self.assertEqual(len(warns), 1, warns)
+        self.assertIn("`src/missing.py`", warns[0])
+
+    def test_the_warning_is_an_error_with_strict(self):
+        r, _ = self.warnings("See `src/missing.py`.\n", strict=True)
+        self.assertTrue(any("`src/missing.py` resolves to nothing" in e for e in r.errors))
+
+    def test_existing_files_folders_anchors_and_line_suffixes_resolve(self):
+        files = {"src/real.py": "x", "src/sub/readme.md": "x"}
+        body = "`src/real.py`, `src/sub/`, `src/sub`, `src/real.py:12`, `src/sub/readme.md#heading`.\n"
+        self.assertEqual(self.warnings(body, files)[1], [])
+
+    def test_prose_placeholders_globs_urls_commands_and_unknown_top_level_names_are_not_checked(self):
+        body = ("`and/or` `src/*.py` `src/<name>/x.py` `src/{{X}}/y.py` `https://example.com/src/x` `dotnet test src/missing` "
+                "`unknown/x.py` `../src/x.py` `src/.../x` `NOPE`\n")
+        self.assertEqual(self.warnings(body)[1], [])
+
+    def test_fenced_code_is_not_read(self):
+        self.assertEqual(self.warnings("```\nsee `src/missing.py`\n```\n")[1], [])
+
+    def test_a_path_relative_to_the_citing_claude_md_resolves(self):
+        files = {"src/CLAUDE.md": "", "src/app/x.ts": "x"}
+        _, warns = self.warnings("Use `src/app/x.ts`.\n", files, doc="claude")
+        self.assertEqual(warns, [])  # resolves from the repo root
+        _, warns = self.warnings("Use `src/app/gone.ts`.\n", files, doc="claude")
+        self.assertEqual(len(warns), 1, warns)
+
+    def test_a_path_that_resolves_only_from_the_citing_folder_is_not_a_warning(self):
+        files = {"frontend/CLAUDE.md": "Use `src/app/x.ts`.\n", "frontend/src/app/x.ts": "x", "src/other.py": "x"}
+        guide = ROOT_GUIDE.format(rows="| `frontend/CLAUDE.md` | x |\n")
+        r = self.lint_repo(files, root_guide=guide)
+        self.assertEqual((r.errors, r.warnings), ([], []))
+        files["frontend/CLAUDE.md"] = "Use `src/app/gone.ts`.\n"
+        r = self.lint_repo(files, root_guide=guide)
+        self.assertEqual(len([w for w in r.warnings if "`src/app/gone.ts`" in w]), 1, r.warnings)
+
+    def test_skill_files_and_reference_files_are_scanned(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            root = build(repo / ".claude", {"a": GOOD_AGENT.format(n="a")}, {"s": GOOD_SKILL.format(n="s")})
+            (repo / "CLAUDE.md").write_text(self.GUIDE, encoding="utf-8")
+            (repo / "src").mkdir()
+            (repo / "src" / "keep.py").write_text("x", encoding="utf-8")
+            (root / "skills" / "s" / "reference").mkdir()
+            (root / "skills" / "s" / "reference" / "r.md").write_text("`src/gone.py`\n", encoding="utf-8")
+            (root / "skills" / "s" / "SKILL.md").write_text(GOOD_SKILL.format(n="s") + "`src/also-gone.py`\n", encoding="utf-8")
+            warns = [w for w in fl.lint(root).warnings if "resolves to nothing" in w]
+        self.assertEqual(len(warns), 2, warns)
+
+    def test_an_allowlisted_path_and_what_is_below_it_pass(self):
+        with mock.patch.object(fl, "PATH_ALLOWLIST", (("src/later", "created later"),)):
+            warns = self.warnings("`src/later` `src/later/x.py` `src/laterally`\n")[1]
+        self.assertEqual(len(warns), 1, warns)
+        self.assertIn("`src/laterally`", warns[0])
+
+    def test_an_ignored_top_level_folder_is_not_a_top_level_entry_so_results_match_ci(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            env = {**{k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, **ISOLATED_GIT}
+            subprocess.run(["git", "init", "-q", str(repo)], check=True, env=env)
+            subprocess.run(["git", "-C", str(repo), "config", "core.excludesFile", os.devnull], check=True, env=env)
+            agent = GOOD_AGENT.format(n="a") + "`cache/missing.py`\n"
+            root = build(repo / ".claude", {"a": agent}, {"s": GOOD_SKILL.format(n="s")})
+            (repo / "CLAUDE.md").write_text(self.GUIDE, encoding="utf-8")
+            (repo / ".gitignore").write_text("cache/\n", encoding="utf-8")
+            (repo / "cache").mkdir()  # exists on this machine only: never in a clean checkout
+            (repo / "cache" / "other.txt").write_text("x", encoding="utf-8")
+            self.assertEqual([w for w in fl.lint(root).warnings if "resolves to nothing" in w], [])
+
+    def test_skipped_without_the_root_claude_md_as_in_the_hooks_partial_copy(self):
+        r = self.lint_repo({"src/real.py": "x"}, GOOD_AGENT.format(n="a") + "`src/missing.py`\n", root_guide=None)
+        self.assertEqual((r.errors, r.warnings), ([], []))
 
 
 if __name__ == "__main__":

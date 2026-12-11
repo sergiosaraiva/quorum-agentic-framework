@@ -1,6 +1,6 @@
 # Shared Agent Patterns
 
-Single owner of the cross-agent rules; agent files and root `CLAUDE.md` restate only their role. Skills: `.claude/skills/<name>/SKILL.md` (index `SKILL-INDEX.md`); verify before citing one. Budget: 16 KB per agent file; detail goes in a skill.
+Single owner of the cross-agent rules; other files restate only their role. Skills: `.claude/skills/<name>/SKILL.md` (index `SKILL-INDEX.md`); verify before citing one. Budget: 16 KB per agent file.
 
 ## Principles
 
@@ -31,9 +31,9 @@ requirements-analyst -> solution-architect -> [ux-usability-specialist] -> code-
 | Trivial | One-line fix, typo, no behaviour change | Edit directly; no gate |
 | Iterate | Small, low-risk, reversible, one slice, no new contract, no migration, no auth/data/infra change. Example threshold: ~150 added lines, 5 files | `code-engineer`; review pair at the gate (before push); `test-automator` only for behaviour no test covers |
 | Full | Anything else: new feature, contract change, migration, auth, multi-layer | Every stage above, per its skip reason |
-| Spike | Throwaway exploration the owner explicitly asks for | Local only, no review, never merged; discard the code or rebuild it through Full |
+| Spike | Throwaway exploration the owner explicitly asks for | Local only, no review, never merged; discard or rebuild through Full (`running-screen-spikes`) |
 
-Before starting, state the pipeline in one line: lane, a reason per skipped stage, Alignment Gate applicability (root `CLAUDE.md`).
+Before starting, state the pipeline in one line: lane, reason per skipped stage, Alignment Gate applicability (root `CLAUDE.md`).
 
 ## Never Invent: KBs and Recorded Questions
 
@@ -111,7 +111,7 @@ What blocks. This table is the only place that decides blocking; other files def
 |------|--------|
 | Different role | Never the writer's role |
 | Fresh context | Reviewers get the diff, spec/design and alignment result, not the writer's reasoning |
-| Model | The reviewer model is equal or stronger than the producer's. Judgement-heavy reviewers (quality, regression, security, architect, infrastructure, ux): `opus`; `documentation-reviewer` `sonnet` (mechanical; `docs/reference/model-selection-and-costs.md`) |
+| Model | Equal or stronger than the producer's. Judgement-heavy reviewers (quality, regression, security, architect, infrastructure, ux): `opus`; `documentation-reviewer` `sonnet` (mechanical; `docs/reference/model-selection-and-costs.md`) |
 | Read-only | No Write/Edit on repository files (ux: scratch mockups only); Bash per Common Tool Permissions. Findings use the form below |
 | No anchoring | A hypothesis in a prompt ("confirm X is fine") is rewritten as a neutral task |
 
@@ -129,11 +129,11 @@ Field `unverified` (optional list, every reviewer contract; defined here): one s
 
 ## Pre-Push Branch Gate (Mandatory)
 
-Outside the Trivial and Spike lanes, before a branch's first push and after any later change run `quality-guardian` || `regression-detective` over the whole branch diff against the base plus the alignment result, then `test-automator` for code per its lane row. Then the local AI review (`python3 scripts/ai_review_local.py --base origin/main --require`, skill `running-local-ai-review`: no API key, `--model opus` for risky changes, cap 5, then a human). The pair plus local review is the gate; a human merges. The GitHub AI review (skill `pr-review`) is an optional second gate that runs only when `AI_REVIEW_ENABLED` is `true` (else skipped; green is not a review); fix its findings (`MAX_ROUNDS`, label `needs-human-review`).
+Outside the Trivial and Spike lanes, before a branch's first push and after any later change run `quality-guardian` || `regression-detective` over the whole branch diff against the base plus the alignment result, then `test-automator` for code per its lane row. Then the local AI review (`python3 scripts/ai_review_local.py --base origin/main --require`, skill `running-local-ai-review`: `--model opus` for risky changes, cap 5, then a human). The pair plus local review is the gate; a human merges. The GitHub AI review (skill `pr-review`) is an optional second gate that runs only when `AI_REVIEW_ENABLED` is `true` (else skipped; green is not a review); fix its findings (`MAX_ROUNDS`, label `needs-human-review`).
 
 ## Citation Format (Mandatory)
 
-Stored artifacts (docs, specs, agent and skill bodies, CLAUDE.md) never cite line numbers: name the path plus a stable anchor (symbol, heading, test title, unique quoted literal). Review output may keep `line`.
+Stored artifacts (docs, specs, agent and skill bodies, CLAUDE.md) never cite line numbers: name the path plus a stable anchor (symbol, heading, test title, unique quoted literal). Review output may keep `line`. Checked by `scripts/check_line_cites.py` (also CI).
 
 ## Anti-Hallucination Rules (All Agents)
 

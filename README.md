@@ -9,7 +9,7 @@
 
 Quorum is a template for building software with a team of [Claude Code](https://code.claude.com) agents that ground their work in a knowledge base, never invent, and never approve their own output.
 
-It ships a working reference stack (.NET 10, Angular, PostgreSQL), twelve agents, 39 skills (two stack packs, each the set of skills for one technology, plus seven shared groups), two searchable knowledge bases (BM25 and link graph locally, pgvector optional), a vertical-slice planning method, and two AI review loops (local and on GitHub).
+It ships a working reference stack (.NET 10, Angular, PostgreSQL), twelve agents, 41 skills (two stack packs, each the set of skills for one technology, plus seven shared groups), two searchable knowledge bases (BM25 and link graph locally, pgvector optional), a vertical-slice planning method, and two AI review loops (local and on GitHub).
 
 Start with the slides: [docs/presentation/quorum-framework.md](docs/presentation/quorum-framework.md).
 
@@ -72,7 +72,7 @@ requirements-analyst -> solution-architect -> [ux-usability-specialist] -> code-
 ```
 CLAUDE.md                 root guide (rules, stack, pipeline, delegation)
 .claude/agents/           the twelve agents + _SHARED-PATTERNS.md
-.claude/skills/           39 skills, with SKILL-INDEX.md
+.claude/skills/           41 skills, with SKILL-INDEX.md
 .claude/settings.json     permissions
 .claude/hooks/            pre-commit framework lint; guard_bash.py, a PreToolUse guard behind the deny list (best effort, not a sandbox; the permission prompt and a sandbox are the boundaries, so do not rely on it in bypassPermissions or auto mode)
 .mcp.json                 registers the two knowledge-base servers
@@ -80,6 +80,7 @@ kb/                       business knowledge base (chunks, schema)
 questions/                Q&A knowledge base (records, schema)
 scripts/kb/               ingest, search, MCP server, chunk lint
 scripts/framework_lint.py agent and skill lint
+scripts/check_preservation.py, check_line_cites.py  compaction and line-citation checks
 scripts/ai_review_local.py  local AI CI
 .github/workflows/        ci.yml, ai-pr-review.yml
 docs/                     presentation, concepts, reference, slices

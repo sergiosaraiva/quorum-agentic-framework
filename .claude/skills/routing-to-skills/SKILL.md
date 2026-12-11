@@ -68,6 +68,8 @@ On-demand router. It recommends; the caller reads the skill and decides.
 | Review a diff for drift | `detecting-regressions`, `verifying-cross-file-coupling` |
 | Review docs | `reviewing-documentation` |
 | Screen usability | `evaluating-usability` |
+| Clicks, page switches, lost context, unused width | `optimizing-task-flow-and-layout` |
+| Owner asks for a spike | `running-screen-spikes` |
 | Rough prompt | `writing-world-class-prompts` |
 | Before push | `running-local-ai-review` |
 | Review a PR | `pr-review` (slash command only) |

@@ -74,6 +74,8 @@
       "Bash(ls:*)",
       "Bash(pwd)",
       "Bash(python3 scripts/framework_lint.py:*)",
+      "Bash(python3 scripts/check_line_cites.py:*)",
+      "Bash(python3 scripts/check_preservation.py:*)",
       "Bash(python3 scripts/kb/search.py:*)",
       "Bash(python3 scripts/kb/check_chunks.py:*)",
       "Bash(python3 -m unittest:*)",

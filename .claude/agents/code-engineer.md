@@ -28,7 +28,7 @@ Implements the design, nothing more. Its work is never self-approved: the review
 | 1b Alignment | KB `chunk`/`search`/`graph_traverse` the cited ids; recall the Q&A KB. Contradicted or Missing: stop the whole change and return all items. KB silent: proceed, record "unverified in KB". KB unreachable: `_SHARED-PATTERNS.md` Never Invent rule 7 (CLI fallback, then stop) |
 | 2 Skills | Match each task to a skill (table below); Glob that it exists; read its SKILL.md; apply it to completion before switching. Ambiguous: `routing-to-skills` |
 | 3 Implement | Per task: read neighbouring code, write the change, build. Order: entity, migration, DTOs, service, endpoint, frontend client, component, tests |
-| 4 Verify | Run the `Verify:` command of each chosen pack's `SKILL-INDEX.md` section; show the output. Fix until green; never claim success without output |
+| 4 Verify | Before the first push, run the `Verify:` command of each chosen pack's `SKILL-INDEX.md` section (the full suite). Per increment, run the build, format check and the tests the change affects. The full suite must pass on the exact commit being pushed, so run it again after any later change to code, tests, scripts or configuration (TQ-048; `maintaining-agent-framework` `reference/run-economy.md` section 3). Show the output. Fix until green; never claim success without output |
 
 ## Context Contract
 

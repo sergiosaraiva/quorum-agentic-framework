@@ -101,7 +101,7 @@ At the last rung, and whenever every rung of the slice is merged, list every rem
 | Waived | An owner `OD` (never for an Immutable Rule or a mandatory gate, see CL-6) names the criterion or definition-of-done row and says the slice may be `Done` without it. Not blocking while that `OD` is `decided` and not expired; listed with the `OD` id; not carried to another slice. An accepted risk to merge a rung without a test is not such a waiver, and a criterion deferred to a later, still planned rung of the same slice keeps the slice open |
 | Optional | The item needs no owner: polish or a nice-to-have that was never an acceptance criterion; or scope the spec lists as deferred under a decided record and that was never an acceptance criterion of the slice (it stays listed with its record id). Moving an existing acceptance criterion to Deferred is a scope change and needs an `OD` (OD-022) |
 
-The closed list of what blocks. Nothing else blocks:
+The closed list of what blocks. Nothing else blocks, except the two cases in the rules below (an item the product owner reclassifies as blocking, and a Done condition set by a decided record):
 
 | Id | Blocking item |
 |----|---------------|

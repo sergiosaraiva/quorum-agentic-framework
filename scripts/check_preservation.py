@@ -8,7 +8,7 @@ compaction); only dropping the last copy fails.
 
     python3 scripts/check_preservation.py [PATH ...] [--changed] [--base-ref REF] [--allow TOKEN ...]
 
-    PATH         framework docs to check (repo-relative, or relative to the current directory)
+    PATH         framework docs to check, relative to the current directory (run from the repo root for repo-relative paths)
     --changed    also check every framework doc that differs between REF and the working tree, deleted ones included
     --base-ref   the git ref whose history holds the "before" text (default HEAD). The text is read at the merge base of REF and
                  HEAD (git merge-base), not at REF's tip, so a branch behind main is not blamed for what main added after the

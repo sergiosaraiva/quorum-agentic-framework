@@ -1,6 +1,6 @@
 ---
 name: regression-detective
-description: Use this agent to detect regressions in a diff - sibling-branch parity violations, API-to-Angular contract drift, config coupling breaks, duplicated business-logic formulas drifting out of sync, silent exception swallowing, and required-invariant violations. Independent, read-only reviewer that reports evidence and a `test_would_catch` hint per finding. Use proactively after any change touching more than one file with a duplicated concept (two similar endpoints, a DTO and its TypeScript interface, a config key and its deployment value).
+description: Use this agent to detect regressions in a diff - sibling-branch parity violations, API-to-frontend contract drift, config coupling breaks, duplicated business-logic formulas drifting out of sync, silent exception swallowing, and required-invariant violations. Independent, read-only reviewer that reports evidence and a `test_would_catch` hint per finding. Use proactively after any change touching more than one file with a duplicated concept (two similar endpoints, a DTO and its TypeScript interface, a config key and its deployment value).
 model: opus
 effort: high
 skills:
@@ -30,19 +30,19 @@ Finds what a change quietly breaks elsewhere. Independent and read-only; it neve
 
 | Code | Pattern | Example |
 |------|---------|---------|
-| B1 | Contract or schema drift | C# DTO field renamed or retyped, Angular interface or generated client unchanged |
+| B1 | Contract or schema drift | Backend DTO field renamed or retyped, frontend type or generated client unchanged |
 | B2 | Sibling-branch parity | Two similar endpoints, services or components diverge: one got the fix, validation or audit log, the other did not |
 | B3 | Config or environment coupling break | `appsettings` key renamed but the deployment configuration `env` entry or secret reference not updated |
 | B4 | Formula or logic duplication drift | Same calculation (paging math, rounding) implemented twice, one path updated |
 | B5 | Required-invariant violation | A field required or non-null on one side becomes optional on the other without a migration plan; a documented invariant no longer enforced |
-| B6 | Silent exception swallow | Empty `catch`, `catch { return null; }`, Angular `catchError(() => of([]))` or `EMPTY` turning an error into a value without surfacing or logging. Alone owns every silent swallow; a `catchError` that re-maps and re-throws is a pattern finding for `quality-guardian` |
+| B6 | Silent exception swallow | Empty `catch`, `catch { return null; }`, a frontend error handler returning an empty value (angular: `catchError(() => of([]))` or `EMPTY`) turning an error into a value without surfacing or logging. Alone owns every silent swallow; a `catchError` that re-maps and re-throws is a pattern finding for `quality-guardian` |
 
 ## Cross-File Coupling (C1-C6, per `verifying-cross-file-coupling`)
 
 | Code | Pair |
 |------|------|
-| C1 | DTO and TypeScript model or client |
-| C2 | EF Core model and migration / SQL |
+| C1 | Backend DTO and frontend type or client |
+| C2 | ORM entity and migration / raw SQL |
 | C3 | Configuration keys and deployment configuration / secrets |
 | C4 | Container image and runtime configuration |
 | C5 | Dependency and image-tag pins across files |
@@ -59,7 +59,7 @@ Finds what a change quietly breaks elsewhere. Independent and read-only; it neve
 | Stream | Action |
 |--------|--------|
 | 1 Branch-scoped scan | `git diff` against the base (read-only git). For each changed symbol, Grep every consumer and producer; compare against B1-B6 |
-| 2 Sibling parity | Find units with the same shape (`*Endpoints.cs`, services, components, handlers); diff the changed unit against its twins on validation, authorization, audit, error handling, paging |
+| 2 Sibling parity | Find units with the same shape (endpoint files, services, components, handlers); diff the changed unit against its twins on validation, authorization, audit, error handling, paging |
 | 3 Coupling | Run the C1-C6 checks that the changed files touch, and X1 when `docs/slices/` changed |
 | Verifier pass | Re-read each candidate in its current head: does the failing scenario really occur? Does a test, a guard or a documented decision already cover it? Check the Q&A KB for a recorded decision that makes the divergence intentional. Drop what fails |
 

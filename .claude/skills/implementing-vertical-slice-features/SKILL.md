@@ -1,15 +1,17 @@
 ---
 name: implementing-vertical-slice-features
-description: "Implements a full feature as a vertical slice, end to end: entity, migration, DTOs, service, endpoint, backend tests, Angular API client, component, frontend tests and docs, in the order that prevents broken imports. Use when building a brand-new feature that spans database, API and Angular, or when planning the file sequence of a slice."
+description: "Implements a full feature as a vertical slice, end to end: entity, migration, DTOs, service, endpoint, backend tests, frontend API client, component, frontend tests and docs, in the order that prevents broken imports. Use when building a brand-new feature that spans database, API and frontend, or when planning the file sequence of a slice."
 ---
 
 # Implementing Vertical Slice Features
 
 Design Principles: `.claude/agents/_SHARED-PATTERNS.md`. A slice is the smallest set of files that delivers the stated requirement; each row below is conditional on the feature needing it.
 
+Pack specifics: read `reference/<pack>.md` for the chosen pack (root CLAUDE.md Stack row); today `dotnet` (and `angular`). File paths per row and a worked example live there. Resolve the skill for each role through `routing-to-skills` (role table).
+
 ## Quick Reference
 
-Sequence: **Entity -> Migration -> DTOs/validation -> Service -> Endpoint -> Backend tests -> Angular API client -> Component/state -> Angular tests -> CLAUDE.md update**
+Sequence: **Entity -> Migration -> DTOs/validation -> Service -> Endpoint -> Backend tests -> Frontend API client -> Component/state -> Frontend tests -> CLAUDE.md update**
 
 Never reorder: a service cannot be written against a DTO that does not exist yet; a component cannot be written against a client that does not exist yet. Documentation describes what was built, so it is written last.
 
@@ -19,26 +21,26 @@ Before the Entity step: ground behaviour in the KBs (`business-kb`, `qa-kb`), ci
 
 | Use | Do not use |
 |-----|------------|
-| New feature touching database + API + Angular | Bug fix (touch only the broken layer) |
+| New feature touching database + API + frontend | Bug fix (touch only the broken layer) |
 | 3+ layer skills apply to the planned files | One field added to an existing slice (extend its files) |
 | A feature whose slice delivers only some layers (for example backend only): use the rows it needs, see "Partial slices" | A change to existing files that adds no new feature (extend them) |
 
 ## The Sequence
 
-| # | File | Skill | Why this order |
-|---|------|-------|----------------|
-| 1 | `src/Infrastructure/Persistence/Entities/<Schema>/<Entity>.cs` | `database-dotnet` | Nothing downstream can reference a missing type |
-| 2 | `.../Configurations/<Schema>/<Entity>Configuration.cs` + migration | `database-dotnet`, `writing-migrations-dotnet` | Shape follows the entity |
-| 3 | `src/Api/Features/<Feature>/Dtos.cs` | `creating-dtos-and-validation-dotnet` | The service needs request/response shapes |
-| 4 | `src/Api/Features/<Feature>/<Feature>Service.cs` | `creating-application-services-dotnet` | The endpoint delegates to it |
-| 5 | `src/Api/Features/<Feature>/<Feature>Endpoints.cs` | `backend-dotnet` | Route registration once the service exists |
-| 6 | `tests/Api.IntegrationTests/<Feature>Endpoints*Tests.cs` (one or more files named for the behaviour, for example `OrdersEndpointsTests.cs`, `OrdersSearchTests.cs`; + unit tests only for logic separable from the database) | `writing-integration-tests-dotnet`, `writing-unit-tests-dotnet` | Backend proven before the frontend consumes it |
-| 7 | `frontend/src/app/features/<feature>/<resource>-api.service.ts` (landed: `orders-api.service.ts`) and `models.ts` | `creating-api-clients-angular` | The component needs a typed client |
-| 8 | `frontend/src/app/features/<feature>/` (+ a signal store only if state is shared across unrelated components) | `frontend-angular`, `managing-state-angular` | Built on the existing client |
-| 9 | `frontend/**/*.spec.ts` | `writing-component-tests-angular` | Tests the finished component |
+| # | Artifact | Skill role | Why this order |
+|---|----------|------------|----------------|
+| 1 | ORM entity type | `database-<backend pack>` | Nothing downstream can reference a missing type |
+| 2 | Entity configuration + migration | `database-<backend pack>`, `writing-migrations-<backend pack>` | Shape follows the entity |
+| 3 | Request/response DTOs and validation | `creating-dtos-and-validation-<backend pack>` | The service needs request/response shapes |
+| 4 | Application service | `creating-application-services-<backend pack>` | The endpoint delegates to it |
+| 5 | Endpoints | `backend-<backend pack>` | Route registration once the service exists |
+| 6 | Backend tests: integration, plus unit tests only for logic separable from the database (one or more files named for the behaviour) | `writing-integration-tests-<backend pack>`, `writing-unit-tests-<backend pack>` | Backend proven before the frontend consumes it |
+| 7 | Frontend API client and its models | `creating-api-clients-<frontend pack>` | The component needs a typed client |
+| 8 | Component(s), plus a shared-state store only if state is shared across unrelated components | `frontend-<frontend pack>`, `managing-state-<frontend pack>` | Built on the existing client |
+| 9 | Component tests | `writing-component-tests-<frontend pack>` | Tests the finished component |
 | 10 | Root or sub-`CLAUDE.md`, slice status | `updating-internal-docs` | Documents what was built |
 
-Invoke each named skill when you reach its step; the table is a routing pointer, not a substitute for its rules.
+Paths per row: `reference/dotnet.md` (rows 1-6, 10), `reference/angular.md` (rows 7-9). Invoke each named skill when you reach its step; the table is a routing pointer, not a substitute for its rules.
 
 ## Partial slices
 
@@ -55,23 +57,25 @@ Whole-feature requests from the agents route here either way (`.claude/agents/co
 
 ```
 Feature: "Team invites" - a user invites a teammate by email.
-1. TeamInvite.cs (Id, Email, Status, ExpiresAt)
-2. TeamInviteConfiguration.cs + migration AddTeamInvite
-3. Dtos.cs: CreateInviteRequest(Email), InviteDto(Id, Email, Status, ExpiresAt)
-4. TeamInviteService (concrete): CreateAsync, ListPendingAsync
-5. TeamInviteEndpoints: POST / and GET / in MapGroup("/api/invites").RequireAuthorization(<named policy>) (group-level, as `backend-dotnet`)
-6. TeamInviteEndpointTests: create 201, invalid email 400, anonymous 401
-7. features/invites/invites-api.service.ts + models.ts
-8. features/invites/invite-list.ts + invite-form.ts (loading, error, empty and data states)
-9. invite-list.spec.ts
-10. Update the Api CLAUDE.md feature table and docs/slices/INDEX.md
+1. Entity TeamInvite (id, email, status, expiry)
+2. Its configuration + migration
+3. DTOs: create-invite request, invite response
+4. Service (concrete): create, list pending
+5. Endpoints: POST and GET on /api/invites, group-level authorization with a named policy
+6. Endpoint tests: create 201, invalid email 400, anonymous 401
+7. Frontend client + models for invites
+8. Invite list and form components (loading, error, empty and data states)
+9. Component test for the list
+10. Update the feature table in the Api CLAUDE.md and docs/slices/INDEX.md
 ```
+
+Concrete names and files: `reference/dotnet.md`, `reference/angular.md`.
 
 ## Quality Checklist
 
 - [ ] Order respected; every layer the feature needs exists, none it does not
-- [ ] Each step used its skill's rules (auth decision, validation, `HasPrecision`, no `any`, OnPush)
-- [ ] DTO shape and TypeScript interface agree (`verifying-cross-file-coupling`)
+- [ ] Each step used its skill's rules (auth decision, validation, numeric precision, no untyped escape hatches, the frontend's change-detection rule: specifics in `reference/<pack>.md`)
+- [ ] Backend DTO shape and frontend type agree (`verifying-cross-file-coupling`)
 - [ ] Migration reviewed; tests green; slice status updated
 
 ## Common Mistakes
@@ -85,4 +89,4 @@ Feature: "Team invites" - a user invites a teammate by email.
 
 ## Related Skills
 
-`routing-to-skills`, `backend-dotnet`, `database-dotnet`, `frontend-angular`, `writing-integration-tests-dotnet`.
+`routing-to-skills`, the backend, database and frontend skills of the chosen packs (role table in `routing-to-skills`).

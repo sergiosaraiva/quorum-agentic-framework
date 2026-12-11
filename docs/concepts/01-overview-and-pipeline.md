@@ -16,7 +16,7 @@ Each agent is a Markdown file in `.claude/agents/` (see [09](09-agents-and-skill
 | solution-architect | opus | Designs, orders the work by dependency, cuts slices | No |
 | ux-usability-specialist | opus | Defines and reviews screens and flows | No |
 | code-engineer | sonnet | Implements the design | Yes |
-| quality-guardian | opus | Reviews correctness, security, EF Core safety (no Write or Edit tools) | No |
+| quality-guardian | opus | Reviews correctness, security, data-access safety (no Write or Edit tools) | No |
 | regression-detective | opus | Reviews drift, parity and contract breaks (no Write or Edit tools) | No |
 | test-automator | sonnet | Writes tests and runs the gates | Tests |
 | documentation-curator | sonnet | Writes docs, `CLAUDE.md`, KB chunks | Docs |
@@ -50,7 +50,7 @@ flowchart LR
 2. **solution-architect** produces a design and a dependency-ordered plan, stating the simplest viable option and what is deferred.
 3. **ux-usability-specialist** (only when a screen is added or redesigned and no approved design exists) defines the flows, states and acceptance criteria before any code.
 4. **code-engineer** implements. It never reviews its own work.
-5. **quality-guardian and regression-detective run in parallel**, in one message, each with no Write or Edit tools and a fresh context. They do not overlap: quality-guardian owns correctness, security, EF Core query safety and design findings; regression-detective owns contract drift, sibling-branch parity, duplicated formulas and swallowed exceptions.
+5. **quality-guardian and regression-detective run in parallel**, in one message, each with no Write or Edit tools and a fresh context. They do not overlap: quality-guardian owns correctness, security, data-access safety and design findings; regression-detective owns contract drift, sibling-branch parity, duplicated formulas and swallowed exceptions.
 6. **test-automator** runs after the reviewers are clean, turning their "a test would catch this" hints into tests.
 7. **documentation-curator** then **documentation-reviewer** update and then verify the docs.
 

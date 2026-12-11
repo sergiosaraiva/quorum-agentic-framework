@@ -1,6 +1,6 @@
 # Skill index
 
-The only catalogue of skills. Each row: purpose and the agents that use it. `main` = the main session or any agent that needs it. See [README.md](README.md) for what a skill is. A project keeps one backend pack and one frontend pack (OD-044, TQ-037, TQ-047); every skill in a pack section ends in `-<pack id>`. The shared groups hold the skills outside any pack; some Backend-group skills still carry .NET-specific sections until rung R2 (TQ-047).
+The only catalogue of skills. Each row: purpose and the agents that use it. `main` = the main session or any agent that needs it. See [README.md](README.md) for what a skill is. A project keeps one backend pack and one frontend pack (OD-044, TQ-037, TQ-047); every skill in a pack section ends in `-<pack id>`. The shared groups hold the skills outside any pack; where a shared skill has stack code, it lives in `reference/<pack>.md` inside that skill; other shared skills label their stack examples inline (TQ-047). To resolve `<backend pack>` and `<frontend pack>` and map a role to a skill, use `routing-to-skills`.
 
 ## Pack: dotnet (backend)
 
@@ -33,8 +33,8 @@ Paths: `frontend/`. Verify: `(cd frontend && npm ci && npm run build && npm test
 
 | Skill | Purpose | Used by |
 |-------|---------|---------|
-| creating-configuration-options | Options pattern, validated at startup; no hard-coded values | code-engineer, infrastructure-engineer, security-engineer |
-| implementing-caching-strategies | Caching only for a measured need; HybridCache first, tenant-safe keys | code-engineer, solution-architect |
+| creating-configuration-options | Typed configuration validated at startup; no hard-coded values | code-engineer, infrastructure-engineer, security-engineer |
+| implementing-caching-strategies | Caching only for a measured need; tenant-safe keys, explicit expiry and invalidation | code-engineer, solution-architect |
 | implementing-observability | Structured logs, metrics, traces (OpenTelemetry, JSON logs), alerts | code-engineer, infrastructure-engineer, security-engineer |
 | managing-application-lifecycle | Host startup/shutdown, background services, health checks, draining | code-engineer, infrastructure-engineer |
 
@@ -49,7 +49,7 @@ Paths: `frontend/`. Verify: `(cd frontend && npm ci && npm run build && npm test
 
 | Skill | Purpose | Used by |
 |-------|---------|---------|
-| deploying-the-application | Container image, CI stages, migrate step, deploy by digest, rollback, base images | infrastructure-engineer, code-engineer, security-engineer |
+| deploying-the-application | Container image, CI stages, migrate step, deploy by digest, rollback, base images (per pack in `reference/<pack>.md`) | infrastructure-engineer, code-engineer, security-engineer |
 | implementing-infrastructure-as-code | Every infrastructure resource as reviewed code in the recorded IaC tool | infrastructure-engineer, security-engineer |
 
 ## Frontend
@@ -63,10 +63,10 @@ Paths: `frontend/`. Verify: `(cd frontend && npm ci && npm run build && npm test
 
 | Skill | Purpose | Used by |
 |-------|---------|---------|
-| writing-playwright-e2e-tests | End-to-end journeys with role-based locators | test-automator |
-| load-and-performance-testing | k6 load, stress, smoke with threshold gates | test-automator |
+| writing-playwright-e2e-tests | End-to-end browser journeys with role-based locators (any frontend) | test-automator |
+| load-and-performance-testing | k6 load, stress, smoke with threshold gates against any HTTP API | test-automator |
 | detecting-regressions | Regression taxonomy: contract drift, sibling parity, config coupling, silent swallowing | regression-detective |
-| verifying-cross-file-coupling | DTO to TS, EF to SQL, options to deployment configuration, pins, formula duplication | regression-detective, documentation-reviewer |
+| verifying-cross-file-coupling | Backend DTO to frontend type, ORM to SQL, typed configuration to deployment configuration, pins, formula duplication | regression-detective, documentation-reviewer |
 
 ## Documentation and knowledge
 
@@ -90,4 +90,4 @@ Paths: `frontend/`. Verify: `(cd frontend && npm ci && npm run build && npm test
 | running-local-ai-review | Required local AI review before push (no API key, capped rounds; with the in-session pair it is the gate) | main, code-engineer |
 | pr-review | Rules for the GitHub review and the local review prompts: tiers, comment format, round cap, escalation (never auto-triggered) | quality-guardian, regression-detective (via CI) |
 | maintaining-agent-framework | `scripts/framework_lint.py`, size budgets, freshness, evaluating framework changes | documentation-curator, main |
-| routing-to-skills | Map a task or path to the right skills | main, any agent |
+| routing-to-skills | Map a task, role or path to the right skills; resolves pack skills from the Stack row | main, any agent |

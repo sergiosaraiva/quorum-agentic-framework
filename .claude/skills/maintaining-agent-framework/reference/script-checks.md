@@ -12,6 +12,10 @@ Beyond the checks in the skill body, `python3 scripts/framework_lint.py` runs th
 | Map | error | A `CLAUDE.md` on disk missing from the root `CLAUDE.md` section "Multi-CLAUDE.md Map", or a file listed there that does not exist |
 | Paths | warning (error with `--strict`) | A backticked repo-relative path in an agent, skill or `CLAUDE.md` that resolves to nothing. Fenced blocks and single-segment paths are not checked; only paths whose first segment is a top-level repository entry are. Paths that legitimately do not exist yet sit in `PATH_ALLOWLIST` in the script, each with its reason |
 
+### Limits of the shared-rules check
+
+Not caught: a blocking source naming fewer than three statuses, an unhyphenated agent name in rule 7, and anything outside `.claude/` (`docs/reference/pipeline-trial-findings.md`, F6).
+
 ## check_preservation.py (local, after a compaction)
 
 `python3 scripts/check_preservation.py [PATH ...] [--changed] [--base-ref REF] [--allow TOKEN ...]`

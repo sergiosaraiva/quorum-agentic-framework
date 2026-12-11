@@ -1,6 +1,6 @@
 # {{PRODUCT_NAME}} - Project Guide
 
-A web product: .NET 10 backend, Angular frontend, PostgreSQL. Replace every `{{PLACEHOLDER}}` when you adopt this template. Statements here are design intent, not verified fact, where no code has landed.
+A web product built from stack packs: one backend pack and one frontend pack (today dotnet + angular), PostgreSQL. Replace every `{{PLACEHOLDER}}` on adoption. Statements are design intent where no code has landed.
 
 ## Objective
 
@@ -42,20 +42,24 @@ Technical questions go to the technical role, business questions to the business
 
 | Layer | Choice |
 |-------|--------|
-| Backend | .NET 10, C# 14, ASP.NET Core Minimal APIs, EF Core + Npgsql |
-| Database | PostgreSQL 16+, pgvector for the KBs |
-| Frontend | Angular (latest major), standalone components, signals, plain CSS/SCSS |
+| Stack | Packs: backend `dotnet`, frontend `angular` (OD-044, TQ-037); skills per pack in `.claude/skills/SKILL-INDEX.md` |
+| Backend | Per pack. (dotnet) .NET 10, C# 14, ASP.NET Core Minimal APIs, EF Core + Npgsql |
+| Database | PostgreSQL 16+ (default); MySQL/MariaDB and SQL Server planned as dialect references (OD-044, TQ-045); pgvector for the KBs |
+| Frontend | Per pack. (angular) Angular (latest major), standalone components, signals, plain CSS/SCSS |
 | Auth | Any OIDC identity provider issuing JWTs; the API validates, the product authorizes (`Auth` options in `src/Api`) |
 | Deployment | A container image plus a target you choose (`{{DEPLOY_TARGET}}`), recorded as a TQ, never guessed; all infrastructure is defined as code (`infrastructure-engineer` agent) |
 | CI/CD | GitHub Actions; deploy with short-lived credentials where the platform supports them, no long-lived keys in the repo (`.github/workflows/`) |
 | Observability | OpenTelemetry (OTLP), structured JSON logs; the backend is the adopter's choice (`implementing-observability` skill) |
-| Testing | xUnit v3 built-in `Assert`, Testcontainers (PostgreSQL), Vitest, Playwright, k6, Stryker.NET |
+| Testing | Per pack. (dotnet) xUnit v3 built-in `Assert`, Testcontainers (PostgreSQL), Stryker.NET; (angular) Vitest. Shared: Playwright, k6 |
 
 ## Architecture Style
 
-Vertical slices, not layered horizontals. A feature owns its DTOs, service, endpoints, entity configuration and Angular component, in one feature folder.
+Vertical slices, not layered horizontals. A feature owns its DTOs, service, endpoints, entity configuration and frontend component, in one feature folder.
 
-Layout: `src/Api` (host, `Features/<Feature>/{Endpoints,Service,Dtos}.cs`), `src/Infrastructure`, `src/Domain` (design intent; grows when logic outgrows CRUD), `tests/`, `frontend/` (`src/app/{features/<name>,core,shared}`), `docs/`, `kb/`, `questions/`, `scripts/`, `.claude/`.
+Layout, one line per pack (the `Paths:` line of each pack in `SKILL-INDEX.md`):
+- dotnet: `src/Api` (host, `Features/<Feature>/{Endpoints,Service,Dtos}.cs`), `src/Infrastructure`, `src/Domain` (design intent; grows when logic outgrows CRUD), `tests/`.
+- angular: `frontend/` (`src/app/{features/<name>,core,shared}`).
+- Shared: `docs/`, `kb/`, `questions/`, `scripts/`, `.claude/`.
 
 ## Design Principles
 
@@ -73,11 +77,11 @@ Layout: `src/Api` (host, `Features/<Feature>/{Endpoints,Service,Dtos}.cs`), `src
 Non-negotiable. Change this list only when the team explicitly changes the rule.
 
 1. **No secrets in source control.** Local: `dotnet user-secrets` or a gitignored `.env`. Deployed: the platform's secret store. Placeholders such as `${ENV_VAR}` in examples.
-2. **Every EF Core migration is reviewed before it touches a shared environment.** No `EnsureCreated()` outside local dev and tests.
+2. **Every schema migration is reviewed before it touches a shared environment.** No automatic schema sync (`EnsureCreated()`, `prisma db push`) outside local dev and tests (OD-044).
 3. **Every infrastructure resource is defined as code**, never created by hand in a console.
-4. **Nullable reference types are enabled project-wide**; no `!` suppression without a comment saying why the compiler is wrong.
-5. **Angular components are standalone**; no new `NgModule`-based feature.
-6. **No `any` in TypeScript** without a justifying comment; `strict: true`.
+4. **Null safety is on** (C# nullable reference types, TypeScript `strict`); no `!` suppression without a comment saying why the compiler is wrong (OD-044).
+5. **Frontend components follow the pack's model**: Angular standalone with no new `NgModule`-based feature; React function components (OD-044).
+6. **No `any` in TypeScript** without a justifying comment; `strict: true`; applies to every TypeScript pack (OD-044).
 7. **Every externally reachable endpoint makes an explicit auth decision** (`RequireAuthorization()` or a documented reason it is anonymous).
 8. **Every CI job runs on the pinned runner label** `{{RUNNER_LABEL}}` (repo variable `RUNNER_LABEL`, default `ubuntu-latest`); reviewers do not flag it as an unknown label.
 
@@ -88,7 +92,7 @@ The nearest `CLAUDE.md` to the file you edit wins; it adds to, never contradicts
 | File | Layer |
 |------|-------|
 | [`src/Api/CLAUDE.md`](src/Api/CLAUDE.md) | endpoints, options, auth, error shape |
-| [`src/Infrastructure/CLAUDE.md`](src/Infrastructure/CLAUDE.md) | EF Core, naming, migration workflow |
+| [`src/Infrastructure/CLAUDE.md`](src/Infrastructure/CLAUDE.md) | EF Core, naming, migration workflow (dotnet pack) |
 | [`frontend/CLAUDE.md`](frontend/CLAUDE.md) | Angular conventions, tests |
 | [`docs/CLAUDE.md`](docs/CLAUDE.md) | prose rules for docs |
 | [`docs/slices/CLAUDE.md`](docs/slices/CLAUDE.md) | slice planning and status upkeep |
@@ -122,7 +126,7 @@ Beyond a trivial one-line fix, delegate; the producer never reviews its own work
 
 | Target | Delegate to |
 |--------|-------------|
-| `src/`, `frontend/` | full pipeline above (`infrastructure-engineer` for infrastructure and deployment config) |
+| Product code (the chosen packs' folders) | full pipeline above (`infrastructure-engineer` for infrastructure and deployment config) |
 | `kb/**` chunks | `documentation-curator` then `documentation-reviewer` |
 | `.claude/agents/**`, `.claude/skills/**`, this file's governed sections | `documentation-curator`, then `quality-guardian` || `regression-detective`, then `documentation-reviewer` |
 | `docs/**`, `README.md` | `documentation-curator` then `documentation-reviewer`; generated files are regenerated, never hand-edited |
@@ -143,6 +147,8 @@ python3 -m unittest discover -s scripts/kb/tests                  # KB tooling t
 python3 -m unittest discover -s scripts/tests                     # framework lint and local review tests
 python3 scripts/ai_review_local.py --dry-run                      # print the review prompt
 ```
+
+Per pack: the `Verify:` line of each chosen pack in `.claude/skills/SKILL-INDEX.md`.
 
 ## Commit Metadata
 

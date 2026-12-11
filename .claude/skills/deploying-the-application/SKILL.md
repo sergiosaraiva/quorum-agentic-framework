@@ -1,9 +1,11 @@
 ---
 name: deploying-the-application
-description: "Designs how an ASP.NET Core + Angular build reaches an environment on the adopter's chosen platform ({{DEPLOY_TARGET}}): a GitHub Actions pipeline that builds a container image, publishes it by immutable digest, runs migrations as a deploy step, deploys with short-lived credentials, and supports rollback, plus container base-image selection. Use when editing .github/workflows/**, a Dockerfile or compose image, or deciding how a build reaches an environment."
+description: "Designs how a web build (backend and frontend) reaches an environment on the adopter's chosen platform ({{DEPLOY_TARGET}}): a GitHub Actions pipeline that builds a container image, publishes it by immutable digest, runs migrations as a deploy step, deploys with short-lived credentials, and supports rollback, plus container base-image selection. Use when editing .github/workflows/**, a Dockerfile or compose image, or deciding how a build reaches an environment."
 ---
 
 # Deploying the Application
+
+Pack specifics: read `reference/<pack>.md` for the chosen pack (root CLAUDE.md Stack row); today `dotnet`. Runtime base images, the Dockerfile path and the migration bundle step live there.
 
 ## Quick Reference
 
@@ -48,7 +50,7 @@ jobs:
         uses: docker/build-push-action@<pinned-sha>
         with:
           context: .
-          file: src/Api/Dockerfile
+          file: <backend Dockerfile>        # path per pack: reference/<pack>.md
           push: true
           tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
   migrate:                                     # before the new version serves traffic
@@ -57,7 +59,7 @@ jobs:
     environment: staging
     steps:
       - uses: actions/checkout@<pinned-sha>    # the script lives in the repo (or download the migration bundle artifact)
-      - run: ./scripts/migrate.sh              # applies the efbundle; fails the run on first error
+      - run: ./scripts/migrate.sh              # applies the pack's migrations (dotnet: efbundle); fails the run on first error
   deploy:
     needs: [build, migrate]
     runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-latest' }}
@@ -70,15 +72,9 @@ Pin third-party actions to a full commit SHA (verify the current release). The r
 
 ## Base image selection
 
-Choose the smallest viable variant from registry-verified tags and measured size, never from memory. For the shipped runtime stage, viable means no shell, no package manager, non-root.
+Choose the smallest viable variant from registry-verified tags and measured size, never from memory. For the shipped runtime stage, viable means no shell, no package manager, non-root. The build stage is never shipped. A deviation needs an adjacent comment with a reason and a source. Image scanning and registry policy are a separate decision; flag if none exists. Publish multi-arch only if the target mixes architectures; build on the architecture you run.
 
-| Role | Image | Notes |
-|------|-------|-------|
-| .NET runtime (default) | `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled` | Shell-less, non-root; verify the tag and size |
-| .NET runtime needing ICU/time zones | `...:10.0-noble-chiseled-extra` | Adds ICU and tzdata, still shell-less |
-| Build stage | `mcr.microsoft.com/dotnet/sdk:10.0` | Never shipped |
-
-A deviation needs an adjacent comment with a reason and a source. Image scanning and registry policy are a separate decision; flag if none exists. Publish multi-arch only if the target mixes architectures; build on the architecture you run.
+Example (dotnet pack): the chiseled `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled` runtime image and `dotnet/sdk:10.0` build stage. Table: `reference/dotnet.md`.
 
 ## Quality Checklist
 
@@ -103,4 +99,4 @@ A deviation needs an adjacent comment with a reason and a source. Image scanning
 
 ## Related Skills
 
-`implementing-infrastructure-as-code`, `writing-migrations-dotnet`, `managing-application-lifecycle`, `creating-configuration-options`, `implementing-observability`.
+`implementing-infrastructure-as-code`, the migrations skill of the chosen backend pack, `managing-application-lifecycle`, `creating-configuration-options`, `implementing-observability`.

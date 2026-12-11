@@ -130,7 +130,7 @@ flowchart TD
 
 | Agent | Model | Job |
 |---|---|---|
-| quality-guardian | opus | Correctness, security, EF Core safety, leaks (no Write or Edit) |
+| quality-guardian | opus | Correctness, security, data-access safety, leaks (no Write or Edit) |
 | regression-detective | opus | Contract drift, sibling parity, duplicated logic (no Write or Edit) |
 | documentation-curator | sonnet | Write docs, CLAUDE.md files, KB chunks |
 | documentation-reviewer | sonnet | Check every claim is grounded (no Write or Edit) |

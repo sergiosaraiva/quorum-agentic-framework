@@ -23,6 +23,6 @@ Detail for `optimizing-task-flow-and-layout` section 3. Choose the lightest patt
 
 ## Reuse
 
-Use the component the project's frontend pack already provides for a pattern (reuse order: `frontend-angular` for the Angular pack). Do not propose a second overlay component for a need an existing one covers; a need none covers is an owner decision (a TQ), not a new component by default.
+Use the component the project's frontend pack already provides for a pattern (reuse order: the frontend pack's skill, `frontend-<frontend pack>`, today `frontend-angular`). Do not propose a second overlay component for a need an existing one covers; a need none covers is an owner decision (a TQ), not a new component by default.
 
 Sources for the pattern guidance: [`sources.md`](sources.md), "Context-preserving patterns".

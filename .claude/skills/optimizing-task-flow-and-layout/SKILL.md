@@ -11,7 +11,7 @@ Numeric thresholds are defaults to calibrate. TF-4, TF-7, TF-8, SP-3 and SP-6 ta
 
 ## 1. Task cost (TF-1)
 
-Per primary task of the persona, list the happy path as a step table:
+Per primary task of the persona, list the happy path as steps:
 
 | # | Step | Kind | Control acted on | Needs from earlier steps (still visible?) |
 |---|------|------|------------------|-------------------------------------------|
@@ -27,7 +27,7 @@ Per primary task of the persona, list the happy path as a step table:
 
 Report totals: steps, page switches, overlays, context losses, and a keystroke-level estimate in seconds. There is no click cap: NN/g finds the "3 clicks" rule unsupported by data and rates labels, wayfinding, cost per click and load time at least as important as the click count (`reference/sources.md`). Compare options on all totals.
 
-Keystroke-level estimate, for comparing options only, applied the same way to every option: operator times and caveats in [`reference/keystroke-model.md`](reference/keystroke-model.md). A redesign reports the same task before and after.
+Keystroke-level estimate (comparing options only, the same way for every option): operator times and caveats in [`reference/keystroke-model.md`](reference/keystroke-model.md). A redesign reports the same task before and after.
 
 ## 2. Flow checks
 
@@ -79,4 +79,4 @@ Click caps, modals for frequent tasks, thresholds as design rules: [`reference/c
 
 ## Related skills
 
-`evaluating-usability` (finding format, heuristics, rubric, accessibility); `frontend-angular` (implementation rules).
+`evaluating-usability` (finding format, heuristics, rubric, accessibility); `frontend-<frontend pack>` (implementation; role table in `routing-to-skills`).

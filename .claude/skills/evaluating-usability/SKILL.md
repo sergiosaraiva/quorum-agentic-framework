@@ -105,5 +105,5 @@ Write testable lines: "Refunding an invoice from the orders list needs no page s
 ## Related Skills
 
 - `optimizing-task-flow-and-layout`: task cost, context loss, where the next step lives, space use
-- `frontend-angular`: implementation rules
+- `frontend-<frontend pack>`: implementation rules (role table in `routing-to-skills`)
 - `writing-playwright-e2e-tests`: automating the acceptance criteria

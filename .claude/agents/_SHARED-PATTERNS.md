@@ -57,7 +57,7 @@ Rules:
 
 ## Pre-Development Alignment Gate (Mandatory)
 
-Applies before the first line of any change to `src/`, `frontend/src/` or `tests/` that implements specified behaviour; once per change. Not for changes only to `.github/`, `scripts/`, `.claude/`, `docs/`, build files, Dockerfiles or generated files (state `Not applicable: <reason>`).
+Applies before the first line of any change to product code or tests that implements specified behaviour; once per change. Not for changes only to `.github/`, `scripts/`, `.claude/`, `docs/`, build files, Dockerfiles or generated files (state `Not applicable: <reason>`).
 
 | # | Step | Detail |
 |---|------|--------|
@@ -80,7 +80,7 @@ Owner: the `## Design Principles` section of the root `CLAUDE.md`. Reviewers fla
 
 ## Mandatory Parallel Review Block
 
-After `code-engineer` finishes, the session spawns `quality-guardian` and `regression-detective` in one message (UI: also `ux-usability-specialist`). `quality-guardian` owns pattern compliance, security, EF Core query safety, resource safety and design findings; `regression-detective` owns B1-B6, C1-C6 and docs drift; `ux-usability-specialist` owns UI usability. `test-automator` runs after every reviewer in that message has returned (code artifacts) and consumes `test_would_catch` from `regression-detective`.
+After `code-engineer` finishes, the session spawns `quality-guardian` and `regression-detective` in one message (UI: also `ux-usability-specialist`). `quality-guardian` owns pattern compliance, security, data-access safety, resource safety and design findings; `regression-detective` owns B1-B6, C1-C6 and docs drift; `ux-usability-specialist` owns UI usability. `test-automator` runs after every reviewer in that message has returned (code artifacts) and consumes `test_would_catch` from `regression-detective`.
 
 ## Loop-Back Rule (Mandatory)
 

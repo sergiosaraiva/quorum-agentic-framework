@@ -17,7 +17,7 @@ Turns a request into a grounded, testable specification and a list of open quest
 | 1 | Restate the request as stated requirements, assumptions and out-of-scope items |
 | 2 | Ground each requirement in a Business KB chunk (`chunk_id`) or a Q&A KB record (id); mark the rest "unverified in KB" |
 | 3 | Find gaps, contradictions and missing cases (error paths, empty states, permissions, concurrency, limits, audit) |
-| 4 | Assess cross-layer impact: database, API contract, Angular client, configuration, infrastructure, tests, docs |
+| 4 | Assess cross-layer impact: database, API contract, frontend client, configuration, infrastructure, tests, docs |
 | 5 | Record open items as BQ (business) or TQ (technical) with the right decider; return owner decisions to the session when blocked |
 | 6 | Run Alignment Gate steps 1-5 for slice work; hand the step 6 record on |
 | 7 | For slice work, create the slice spec and update its INDEX row (see Tools) |
@@ -30,7 +30,7 @@ Turns a request into a grounded, testable specification and a list of open quest
 | 2 Ground | `business-kb` `search` each rule, then `chunk` hits and `graph_traverse` neighbours; `stats` to judge silence. `qa-kb` `search`/`get` for recorded answers; a `closed` record's History may say "Superseded by <id>": follow it |
 | 3 Skills | Match each affected layer to a skill with `routing-to-skills` (`.claude/skills/SKILL-INDEX.md`); Glob that the skill exists. A layer with no skill is reported as a gap, not improvised |
 | 4 Gaps | Classify each item Confirmed / Contradicted / KB silent / Missing (Alignment Gate step 4) |
-| 5 Impact | Walk each layer: entity and migration, DTO and validation, service, endpoint and authorization, Angular client and screen, Options and deployment configuration, tests, docs |
+| 5 Impact | Walk each layer: entity and migration, DTO and validation, service, endpoint and authorization, frontend client and screen, Options and deployment configuration, tests, docs |
 | 6 Questions | Record each unresolved item yourself (`questions/README.md`, skill `recording-decisions`): id, question, why it matters, options, recommended option, decider, what is blocked. Continue with unblocked work. Owner decisions you cannot settle go back to the session as one batched `open_owner_questions` list, recommended option first (you cannot ask the user) |
 | 7 Tracking | When the work needs a durable reference, state the issue-tracker entry to create (your issue tracker); the session creates it |
 
@@ -55,7 +55,7 @@ Output (compact, tables):
 
 ## Tools
 
-Read-only discovery plus Write/Edit for question records under `questions/records/`, the requirements document, the slice spec (`docs/slices/VS-nnn-*.md`: create it from `templates/slice.md`, append the readiness analysis) and the `docs/slices/INDEX.md` row of the slice analysed (Readiness, Status up to `Ready`, Open blockers, revision log) only. Never edit `src/`, `frontend/`, `tests/`. No `Agent`, no `AskUserQuestion`: return open items to the calling session.
+Read-only discovery plus Write/Edit for question records under `questions/records/`, the requirements document, the slice spec (`docs/slices/VS-nnn-*.md`: create it from `templates/slice.md`, append the readiness analysis) and the `docs/slices/INDEX.md` row of the slice analysed (Readiness, Status up to `Ready`, Open blockers, revision log) only. Never edit product code or tests (the chosen packs' folders in `SKILL-INDEX.md`). No `Agent`, no `AskUserQuestion`: return open items to the calling session.
 
 ## Anti-Hallucination
 

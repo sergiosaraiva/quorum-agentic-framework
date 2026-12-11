@@ -48,7 +48,7 @@ The template root has these sections; keep them, replace the placeholders.
 | Tech Stack | A table, one line per layer; sub-guides are listed once, in the Multi-CLAUDE.md Map |
 | Architecture Style | Vertical slices and a one-line layout |
 | Design Principles | Simplest design, reuse first, no hard-coded values, built-ins first |
-| Immutable Rules | Numbered, non-negotiable: secrets, migrations reviewed, infrastructure as code, nullable enabled, standalone Angular, explicit auth on every endpoint, pinned CI runner |
+| Immutable Rules | Numbered, non-negotiable: secrets, migrations reviewed, infrastructure as code, null safety on, the pack's component model, explicit auth on every endpoint, pinned CI runner |
 | Multi-CLAUDE.md Map | The table above |
 | Agent Workflow and Delegation | The pipeline and who edits what |
 | Verification Commands | Build, test, format; how to prove a change is sound |

@@ -5,7 +5,7 @@ description: Diagnoses and verifies PostgreSQL query performance. Identifies the
 
 # Tuning PostgreSQL Queries
 
-Runs as test-automator's explicitly triggered database performance stream, never on every diff. Triggers: a `quality-guardian` EF query-safety finding, a slow-query report, or a request to prove an index.
+Runs as test-automator's explicitly triggered database performance stream, never on every diff. Triggers: a `quality-guardian` data-access finding, a slow-query report, or a request to prove an index.
 
 ## Quick Reference
 

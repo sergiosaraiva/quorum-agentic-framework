@@ -5,7 +5,7 @@ description: Builds a plan as vertical slices - each slice a user-visible outcom
 
 # Planning vertical slices
 
-A slice delivers one user-visible outcome end to end: entity, migration, service, endpoint, Angular client, component, tests. Never plan by layer ("all the tables first").
+A slice delivers one user-visible outcome end to end: ORM entity, migration, service, endpoint, frontend API client, component, tests. Never plan by layer ("all the tables first").
 
 ## Artifacts
 
@@ -38,7 +38,7 @@ Slice too big (more than ~6 rungs or two outcomes)? Split. A slice with no user-
 | Open questions | None blocking; each open BQ/TQ has a decider and a working assumption (`recording-decisions`) |
 | Data model ready | Entities, keys, constraints, tenancy and migration approach known |
 | UX defined | Flows, states (loading, empty, error, data), microcopy, acceptance criteria; mockup approved if the screen is new |
-| Contracts | Request/response DTOs, errors, auth decision per endpoint, Angular client shape |
+| Contracts | Request/response DTOs, errors, auth decision per endpoint, frontend client shape |
 | Test strategy | Unit, integration, e2e, and any performance or mutation gate named |
 | Security and infra | Auth, secrets, new infrastructure resources identified (`security-engineer`, `infrastructure-engineer`) |
 

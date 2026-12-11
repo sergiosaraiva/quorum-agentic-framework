@@ -1,6 +1,6 @@
 ---
 name: writing-playwright-e2e-tests
-description: Use when writing end-to-end tests for Angular user journeys with Playwright against a real running frontend and backend. Role-based locators, storageState auth, fixtures, trace-on-retry, CI sharding and axe accessibility checks. Not component tests (writing-component-tests-angular) and not load tests (load-and-performance-testing).
+description: Use when writing end-to-end tests for web user journeys, in any frontend stack, with Playwright against a real running frontend and backend. Role-based locators, storageState auth, fixtures, trace-on-retry, CI sharding and axe accessibility checks. Not component tests (the frontend pack's component-test skill), not API contract tests without a browser (the backend pack's integration-test skill) and not load tests (load-and-performance-testing).
 ---
 
 # Writing Playwright E2E Tests
@@ -21,14 +21,16 @@ description: Use when writing end-to-end tests for Angular user journeys with Pl
 ## Decision Tree
 
 ```
-One component in isolation?           -> writing-component-tests-angular
+One component in isolation?           -> writing-component-tests-<frontend pack>
 Journey across routes and real API?   -> Playwright
 Session or guard behaviour?           -> Playwright with storageState (plus an unauthenticated project)
 Pixel comparison?                     -> toHaveScreenshot() with a committed baseline, fixed viewport, animations disabled
-API contract without a browser?       -> writing-integration-tests-dotnet
+API contract without a browser?       -> writing-integration-tests-<backend pack>
 ```
 
-## Example: journey with reused auth
+Playwright itself is stack-neutral. The examples below use the angular pack's `frontend/` folder (`frontend/e2e/`, `frontend/playwright.config.ts`); take the folder from the pack's `Paths:` line in `.claude/skills/SKILL-INDEX.md`.
+
+## Example: journey with reused auth (angular pack paths)
 
 ```typescript
 // frontend/e2e/reports.spec.ts
@@ -119,6 +121,6 @@ Automated axe finds only part of the issues; the keyboard-path test and manual r
 
 ## Related Skills
 
-- `writing-component-tests-angular`: component level
-- `writing-integration-tests-dotnet`: API without browser
+- `writing-component-tests-<frontend pack>`: component level
+- `writing-integration-tests-<backend pack>`: API without browser (role table in `routing-to-skills`)
 - `load-and-performance-testing`: load, a separate concern

@@ -21,7 +21,7 @@ An agent is a Markdown file: YAML frontmatter, then the system prompt as the bod
 ```markdown
 ---
 name: quality-guardian
-description: Use proactively after any implementation to review correctness, security and EF Core query safety. No Write or Edit tools.
+description: Use proactively after any implementation to review correctness, security and data-access safety. No Write or Edit tools.
 model: opus
 effort: high
 tools: Read, Grep, Glob, Bash, Skill, mcp__business-kb__search, mcp__business-kb__chunk, mcp__qa-kb__search
@@ -105,7 +105,7 @@ The "Used by" column of `.claude/skills/SKILL-INDEX.md` is the source; the same 
 | infrastructure-engineer | `deploying-the-application`, `implementing-infrastructure-as-code`, `creating-configuration-options`, `implementing-observability`, `managing-application-lifecycle` |
 | prompt-engineer | `writing-world-class-prompts` |
 
-`recording-decisions` is used by every agent and `routing-to-skills` by the main session or any agent. code-engineer chooses a skill by the path it edits (the routing table is in `.claude/agents/code-engineer.md`, for example `*Endpoints.cs` to `backend-dotnet`, `Dtos.cs` to `creating-dtos-and-validation-dotnet`, migrations to `writing-migrations-dotnet`).
+`recording-decisions` is used by every agent and `routing-to-skills` by the main session or any agent. code-engineer chooses a skill by the path it edits (the routing table is in `routing-to-skills`: role table in `SKILL.md`, path globs in `reference/<pack>.md`, for example `*Endpoints.cs` to `backend-dotnet`, `Dtos.cs` to `creating-dtos-and-validation-dotnet`, migrations to `writing-migrations-dotnet`).
 
 ## Examples from this repo
 

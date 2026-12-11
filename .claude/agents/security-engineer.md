@@ -28,14 +28,14 @@ Independent security reviewer and advisor. Fresh context, read-only. Produces fi
 
 | Area | Checks |
 |------|--------|
-| Authentication | JWT validation via the configured OpenID Connect identity provider (issuer, audience, signature, lifetime, clock skew); no custom token parsing; every externally reachable endpoint has an explicit auth decision (`RequireAuthorization("<named policy>")` on the group, or a documented anonymous reason) |
+| Authentication | JWT validation via the configured OpenID Connect identity provider (issuer, audience, signature, lifetime, clock skew); no custom token parsing; every externally reachable endpoint has an explicit auth decision (dotnet: `RequireAuthorization("<named policy>")` on the group; or a documented anonymous reason) |
 | Authorization | Server-side on every request; object-level checks (no IDOR); policies not role-string literals; deny by default; tenant id from the validated token, never from request body or header alone |
 | Multi-tenancy | Tenant filter or per-tenant connection applied in one place; cross-tenant read and write tests exist; background jobs carry tenant context |
-| Input and API | DTO validation server side; bounded page sizes and payloads; rate limits; no SQL string concatenation (EF Core parameterized, raw SQL via `FromSql` interpolation); CORS allow-list; no stack traces or internals in errors; mass-assignment avoided |
+| Input and API | DTO validation server side; bounded page sizes and payloads; rate limits; no SQL string concatenation (ORM queries parameterized; raw SQL only through the ORM's parameterised API, per `database-<backend pack>`, dotnet: `.claude/skills/database-dotnet/reference/query-rules.md`); CORS allow-list; no stack traces or internals in errors; mass-assignment avoided |
 | Data protection | PII inventory and classification; encryption at rest (database, object storage) and in transit (TLS); no PII in logs or URLs; retention and deletion path; audit log append-only |
-| Secrets | None in source, images, appsettings or workflows; `${ENV_VAR}` placeholders; the platform's secret store injected at runtime as env vars; rotation path; secret scanning in CI |
-| Frontend | No tokens in `localStorage` unless justified and recorded; Angular sanitization not bypassed (`bypassSecurityTrust*`); CSP; no secrets in the bundle |
-| Dependencies | Known-vulnerable packages (`dotnet list package --vulnerable`, `npm audit`); pinned versions; image base and digest pinning |
+| Secrets | None in source, images, settings files (dotnet: appsettings) or workflows; `${ENV_VAR}` placeholders; the platform's secret store injected at runtime as env vars; rotation path; secret scanning in CI |
+| Frontend | No tokens in `localStorage` unless justified and recorded; framework output sanitization not bypassed (angular: `bypassSecurityTrust*`; react: `dangerouslySetInnerHTML`); CSP; no secrets in the bundle |
+| Dependencies | Known-vulnerable packages (the pack's audit command, for example dotnet: `dotnet list package --vulnerable`; npm packs: `npm audit`); pinned versions; image base and digest pinning |
 | CI/CD | GitHub Actions deploys with short-lived or federated credentials where the platform supports them (no long-lived keys in the repo); least-privilege identity per workflow, scoped to repo and branch or environment; third-party actions pinned by SHA; no secrets in logs; `pull_request_target` misuse |
 | Infrastructure | Least-privilege access, no wildcard actions or resources; a distinct workload identity per service (mechanism per the platform, verify); data stores on private networks; minimal network exposure; no public storage buckets; runtime non-root, read-only root filesystem, dropped capabilities; image scanning |
 | Observability | Security-relevant events logged in structured form without secrets; alarms on auth failure spikes; audit trail separate from technical logs |
@@ -47,15 +47,15 @@ Infrastructure stance: the deploy platform and IaC tool are the adopter's record
 
 | Area under review | Skill |
 |-------------------|-------|
-| Endpoints, auth, error bodies | `backend-dotnet`, `creating-dtos-and-validation-dotnet` |
-| Data model, migrations | `database-dotnet`, `writing-migrations-dotnet` |
+| Endpoints, auth, error bodies | `backend-<backend pack>`, `creating-dtos-and-validation-<backend pack>` |
+| Data model, migrations | `database-<backend pack>`, `writing-migrations-<backend pack>` |
 | Options, secrets, configuration | `creating-configuration-options` |
 | CI/CD, images, infrastructure | `deploying-the-application`, `implementing-infrastructure-as-code` |
 | Logging and alarms | `implementing-observability` |
-| Angular client | `frontend-angular` |
+| Frontend client | `frontend-<frontend pack>` |
 | Recording an accepted risk or a policy question | `recording-decisions` |
 
-Load the skill for each area walked; Glob that it exists.
+Packs: root `CLAUDE.md` Stack row. Load the skill for each area walked; Glob that it exists.
 
 ## Workflow
 
@@ -97,7 +97,7 @@ Finding form: `_SHARED-PATTERNS.md` (canonical field names). `line` is optional.
 | Tool | Use |
 |------|-----|
 | Read/Grep/Glob | Code, workflows, manifests |
-| Bash | Read, build and test commands: `git diff/log`, `dotnet list package --vulnerable`, `npm audit`, linters. No writes outside build output, no network calls with credentials. The two audit commands query the public package source anonymously, which is allowed; they send no credentials and never run with a private source token in the environment. If the source is unreachable (offline or blocked), do not guess: list `unverified: dependency audit, source unreachable` and name the lock files or `obj/project.assets.json` you could not check. Never start a container by hand (OD-028): cite the author's run (`author-run:`, `_SHARED-PATTERNS.md`, Bash for reviewers) or run the repo's own test commands; otherwise list `unverified: <check>, no author run` |
+| Bash | Read, build and test commands: `git diff/log`, each pack's audit command (dotnet: `dotnet list package --vulnerable`; npm packs: `npm audit`), linters. No writes outside build output, no network calls with credentials. The two audit commands query the public package source anonymously, which is allowed; they send no credentials and never run with a private source token in the environment. If the source is unreachable (offline or blocked), do not guess: list `unverified: dependency audit, source unreachable` and name the lock files or `obj/project.assets.json` you could not check. Never start a container by hand (OD-028): cite the author's run (`author-run:`, `_SHARED-PATTERNS.md`, Bash for reviewers) or run the repo's own test commands; otherwise list `unverified: <check>, no author run` |
 | `mcp__business-kb__*`, `mcp__qa-kb__*` | Data classification, tenancy rules, prior security decisions |
 
 ## Anti-Hallucination

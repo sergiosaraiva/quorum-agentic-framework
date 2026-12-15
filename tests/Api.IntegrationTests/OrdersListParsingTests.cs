@@ -169,6 +169,49 @@ public class BadHttpRequestMappingTests
         Assert.DoesNotContain("not json", text, StringComparison.Ordinal);
     }
 
+    // VS-001 probe P-1: a lone surrogate in the name is an unreadable body. In Development the binding throws, so this is the
+    // environment where a 5xx could still appear; it is a 400 problem response that echoes neither the value nor exception text.
+    [Theory]
+    [InlineData("\"\\ud800\"", "ud800")]
+    [InlineData("\"Ac\\udc00me\"", "udc00")]
+    public async Task Post_CustomerNameWithALoneSurrogate_InDevelopment_Returns400ProblemDetailsWithoutExceptionText(string customerNameJson, string echoed)
+    {
+        await using var factory = new DevelopmentApiFactory();
+        await factory.InitializeAsync();
+        var body = new StringContent($"{{\"customerName\":{customerNameJson},\"totalAmount\":1,\"currency\":\"EUR\"}}", Encoding.UTF8, "application/json");
+
+        var response = await factory.CreateClient().PostAsync("/api/orders", body, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var doc = JsonDocument.Parse(text);
+        Assert.Equal(400, doc.RootElement.GetProperty("status").GetInt32());
+        Assert.DoesNotContain("Exception", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(echoed, text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // SEC-003: bytes that are not UTF-8 are the same kind of unreadable body; ByteArrayContent keeps them as sent.
+    [Fact]
+    public async Task Post_BodyWithInvalidUtf8_InDevelopment_Returns400ProblemDetailsWithoutExceptionText()
+    {
+        await using var factory = new DevelopmentApiFactory();
+        await factory.InitializeAsync();
+        byte[] bytes = [.. Encoding.UTF8.GetBytes("{\"customerName\":\"zzec"), 0xFF, .. Encoding.UTF8.GetBytes("ho\",\"totalAmount\":1,\"currency\":\"EUR\"}")];
+        using var body = new ByteArrayContent(bytes);
+        body.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+
+        var response = await factory.CreateClient().PostAsync("/api/orders", body, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var doc = JsonDocument.Parse(text);
+        Assert.Equal(400, doc.RootElement.GetProperty("status").GetInt32());
+        Assert.DoesNotContain("Exception", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("zzec", text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task ExceptionHandler_StatusCodeSelector_OnlyBadRequestsBecomeClientErrors()
     {

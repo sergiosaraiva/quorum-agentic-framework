@@ -19,4 +19,11 @@ public sealed class OrdersOptions
 
     [Range(1, 1000)]
     public int DefaultPageSize { get; init; } = 20;
+
+    /// <summary>
+    /// Largest body of a create request, in bytes; a longer one is a 413 (TQ-029). The lower bound keeps the largest
+    /// unpadded valid body (a name of maximum length written fully as <c>\u</c> escapes) under the cap.
+    /// </summary>
+    [Range(2048, 1_048_576)]
+    public int MaxCreateRequestBytes { get; init; } = 8192;
 }

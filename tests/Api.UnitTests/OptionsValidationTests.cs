@@ -93,6 +93,7 @@ public class OptionsValidationTests
     [InlineData("a\u0000b", false)]
     [InlineData("\u0000", false)]
     [InlineData("tab\there\u0001", true)]
+    [InlineData("right\x202eto-left", true)] // BQ-022: bidirectional controls (here U+202E) are accepted
     public void NoNulCharacter_RejectsOnlyU0000(string value, bool expected) =>
         Assert.Equal(expected, new NoNulCharacterAttribute().IsValid(value));
 
@@ -173,6 +174,21 @@ public class OptionsValidationTests
     [InlineData(1_000_001, false)]
     public void OrdersOptions_MaxPageNumber_IsRangeChecked(int value, bool expected) =>
         Assert.Equal(expected, IsValid(new OrdersOptions { MaxPageNumber = value }));
+
+    // TQ-029 (VS-001 criterion 46): the body cap of create.
+    [Theory]
+    [InlineData(2048, true)]
+    [InlineData(1_048_576, true)]
+    [InlineData(2047, false)]
+    [InlineData(0, false)]
+    [InlineData(-1, false)]
+    [InlineData(1_048_577, false)]
+    public void OrdersOptions_MaxCreateRequestBytes_IsRangeChecked(int value, bool expected) =>
+        Assert.Equal(expected, IsValid(new OrdersOptions { MaxCreateRequestBytes = value }));
+
+    [Fact]
+    public void OrdersOptions_DefaultMaxCreateRequestBytes_Is8192() =>
+        Assert.Equal(8192, new OrdersOptions().MaxCreateRequestBytes);
 
     [Fact]
     public void OrdersOptions_Defaults_AreValidAndBoundTheOffset()

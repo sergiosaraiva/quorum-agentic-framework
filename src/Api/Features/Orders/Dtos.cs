@@ -6,8 +6,21 @@ namespace Api.Features.Orders;
 
 public sealed record CreateOrderRequest(
     [property: Required, StringLength(Order.CustomerNameMaxLength, MinimumLength = 1), NoNulCharacter] string CustomerName,
-    [property: Range(0.01, 1_000_000_000), MaxDecimalPlaces(2)] decimal TotalAmount,
-    [property: Required, CurrencyCode] string Currency);
+    [property: Range(CreateOrderRequest.MinTotalAmount, CreateOrderRequest.MaxTotalAmount), MaxDecimalPlaces(2)] decimal TotalAmount,
+    [property: Required, CurrencyCode] string Currency)
+{
+    /// <summary>Smallest accepted order total, inclusive (BQ-020).</summary>
+    public const double MinTotalAmount = 0.01;
+
+    /// <summary>Largest accepted order total, inclusive (BQ-020).</summary>
+    public const double MaxTotalAmount = 1_000_000_000;
+
+    /// <summary>The request as it is validated and stored: the customer name trimmed (TQ-027).</summary>
+    public CreateOrderRequest Normalized() =>
+        // The `!` hides that a missing or null name stays null; [Required] then answers it with a 400, and validation
+        // always runs on the result before the value is used.
+        this with { CustomerName = CustomerName?.Trim()! };
+}
 
 /// <summary>Rejects values with more decimal places than the column stores (numeric(18,2)), so the 201 response equals the stored value.</summary>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Parameter)]

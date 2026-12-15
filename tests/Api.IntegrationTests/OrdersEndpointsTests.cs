@@ -7,7 +7,9 @@ using Infrastructure.Persistence;
 using Infrastructure.Persistence.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Infrastructure;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -94,7 +96,7 @@ public class OrdersEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory
 
         var response = await client.PostAsJsonAsync("/api/orders", new CreateOrderRequest(new string('x', 201), 10m, Currency), TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        await AssertOnlyErrorKeyAsync(response, "customerName");
     }
 
     [Fact]
@@ -468,6 +470,248 @@ public class OrdersEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory
 
         Assert.Equal(HttpStatusCode.OK, (await claimless.GetAsync("/api/orders", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await claimless.GetAsync($"/api/orders/{created.Id}", Ct)).StatusCode);
+    }
+
+    // VS-001 R3: behaviour built in R1 (criteria 2-22) and trim-then-validate (criterion 39, TQ-027).
+
+    private Task<HttpResponseMessage> PostRawAsync(string body) => factory.CreateClient().PostAsync("/api/orders", Json(body), Ct);
+
+    private static string Body(string customerNameJson, string totalAmount = "10") =>
+        $"{{\"customerName\":{customerNameJson},\"totalAmount\":{totalAmount},\"currency\":\"{Currency}\"}}";
+
+    private static async Task AssertOnlyErrorKeyAsync(HttpResponseMessage response, string key)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
+        Assert.Equal([key], doc.RootElement.GetProperty("errors").EnumerateObject().Select(p => p.Name).ToList());
+    }
+
+    private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    /// <summary>A clock value with a non-zero 100 ns digit, which PostgreSQL's microsecond timestamps cannot hold.</summary>
+    private static readonly DateTimeOffset SubMicrosecondNow = new DateTimeOffset(2026, 3, 14, 9, 26, 53, TimeSpan.Zero).AddTicks(1_234_567);
+
+    private static readonly DateTimeOffset StoredNow = new DateTimeOffset(2026, 3, 14, 9, 26, 53, TimeSpan.Zero).AddTicks(1_234_560);
+
+    private WebApplicationFactory<Program> WithFixedClock() => factory.WithWebHostBuilder(builder =>
+        builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(new FixedTimeProvider(SubMicrosecondNow))));
+
+    [Fact]
+    public async Task Create_Created_HasLocationOfTheNewOrder()
+    {
+        var response = await factory.CreateClient().PostAsJsonAsync("/api/orders", new CreateOrderRequest(UniqueName(), 10m, Currency), Ct);
+
+        var created = await ReadCreatedAsync(response);
+        Assert.Equal($"/api/orders/{created.Id}", response.Headers.Location?.OriginalString);
+    }
+
+    [Fact]
+    public async Task Create_ResponseBody_EqualsGetById_IncludingTheCreatedAtText()
+    {
+        await using var host = WithFixedClock();
+        var client = host.CreateClient();
+
+        var response = await client.PostAsJsonAsync("/api/orders", new CreateOrderRequest(UniqueName(), 1250.5m, Currency), Ct);
+        var createdText = await response.Content.ReadAsStringAsync(Ct);
+        using var createdJson = JsonDocument.Parse(createdText);
+        var fetchedText = await client.GetStringAsync($"/api/orders/{createdJson.RootElement.GetProperty("id").GetGuid()}", Ct);
+        using var fetchedJson = JsonDocument.Parse(fetchedText);
+
+        Assert.Equal(
+            JsonSerializer.Deserialize<OrderResponse>(createdText, JsonSerializerOptions.Web),
+            JsonSerializer.Deserialize<OrderResponse>(fetchedText, JsonSerializerOptions.Web));
+        Assert.Equal(
+            createdJson.RootElement.GetProperty("createdAt").GetString(),
+            fetchedJson.RootElement.GetProperty("createdAt").GetString());
+    }
+
+    [Fact]
+    public async Task Create_Timestamps_ComeFromTheClockAndAreEqual()
+    {
+        await using var host = WithFixedClock();
+
+        var created = await ReadCreatedAsync(
+            await host.CreateClient().PostAsJsonAsync("/api/orders", new CreateOrderRequest(UniqueName(), 10m, Currency), Ct));
+
+        using var scope = host.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var stored = await db.Orders.AsNoTracking().SingleAsync(o => o.Id == created.Id, Ct);
+        Assert.Equal(StoredNow, created.CreatedAt);
+        Assert.Equal(StoredNow, stored.CreatedAt);
+        Assert.Equal(StoredNow, stored.UpdatedAt);
+    }
+
+    [Fact]
+    public async Task Create_BodyWithIdStatusAndCreatedAt_IgnoresThem()
+    {
+        var sentId = Guid.NewGuid();
+        var body = $"{{\"customerName\":\"{UniqueName()}\",\"totalAmount\":10,\"currency\":\"{Currency}\","
+            + $"\"id\":\"{sentId}\",\"status\":\"paid\",\"createdAt\":\"2001-01-01T00:00:00+00:00\"}}";
+
+        var created = await ReadCreatedAsync(await PostRawAsync(body));
+
+        Assert.NotEqual(sentId, created.Id);
+        Assert.Equal(OrderStatuses.Draft, created.Status);
+        Assert.True(created.CreatedAt.Year > 2001, created.CreatedAt.ToString("O"));
+    }
+
+    [Fact]
+    public async Task Create_NameWithSurroundingWhitespace_IsStoredTrimmed()
+    {
+        var client = factory.CreateClient();
+        var name = UniqueName();
+
+        var created = await ReadCreatedAsync(
+            await client.PostAsJsonAsync("/api/orders", new CreateOrderRequest($" \t {name} \r\n", 10m, Currency), Ct));
+        var fetched = await client.GetFromJsonAsync<OrderResponse>($"/api/orders/{created.Id}", Ct);
+
+        Assert.Equal(name, created.CustomerName);
+        Assert.Equal(name, fetched?.CustomerName);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5)]
+    public async Task Create_NameOf200CharactersAfterTrimming_IsAcceptedAndStoredTrimmed(int padding)
+    {
+        // BQ-028 (the limit) and TQ-027 (checked after trimming): the padded value is longer than the limit.
+        var name = new string('x', Order.CustomerNameMaxLength);
+        var pad = new string(' ', padding);
+
+        var created = await ReadCreatedAsync(
+            await factory.CreateClient().PostAsJsonAsync("/api/orders", new CreateOrderRequest(pad + name + pad, 10m, Currency), Ct));
+
+        Assert.Equal(name, created.CustomerName);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5)]
+    public async Task Create_NameOver200CharactersAfterTrimming_ReturnsValidationProblemKeyedCustomerName(int padding)
+    {
+        var pad = new string(' ', padding);
+        var name = new string('x', Order.CustomerNameMaxLength + 1);
+
+        var response = await factory.CreateClient().PostAsJsonAsync("/api/orders", new CreateOrderRequest(pad + name + pad, 10m, Currency), Ct);
+
+        await AssertOnlyErrorKeyAsync(response, "customerName");
+    }
+
+    [Theory]
+    [InlineData("{\"totalAmount\":10,\"currency\":\"EUR\"}")]
+    [InlineData("{\"customerName\":null,\"totalAmount\":10,\"currency\":\"EUR\"}")]
+    [InlineData("{\"customerName\":\"   \",\"totalAmount\":10,\"currency\":\"EUR\"}")]
+    [InlineData("{\"customerName\":\" \\t\\r\\n\",\"totalAmount\":10,\"currency\":\"EUR\"}")]
+    public async Task Create_NameMissingNullOrWhitespaceOnly_ReturnsValidationProblemKeyedCustomerName(string body)
+    {
+        var response = await PostRawAsync(body);
+
+        await AssertOnlyErrorKeyAsync(response, "customerName");
+    }
+
+    // Probe P-1: a lone surrogate escape is not valid text, so the body cannot be read: a 400 from the binding, before the
+    // handler (OD-016), never a 5xx. Outside Development that 400 carries no problem body and so no `customerName` key;
+    // Development is pinned in BadHttpRequestMappingTests.
+    [Theory]
+    [InlineData("\"\\ud800\"")]
+    [InlineData("\"Ac\\udc00me\"")]
+    public async Task Create_CustomerNameWithALoneSurrogate_ReturnsBadRequestAndStoresNothing(string customerNameJson)
+    {
+        var before = await CountAllAsync();
+
+        var response = await PostRawAsync(Body(customerNameJson));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(await response.Content.ReadAsStringAsync(Ct));
+        Assert.Equal(before, await CountAllAsync());
+    }
+
+    // The same class of client body: bytes that are not UTF-8. ByteArrayContent keeps them (StringContent would replace them).
+    [Fact]
+    public async Task Create_BodyWithInvalidUtf8_ReturnsBadRequestAndStoresNothing()
+    {
+        var before = await CountAllAsync();
+        byte[] body = [.. System.Text.Encoding.UTF8.GetBytes("{\"customerName\":\"Ac"), 0xFF, .. System.Text.Encoding.UTF8.GetBytes("me\",\"totalAmount\":10,\"currency\":\"EUR\"}")];
+        using var content = new ByteArrayContent(body);
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+
+        var response = await factory.CreateClient().PostAsync("/api/orders", content, Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(before, await CountAllAsync());
+    }
+
+    private async Task<int> CountAllAsync()
+    {
+        using var scope = factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<AppDbContext>().Orders.CountAsync(Ct);
+    }
+
+    [Theory]
+    [InlineData("0.01")]
+    [InlineData("1000000000")]
+    public async Task Create_AmountAtABound_IsAccepted(string amount)
+    {
+        var response = await PostRawAsync(Body($"\"{UniqueName()}\"", amount));
+
+        Assert.Equal(decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture), (await ReadCreatedAsync(response)).TotalAmount);
+    }
+
+    [Theory]
+    [InlineData("-0.01")]
+    [InlineData("-10")]
+    [InlineData("0")]
+    [InlineData("1000000000.01")]
+    public async Task Create_AmountOutsideTheBounds_ReturnsValidationProblemKeyedTotalAmount(string amount)
+    {
+        var response = await PostRawAsync(Body($"\"{UniqueName()}\"", amount));
+
+        await AssertOnlyErrorKeyAsync(response, "totalAmount");
+    }
+
+    [Fact]
+    public async Task GetById_NotAGuid_ReturnsNotFound()
+    {
+        var response = await factory.CreateClient().GetAsync("/api/orders/not-a-guid", Ct);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetById_Existing_HasCacheControlNoStore()
+    {
+        var client = factory.CreateClient();
+        var created = await ReadCreatedAsync(await client.PostAsJsonAsync("/api/orders", new CreateOrderRequest(UniqueName(), 10m, Currency), Ct));
+
+        var response = await client.GetAsync($"/api/orders/{created.Id}", Ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
+    }
+
+    [Fact]
+    public async Task Create_ValidationProblem_HasCacheControlNoStore()
+    {
+        var response = await PostRawAsync(Body("\"\""));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
+    }
+
+    [Fact]
+    public async Task List_AfterCreate_ContainsTheCreatedOrder()
+    {
+        var client = factory.CreateClient();
+        var created = await ReadCreatedAsync(await client.PostAsJsonAsync("/api/orders", new CreateOrderRequest(UniqueName(), 10m, Currency), Ct));
+
+        var listed = await client.GetFromJsonAsync<PagedResponse<OrderResponse>>($"/api/orders?customerName={created.CustomerName}", Ct);
+
+        Assert.NotNull(listed);
+        Assert.Equal(created.Id, Assert.Single(listed.Items).Id);
     }
 
     [Fact]

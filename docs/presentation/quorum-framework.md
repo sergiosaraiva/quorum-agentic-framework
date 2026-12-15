@@ -266,7 +266,7 @@ From `src/Api/CLAUDE.md`: loaded only when you work under `src/Api/`, it adds to
 
 | Topic | Rule |
 |---|---|
-| Endpoints | `Map<Feature>Endpoints` returns a group that calls `RequireAuthorization("<feature policy>")` explicitly, with a named policy per feature group (Immutable Rule 7); an anonymous endpoint needs `AllowAnonymous()` and a comment saying why |
+| Endpoints | `Map<Feature>Endpoints` returns the `IEndpointRouteBuilder` it received, and its group calls `RequireAuthorization("<feature policy>")` explicitly, with a named policy per feature group (Immutable Rule 7); an anonymous endpoint needs `AllowAnonymous()` and a comment saying why |
 | DTOs | `record` types, validated at the boundary, never EF entities |
 | Pagination | every list takes `page` and `pageSize` and clamps `pageSize` to a configured maximum |
 | Errors | `Results.Problem` (RFC 9457); never leak exception text |

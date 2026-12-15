@@ -205,8 +205,8 @@ describe('OrderCreateComponent', () => {
   it('CR-47 (51): the component stylesheet sets no text-transform on the currency input, so a lower case entry is not shown in capitals', () => {
     const style = getComputedStyle(control(CURRENCY));
 
-    // Control: the component stylesheet is applied in this setup (it sets this min-height on every input), so the check below can fail.
-    expect(style.minHeight).toBe('2.75rem');
+    // Control: the component stylesheet is applied in this setup (its min-height of 2.75rem computes to 44px), so the check below can fail.
+    expect(style.minHeight).toBe('44px');
     // Computed style covers the component stylesheet (and any inline style). It does not cover src/styles.css: the unit-test
     // builder does not put the global styles into the jsdom document, so a rule there cannot be seen by this test.
     expect(['', 'none']).toContain(style.textTransform);

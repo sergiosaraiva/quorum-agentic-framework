@@ -123,7 +123,11 @@ export class OrdersComponent implements OnInit {
   private readonly showRows = signal(false);
   protected readonly loading = signal(true);
   private readonly error = signal<ScreenError | null>(null);
-  /** Set by `refresh()` while a date input reports `badInput`; any search, Clear filters or page request resets it (BQ-030). */
+  /**
+   * Set by `refresh()` while a date input reports `badInput`. A page request or Try again keeps it while that input still
+   * reports `badInput`, because its rows still ignore the date; a search (which cannot start while `badInput` is true) and
+   * Clear filters end it, and a blur re-reads it (BQ-030).
+   */
   private readonly incompleteDateKept = signal(false);
 
   /** Whether the applied query holds a filter (not the typed one): the create form says then that the list may not show a new order. */
@@ -225,7 +229,7 @@ export class OrdersComponent implements OnInit {
     return messages;
   });
 
-  /** UXA-10, P-4: typed filters differ from the applied ones; hidden while the alert says the search was not run. */
+  /** Typed filters differ from the applied ones, or a refresh kept an incomplete date (BQ-030); hidden while the alert says the search was not run (UXA-10, P-4). */
   protected readonly notApplied = computed(() => {
     const kind = this.error()?.kind;
     if (kind === 'fields' || kind === 'incomplete-date') {
@@ -320,6 +324,7 @@ export class OrdersComponent implements OnInit {
   protected clear(): void {
     this.afterRender(() => this.customerNameInput().nativeElement.focus());
     this.form.reset();
+    this.incompleteDateKept.set(false);
     this.send({ page: 1, ...NO_FILTERS });
   }
 
@@ -356,7 +361,7 @@ export class OrdersComponent implements OnInit {
   }
 
   private send(query: OrderListQuery): void {
-    this.incompleteDateKept.set(false);
+    this.incompleteDateKept.update((kept) => kept && this.hasIncompleteDate());
     this.applied.set(query);
     this.loading.set(true);
     this.error.set(null);

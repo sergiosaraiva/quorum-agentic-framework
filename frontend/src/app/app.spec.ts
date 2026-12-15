@@ -320,13 +320,25 @@ describe('App (the create form above the list)', () => {
     expect([...el.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Try again')).toBe(true);
 
     await fillAndSubmitCreate();
-    createRequest().flush(order('9', 'Acme Ltd'), { status: 201, statusText: 'Created' });
+    const request = createRequest();
+    // While the create is in flight the user moves focus to the list's Try again, which the reload will remove. The form's
+    // success focus on Customer name must win: the list moves focus to Results only when the body would hold it.
+    const tryAgain = must(
+      [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Try again'),
+      'Try again',
+    );
+    tryAgain.focus();
+    expect(document.activeElement).toBe(tryAgain);
+
+    request.flush(order('9', 'Acme Ltd'), { status: 201, statusText: 'Created' });
     await settle();
     listRequest().flush(pageOf([order('9', 'Acme Ltd')], 1));
     await settle();
 
+    expect(tryAgain.isConnected).toBe(false);
     expect([...el.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Try again')).toBe(false);
     expect(document.activeElement).toBe(control(createForm(), 'Customer name'));
+    expect(document.activeElement).not.toBe(must(el.querySelector('app-orders h2'), 'results heading'));
   });
 
   it('AP-13 (60, RD-2): after an unknown outcome with focus on Create order, the reload moves focus nowhere', async () => {

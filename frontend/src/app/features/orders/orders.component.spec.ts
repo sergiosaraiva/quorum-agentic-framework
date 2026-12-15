@@ -1028,10 +1028,10 @@ describe('OrdersComponent', () => {
     await settle();
   }
 
-  async function refreshAndAnswer(): Promise<void> {
+  async function refreshAndAnswer(totalCount = 1): Promise<void> {
     fixture.componentInstance.refresh();
     await settle();
-    sent().flush(pageOf([order('1')]));
+    sent().flush(pageOf([order('1')], totalCount));
     await settle();
   }
 
@@ -1112,6 +1112,96 @@ describe('OrdersComponent', () => {
     control(FROM).dispatchEvent(new FocusEvent('blur'));
     await settle();
 
+    expect(bodyText()).not.toContain(NOT_APPLIED);
+  });
+
+  /** Refreshes with an incomplete date flagged, and answers with a page of 100 orders so that paging is offered. */
+  async function refreshedWithIncompleteDate(): Promise<void> {
+    await loaded([order('1')], 100);
+    flagBadInput(FROM);
+    await click(button(SEARCH));
+    fixture.componentInstance.refresh();
+    await settle();
+    sent().flush(pageOf([order('1')], 100));
+    await settle();
+    expect(bodyText()).toContain(NOT_APPLIED);
+  }
+
+  it('RF-14: after a refresh with an incomplete date, Next, Previous and Go to page 1 keep the hint, because their rows still ignore the date', async () => {
+    await refreshedWithIncompleteDate();
+
+    await click(button('Next'));
+    expect(bodyText()).toContain(NOT_APPLIED); // while the page loads
+    sent().flush(pageOf([order('2')], 100, 2));
+    await settle();
+    expect(bodyText()).toContain(NOT_APPLIED);
+
+    await click(button('Previous'));
+    sent().flush(pageOf([order('1')], 100));
+    await settle();
+    expect(bodyText()).toContain(NOT_APPLIED);
+
+    await click(button('Next'));
+    sent().flush(pageOf([], 100, 7)); // a page past the end
+    await settle();
+    await click(button('Go to page 1'));
+    sent().flush(pageOf([order('1')], 100));
+    await settle();
+    expect(bodyText()).toContain(NOT_APPLIED);
+  });
+
+  it('RF-15: after a refresh with an incomplete date, a 503 and Try again keep the hint', async () => {
+    await refreshedWithIncompleteDate();
+    await click(button('Next'));
+
+    failWith(sent(), 503, null);
+    await settle();
+    expect(buttons(TRY_AGAIN).length).toBe(1);
+    expect(bodyText()).toContain(NOT_APPLIED);
+
+    await click(button(TRY_AGAIN));
+    expect(bodyText()).toContain(NOT_APPLIED);
+    sent().flush(pageOf([order('2')], 100, 2));
+    await settle();
+    expect(bodyText()).toContain(NOT_APPLIED);
+  });
+
+  it('RF-16: Clear filters still removes the kept hint while the date input still reports badInput, and a later page shows none', async () => {
+    await loaded([order('1')], 100);
+    await type('Customer name', 'acme');
+    await click(button(SEARCH));
+    sent().flush(pageOf([order('1')], 100));
+    await settle();
+    flagBadInput(FROM);
+    await click(button(SEARCH));
+    await refreshAndAnswer(100);
+    expect(bodyText()).toContain(NOT_APPLIED);
+
+    await click(button(CLEAR));
+    sent().flush(pageOf([order('1')], 100));
+    await settle();
+    expect(bodyText()).not.toContain(NOT_APPLIED);
+
+    await click(button('Next'));
+    sent().flush(pageOf([order('2')], 100, 2));
+    await settle();
+    expect(bodyText()).not.toContain(NOT_APPLIED);
+  });
+
+  it('RF-17: a half-typed date with no refresh shows no hint when paging, and a page request ends the hint once the date is no longer incomplete', async () => {
+    await loaded([order('1')], 100);
+    await setBadInput(FROM, true);
+    await click(button('Next'));
+    sent().flush(pageOf([order('2')], 100, 2));
+    await settle();
+    expect(bodyText()).not.toContain(NOT_APPLIED);
+
+    await refreshAndAnswer(100);
+    expect(bodyText()).toContain(NOT_APPLIED);
+    Object.defineProperty(control(FROM), 'validity', { value: { badInput: false }, configurable: true }); // emptied by keyboard: no event
+    await click(button('Next'));
+    sent().flush(pageOf([order('2')], 100, 2));
+    await settle();
     expect(bodyText()).not.toContain(NOT_APPLIED);
   });
 

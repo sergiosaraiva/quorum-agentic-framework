@@ -25,7 +25,7 @@ Gaps: every question found by the S1 analysis is answered (`BQ-016` to `BQ-023`,
 
 ## Rungs ladder
 
-This slice defines its own ladder (guide, section 2); the `INDEX.md` Rung column and PR titles use it. R1 is the baseline already on `main`; R2 is currency and creator; R3 is create hardening and observability; R4 is the Angular create form. A close-out docs PR then sets `Done`. The table is under [Rungs](#rungs).
+This slice defines its own ladder (guide, section 2); the `INDEX.md` Rung column and PR titles use it. R1 is the baseline already on `main`; R2 is currency and creator; R3 is create hardening and observability; R4 is the Angular create form. A close-out PR then sets `Done`. The table is under [Rungs](#rungs).
 
 ## Acceptance criteria
 
@@ -154,7 +154,7 @@ Deferred:
 | Playwright journey, 320 px, axe, real Enter key | `TQ-032`, `OD-043` (`TQ-023`, `TQ-024`) | a Playwright rung |
 | Stricter name characters | `BQ-022` | on a recorded need |
 
-Close-out docs PR also fixes drift found by the baseline audit: the `README.md` "What is tested vs not" frontend row, the `VS-004` row in `docs/concepts/06-vertical-slices-and-planning.md`, the endpoint-rule excerpt in `docs/presentation/quorum-framework.md`, and the `VS-004` figures in `kb/chunks/QF-022-priority-scoring.md` (effort 2, priority 5.00; `INDEX.md` has 3 and 3.33). [Done 2026-12-15: all four are fixed in the close-out.]
+The close-out PR also fixes drift found by the baseline audit: the `README.md` "What is tested vs not" frontend row, the `VS-004` row in `docs/concepts/06-vertical-slices-and-planning.md`, the endpoint-rule excerpt in `docs/presentation/quorum-framework.md`, and the `VS-004` figures in `kb/chunks/QF-022-priority-scoring.md` (effort 2, priority 5.00; `INDEX.md` has 3 and 3.33). [Done 2026-12-15: all four are fixed in the close-out.]
 
 ## Carried items
 
@@ -175,13 +175,13 @@ Closure test of 2026-12-15 (guide, section 7, "Closing a slice"). The independen
 | Retention of `created_by` | Not blocking (`TQ-052`) | `BQ-029` (privacy-owner), `OD-046` | working assumption: kept as long as the order; answer before the first deployment holding real data |
 | Blank `NameIdentifier` in the limiter partition | Not blocking (`TQ-052`) | `TQ-049` | as built (`OD-026`); users with a blank `NameIdentifier` share one bucket, so one can use up the others' budget; not a bypass |
 | Rate and concurrency limits counted per process | Not blocking (`TQ-052`) | `TQ-050` | per-process counting is the working assumption; decide with the deployment target |
-| `!` in test projects (Immutable Rule 4) | Not blocking (`TQ-052`) | `TQ-036` | an open record with a working assumption (the rule applies, new test code avoids `!`) is not on the closed list (CL-5); the lines are in test projects only, and the record lists them; nobody has accepted them |
+| `!` in test projects (Immutable Rule 4) | Not blocking (`TQ-052`) | `TQ-036` | an open record with a working assumption (the rule applies, new test code avoids `!`) is not on the closed list (CL-5); the lines are in test projects only, and the record counts them; nobody has accepted them |
 | Per-caller rights to create | Not blocking (`TQ-052`) | `OD-040`, `BQ-021` | any authenticated caller with a usable subject claim may create, by decision (accepted risk, expires 2027-05-29); re-decided before non-staff identities can obtain tokens; a create-only role would attach at `orders-create` |
 | Deployment-side log redaction, and criterion 49 holding only at the shipped log levels | Not blocking (`TQ-052`) | `OD-027`, `OD-012` | the shipped levels are tested; redaction is deployment work (R3 accepted risk (a)) |
 | Duplicate drafts after an unknown outcome | Not blocking (`TQ-052`) | `OD-041` | accepted risk; the screen says to check the list before trying again |
 | Currency membership (ISO 4217) | Not blocking (`TQ-052`) | `OD-038` | only the three-letter shape is checked, by decision (`BQ-017`) |
 | Caller-entered total without order lines | Not blocking (`TQ-052`) | `OD-039` | accepted risk; bounds and two decimals are enforced (`BQ-020`); the `VS-002` pickup must resolve order lines first (`BQ-019`) |
-| `AUTH_TOKEN` is not wired, so a real create answers 401 until an identity provider is connected | Not blocking (`TQ-052`) | `TQ-024` (answered) | decided: R3 has no sign-in flow; the screen shows the 401 state (criterion 56) and the API's auth decision is unchanged |
+| `AUTH_TOKEN` is not wired, so a real create answers 401 until an identity provider is connected | Not blocking (`TQ-052`) | `TQ-024` (answered) | decided: `VS-004` R3 has no sign-in flow, and no slice adds one yet; the screen shows the 401 state (criterion 56) and the API's auth decision is unchanged |
 
 ## Design
 

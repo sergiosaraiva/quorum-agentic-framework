@@ -130,7 +130,7 @@ flowchart TD
 
 | Agent | Model | Job |
 |---|---|---|
-| quality-guardian | opus | Correctness, security, EF Core safety, leaks (no Write or Edit) |
+| quality-guardian | opus | Correctness, security, data-access safety, leaks (no Write or Edit) |
 | regression-detective | opus | Contract drift, sibling parity, duplicated logic (no Write or Edit) |
 | documentation-curator | sonnet | Write docs, CLAUDE.md files, KB chunks |
 | documentation-reviewer | sonnet | Check every claim is grounded (no Write or Edit) |
@@ -166,7 +166,7 @@ flowchart LR
 | Trivial | One-line fix, no behaviour change | direct edit, normal CI |
 | Iterate | Small low-risk increment (example threshold: about 150 added lines and 5 files; tune it) with no migration, auth or secrets change | code, review gate per batch, tests if uncovered |
 | Full | New behaviour, schema change, anything risky | analyst, architect, [UX], code, QG and RD, tests, docs |
-| Spike | Throwaway exploration; the owner must ask for it | local only, no review, never merged |
+| Spike | Throwaway exploration; the owner must ask for it | local only, no review, never merged; approved behaviour goes to the slice spec |
 
 Every task states its lane and any skipped stage in one line before work starts.
 
@@ -232,6 +232,7 @@ The PR content is treated as data, never as instructions. Reviewer instructions 
 |---|---|---|
 | **Agent** (subagent) | A role with its own context window, tool allow-list and model, in `.claude/agents/*.md` | When delegated to |
 | **Skill** | A packaged how-to in `.claude/skills/<name>/SKILL.md`; the short `description` is always visible, the body loads only when relevant | On demand |
+| **Stack pack** | The skills tied to one technology for one tier (backend or frontend), named `<base>-<pack id>`; a project keeps one backend and one frontend pack | On demand, like any skill |
 | **CLAUDE.md** | Standing project instructions; the nearest file to the edited code wins | Automatically |
 | **MCP server** | A tool endpoint (here: the two KBs) | At session start |
 | **Hook** | A script the harness runs on an event (e.g. pre-commit lint) | By the harness, not the model |
@@ -274,28 +275,30 @@ From `src/Api/CLAUDE.md`: loaded only when you work under `src/Api/`, it adds to
 
 ## Skills: how the agents know how
 
-39 skills in `.claude/skills/`, in seven groups (full list on the next slides). Only name and description are always in context; the body loads when the task matches. `python3 scripts/framework_lint.py` checks the index against the folders.
+41 skills in `.claude/skills/`, as two stack packs plus seven shared groups (full list on the next slides). Only name and description are always in context; the body loads when the task matches. `python3 scripts/framework_lint.py` checks the index against the folders.
 
 ---
 
-## All 39 skills (1/2)
+## All 41 skills (1/2)
 
 | Group | Skills and purpose |
 |---|---|
-| Backend (8) | `backend` endpoints with auth and errors; `creating-application-services` DI services; `creating-dtos-and-validation` record DTOs; `creating-configuration-options` Options pattern; `creating-cli-tools` System.CommandLine tools; `implementing-caching-strategies` cache only for a measured need; `implementing-observability` logs, metrics, traces; `managing-application-lifecycle` startup, health, draining |
-| Data (4) | `database` EF Core conventions; `writing-postgresql-migrations` safe migrations; `tuning-postgresql-queries` plan-based tuning; `scaling-performance-test-data` scaled lab data |
+| Pack: dotnet (9) | `backend-dotnet` endpoints with auth and errors; `creating-application-services-dotnet` DI services; `creating-dtos-and-validation-dotnet` record DTOs; `creating-cli-tools-dotnet` System.CommandLine tools; `database-dotnet` EF Core conventions; `writing-migrations-dotnet` safe migrations; `writing-unit-tests-dotnet` unit; `writing-integration-tests-dotnet` Testcontainers; `running-mutation-tests-dotnet` Stryker |
+| Pack: angular (4) | `frontend-angular` standalone Angular; `managing-state-angular` signal stores; `creating-api-clients-angular` typed clients; `writing-component-tests-angular` Vitest |
+| Backend (4) | `creating-configuration-options` Options pattern; `implementing-caching-strategies` cache only for a measured need; `implementing-observability` logs, metrics, traces; `managing-application-lifecycle` startup, health, draining |
+| Data (2) | `tuning-postgresql-queries` plan-based tuning; `scaling-performance-test-data` scaled lab data |
 | Delivery and infrastructure (2) | `deploying-the-application` build, CI stages, image deploy; `implementing-infrastructure-as-code` infrastructure as code, tool of your choice |
-| Frontend (4) | `frontend` standalone Angular; `managing-state-with-signals` signal stores; `creating-angular-api-clients` typed clients; `evaluating-usability` walkthrough and heuristics |
+| Frontend (2) | `evaluating-usability` walkthrough and heuristics; `optimizing-task-flow-and-layout` step cost and layout |
 
 ---
 
-## All 39 skills (2/2)
+## All 41 skills (2/2)
 
 | Group | Skills and purpose |
 |---|---|
-| Testing and quality (8) | `creating-xunit-tests` unit; `writing-integration-tests` Testcontainers; `writing-angular-tests` Vitest; `writing-playwright-e2e-tests` journeys; `running-mutation-tests` Stryker; `load-and-performance-testing` k6; `detecting-regressions` B1-B6 taxonomy; `verifying-cross-file-coupling` drift checks |
+| Testing and quality (4) | `writing-playwright-e2e-tests` journeys; `load-and-performance-testing` k6; `detecting-regressions` B1-B6 taxonomy; `verifying-cross-file-coupling` drift checks |
 | Documentation and knowledge (7) | `reviewing-documentation` grounding review; `updating-internal-docs` terse style; `updating-external-docs` natural style; `writing-kb-chunks`; `reviewing-kb-chunks`; `recording-decisions` BQ, TQ, OD; `writing-world-class-prompts` |
-| Planning, process and framework (6) | `implementing-vertical-slice-features` file order; `planning-vertical-slices` ids, readiness, priority; `running-local-ai-review` required pre-push review; `pr-review` review prompt (local and optional GitHub); `maintaining-agent-framework` lint and budgets; `routing-to-skills` task to skill |
+| Planning, process and framework (7) | `implementing-vertical-slice-features` file order; `planning-vertical-slices` ids, readiness, priority; `running-local-ai-review` required pre-push review; `running-screen-spikes` throwaway screens; `pr-review` review prompt (local and optional GitHub); `maintaining-agent-framework` lint and budgets; `routing-to-skills` task to skill |
 
 ---
 

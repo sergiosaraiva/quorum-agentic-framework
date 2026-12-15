@@ -56,8 +56,11 @@ jobs:
         with:
           python-version: "3.12"
       # Lints .claude/ (falls back to claude-staging/ with a notice until you move it).
-      - name: Framework lint (agent and skill frontmatter, names, index, sizes)
+      - name: Framework lint (frontmatter, names, index, sizes, skills, CLAUDE.md map, paths)
         run: python3 scripts/framework_lint.py
+      # Stored docs cite a path plus an anchor, never a line number (_SHARED-PATTERNS.md, Citation Format).
+      - name: Line-number citations in docs
+        run: python3 scripts/check_line_cites.py
       - name: KB lint (chunks and Q&A records)
         run: python3 scripts/kb/check_chunks.py
       - name: KB tooling tests

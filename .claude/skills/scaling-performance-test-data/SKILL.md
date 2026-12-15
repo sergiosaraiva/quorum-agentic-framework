@@ -5,7 +5,7 @@ description: Builds, scales and verifies a PostgreSQL lab dataset for performanc
 
 # Scaling Performance Test Data
 
-Feeds `tuning-postgresql-queries`. Functional fixtures belong to `writing-integration-tests`; load scripts to `load-and-performance-testing`.
+Feeds `tuning-postgresql-queries`. Functional fixtures belong to `writing-integration-tests-dotnet`; load scripts to `load-and-performance-testing`.
 
 ## Quick Reference
 
@@ -88,4 +88,4 @@ JOIN tmp_customer_rank c USING (rn);
 
 ## Related Skills
 
-`tuning-postgresql-queries`, `database`, `writing-integration-tests`, `load-and-performance-testing`.
+`tuning-postgresql-queries`, `database-dotnet`, `writing-integration-tests-dotnet`, `load-and-performance-testing`.

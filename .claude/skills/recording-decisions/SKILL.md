@@ -58,6 +58,7 @@ Status flow: `open` -> `answered` (a question answered) or `decided` (an owner d
 | When | In the session the answer is given |
 | Where | Update the existing record; else create one with the next free id. Before the first push run `python3 scripts/kb/check_chunks.py --against origin/main` (and per sibling branch; fetch first): a warning means a colliding new id or a retitled record; renumber only a new record (the later branch). Without Bash (`requirements-analyst`, `solution-architect`) list both runs as `probe_requests` (`command`, `expected`); the session runs them (`_SHARED-PATTERNS.md` Subagent Limits) |
 | Who | An agent whose role includes records (`requirements-analyst`, `solution-architect`, `documentation-curator`) writes it itself. Every other agent, and every read-only agent, returns `questions_to_record` (kind, question, decider, recommended option) in its final message; the calling session or `documentation-curator` writes the record |
+| Record or decide | Whether a choice becomes an `open` record or a default stated where the work lives, what is never defaulted, confirmations, one answer closing other records, the supersession sweep: [`reference/record-or-decide.md`](reference/record-or-decide.md) |
 | Duplicates | Search first; update, or close and supersede; never silently overwrite |
 | Attribution | Decider role, date, who gave the answer |
 | Review ids | A review finding id (`SEC-001`, `RD-1`) is not stable. Cite the record id everywhere; the finding id may appear once, in History, as origin |
@@ -65,7 +66,7 @@ Status flow: `open` -> `answered` (a question answered) or `decided` (an owner d
 
 ## Flag is not ask
 
-"Flag it" and "do not guess" mean: record the item (record, PR description, deferred list) and carry on with unblocked work. Ask the user only when blocked on a decision that is theirs: product behaviour where KB and spec conflict or are silent, a scope change, or a destructive or outward-facing action the request did not cover. A subagent cannot ask: it returns the open items to the calling session. A question that belongs to another role is recorded with that `decider`, not asked. When a stop is warranted, finish all unblocked work, then ask every open item in one batched round, recommended option first.
+Owner of the rule: root `CLAUDE.md` Working Style ("Act by default" says when to ask; "Flag is not ask", "Batch questions"). A subagent cannot ask: it returns the open items to the calling session. A question that belongs to another role is recorded with that `decider`, not asked.
 
 ## Anti-patterns
 

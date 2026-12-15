@@ -1,4 +1,6 @@
 """Tests for scripts/framework_lint.py. Run: python3 -m unittest discover -s scripts/tests"""
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -9,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import framework_lint as fl  # noqa: E402
 
+ISOLATED_GIT = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}  # the developer's global config must not apply
 GOOD_AGENT = "---\nname: {n}\ndescription: Does a thing\nmodel: sonnet\ntools: Read, Grep\n---\n\n# Body\n"
 GOOD_SKILL = "---\nname: {n}\ndescription: Does a thing\n---\n\n# Body\n"
 INDEX = "# Index\n\n| Skill | Purpose | Used by |\n|---|---|---|\n{rows}"
@@ -115,6 +118,13 @@ class LintTests(unittest.TestCase):
             root = build(Path(tmp) / ".claude", {"a": "# broken\n", "b": GOOD_AGENT.format(n="b")}, {})
             r = fl.lint(root, only={(root / "agents" / "b.md").resolve()})
             self.assertEqual(r.errors, [])
+
+
+def setUpModule():
+    """The temporary repositories must not depend on the developer's git configuration (signing, hooks path, init branch)."""
+    patcher = mock.patch.dict(os.environ, {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull})
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
 
 
 class ParserTests(unittest.TestCase):
@@ -636,6 +646,477 @@ class SliceIndexTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = build(Path(tmp) / ".claude", {"a": GOOD_AGENT.format(n="a")}, {"s": GOOD_SKILL.format(n="s")})
             self.assertEqual(fl.lint(root).errors, [])
+
+
+class PackSectionTests(unittest.TestCase):
+    """Check 1 (OD-044): `## Pack: <id> (<tier>)` sections of SKILL-INDEX.md. Fixtures only, never the live index."""
+
+    HEAD = "# Index\n\n## Other\n\n| Skill | Purpose | Used by |\n|---|---|---|\n| plain | x | y |\n\n"
+
+    def pack_errors(self, pack_text, skills=("plain", "backend-dotnet")):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = build(Path(tmp) / ".claude", {}, {n: GOOD_SKILL.format(n=n) for n in skills})
+            (root / "skills" / "SKILL-INDEX.md").write_text(self.HEAD + pack_text, encoding="utf-8")
+            return fl.lint(root).errors
+
+    @staticmethod
+    def section(heading="## Pack: dotnet (backend)", *names):
+        rows = "".join(f"| {n} | x | y |\n" for n in names)
+        return f"{heading}\n\nPaths: `src/`. Verify: `make test`\n\n| Skill | Purpose | Used by |\n|-------|---------|---------|\n{rows}"
+
+    def test_good_pack_section_passes(self):
+        self.assertEqual(self.pack_errors(self.section("## Pack: dotnet (backend)", "backend-dotnet")), [])
+
+    def test_backticked_names_and_a_second_pack_pass(self):
+        text = self.section("## Pack: dotnet (backend)", "`backend-dotnet`") + "\n" + self.section("## Pack: angular (frontend)", "frontend-angular")
+        self.assertEqual(self.pack_errors(text, ("plain", "backend-dotnet", "frontend-angular")), [])
+
+    def test_skill_in_pack_section_without_the_suffix_is_an_error(self):
+        errors = self.pack_errors(self.section("## Pack: dotnet (backend)", "backend-dotnet", "plain"))
+        self.assertTrue(any("'plain'" in e and "does not end in '-dotnet'" in e for e in errors), errors)
+
+    def test_suffixed_skill_missing_from_its_section_is_an_error(self):
+        errors = self.pack_errors(self.section("## Pack: dotnet (backend)"), ("plain", "backend-dotnet"))
+        self.assertTrue(any("'backend-dotnet'" in e and "not listed in the 'Pack: dotnet' section" in e for e in errors), errors)
+
+    def test_suffixed_skill_listed_in_another_section_is_still_missing_from_its_pack(self):
+        errors = self.pack_errors(self.section("## Pack: dotnet (backend)") + self.section("## Pack: angular (frontend)", "backend-dotnet"),
+                                  ("backend-dotnet",))
+        self.assertTrue(any("not listed in the 'Pack: dotnet' section" in e for e in errors), errors)
+        self.assertTrue(any("does not end in '-angular'" in e for e in errors), errors)
+
+    def test_malformed_headings_are_errors(self):
+        for heading in ("## Pack: DotNet (backend)", "## Pack: dotnet", "## Pack: dotnet (data)", "## Pack: dotnet(backend)",
+                        "## pack: dotnet (backend)", "## Pack: dot-net (backend)", "## Pack:  dotnet (backend)"):
+            errors = self.pack_errors(self.section(heading, "backend-dotnet"))
+            self.assertTrue(any("malformed pack heading" in e for e in errors), (heading, errors))
+
+    def test_malformed_heading_ends_the_previous_section_and_its_table_is_not_read(self):
+        text = self.section("## Pack: dotnet (backend)", "backend-dotnet") + self.section("## Pack: Angular (frontend)", "whatever")
+        errors = self.pack_errors(text)
+        self.assertEqual(sum("malformed pack heading" in e for e in errors), 1, errors)
+        self.assertFalse(any("whatever" in e and "does not end" in e for e in errors), errors)
+
+    def test_section_ends_at_the_next_heading(self):
+        text = self.section("## Pack: dotnet (backend)", "backend-dotnet") + "\n## Later\n\n| Skill | Purpose | Used by |\n|--|--|--|\n| plain | x | y |\n"
+        self.assertEqual(self.pack_errors(text), [])
+
+    def test_headings_that_merely_start_with_pack_are_not_pack_sections(self):
+        text = (self.section("## Pack: dotnet (backend)", "backend-dotnet")
+                + "\n## Packaging\n\n| Skill | Purpose | Used by |\n|--|--|--|\n| plain | x | y |\n"
+                + "\n## Package layout\n\n| Skill | Purpose | Used by |\n|--|--|--|\n| plain | x | y |\n")
+        self.assertEqual(self.pack_errors(text), [])
+
+    def test_section_ends_at_a_deeper_heading_and_its_non_pack_row_is_not_read(self):
+        text = (self.section("## Pack: dotnet (backend)", "backend-dotnet")
+                + "\n### Notes\n\n| Skill | Purpose | Used by |\n|--|--|--|\n| plain | x | y |\n")
+        self.assertEqual(self.pack_errors(text), [])
+        for level in ("#", "###", "####", "#####", "######"):
+            text = (self.section("## Pack: dotnet (backend)", "backend-dotnet")
+                    + f"\n{level} Notes\n\n| Skill | Purpose | Used by |\n|--|--|--|\n| plain | x | y |\n")
+            self.assertEqual(self.pack_errors(text), [], level)
+
+    def test_pack_section_must_open_with_paths_and_verify(self):
+        def errors_for(body):
+            text = "## Pack: dotnet (backend)\n" + body + "| Skill | Purpose | Used by |\n|--|--|--|\n| backend-dotnet | x | y |\n"
+            return [e for e in self.pack_errors(text) if "Paths:" in e]
+        self.assertEqual(errors_for("\nPaths: `src/`. Verify: `make test`\n\n"), [])
+        self.assertEqual(errors_for("Paths: `src/`. Verify: `make test`\n\n"), [])  # no blank line after the heading
+        for body in ("\n", "\nSome intro text.\n\n", "\nPaths: `src/`.\n\n", "\nVerify: `make test`\n\n",
+                     "\n Paths: `src/`. Verify: `make test`\n\n", "\npaths: `src/`. verify: `make test`\n\n"):
+            errors = errors_for(body)
+            self.assertEqual(len(errors), 1, (body, errors))
+            self.assertIn("'dotnet'", errors[0])
+
+    def test_pack_section_without_a_paths_line_is_an_error_at_the_end_of_the_file_and_before_a_heading(self):
+        for text in ("## Pack: dotnet (backend)\n", "## Pack: dotnet (backend)\n\n\n", "## Pack: dotnet (backend)\n\n## Later\n"):
+            errors = [e for e in self.pack_errors(text, ("plain",)) if "Paths:" in e]
+            self.assertEqual(len(errors), 1, (text, errors))
+
+    def test_each_pack_section_needs_its_own_paths_line(self):
+        good = "## Pack: angular (frontend)\n\nPaths: `frontend/`. Verify: `npm test`\n\n"
+        bad = "## Pack: dotnet (backend)\n\nbody\n\n"
+        errors = [e for e in self.pack_errors(bad + good, ("plain",)) if "Paths:" in e]
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("'dotnet'", errors[0])
+        errors = [e for e in self.pack_errors(good + bad, ("plain",)) if "Paths:" in e]
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("'dotnet'", errors[0])
+
+    def test_index_without_pack_sections_is_unaffected(self):
+        self.assertEqual(self.pack_errors("", ("plain",)), [])
+
+    def test_pack_heading_typos_are_errors_at_any_level_and_spelling(self):
+        for heading in ("## Packs: dotnet (backend)", "### Pack: angular (frontend)", "# Pack: dotnet (backend)", "## PACKS",
+                        "## Pack", "##Pack: dotnet (backend)", "#### packs: dotnet (backend)", "## Pack - dotnet (backend)"):
+            errors = self.pack_errors(self.section(heading, "backend-dotnet"))
+            self.assertTrue(any("malformed pack heading" in e for e in errors), (heading, errors))
+
+    def test_a_malformed_deeper_pack_heading_ends_the_section_and_its_table_is_not_read(self):
+        text = self.section("## Pack: dotnet (backend)", "backend-dotnet") + "\n### Pack: angular (frontend)\n\n| Skill | Purpose | Used by |\n|--|--|--|\n| whatever | x | y |\n"
+        errors = self.pack_errors(text)
+        self.assertEqual(sum("malformed pack heading" in e for e in errors), 1, errors)
+        self.assertFalse(any("whatever" in e and "does not end" in e for e in errors), errors)
+
+    def test_skill_for_a_known_pack_with_no_parsed_section_is_an_error(self):
+        # `## Packs: dotnet (backend)` is not parsed, so the dotnet skill folder has no section: both errors appear.
+        errors = self.pack_errors(self.section("## Packs: dotnet (backend)", "backend-dotnet"))
+        self.assertTrue(any("malformed pack heading" in e for e in errors), errors)
+        self.assertTrue(any("'backend-dotnet'" in e and "has no well-formed '## Pack: dotnet" in e for e in errors), errors)
+
+    def test_index_with_no_pack_sections_and_a_pack_suffixed_skill_is_an_error(self):
+        errors = self.pack_errors("", ("plain", "backend-dotnet", "frontend-angular"))
+        self.assertTrue(any("'backend-dotnet'" in e and "no well-formed '## Pack: dotnet" in e for e in errors), errors)
+        self.assertTrue(any("'frontend-angular'" in e and "no well-formed '## Pack: angular" in e for e in errors), errors)
+
+    def test_only_the_pack_without_a_section_is_flagged_by_the_safety_net(self):
+        text = self.section("## Pack: dotnet (backend)", "backend-dotnet")
+        errors = self.pack_errors(text, ("plain", "backend-dotnet", "frontend-angular"))
+        self.assertFalse(any("'backend-dotnet'" in e for e in errors), errors)
+        self.assertTrue(any("'frontend-angular'" in e and "no well-formed '## Pack: angular" in e for e in errors), errors)
+
+    def test_skill_without_a_known_pack_suffix_is_not_flagged_by_the_safety_net(self):
+        text = "## More\n\n| Skill | Purpose | Used by |\n|--|--|--|\n| writing-things | x | y |\n"
+        self.assertEqual(self.pack_errors(text, ("plain", "writing-things")), [])
+
+
+class RetiredNameTests(unittest.TestCase):
+    """Check 2: retired skill names (RETIRED_SKILLS) in agents/ and skills/."""
+
+    def retired_errors(self, agent_body="", skill_body="", index_rows=None):
+        agent_text = GOOD_AGENT.format(n="a") + agent_body
+        skill_text = GOOD_SKILL.format(n="s-dotnet") + skill_body
+        with tempfile.TemporaryDirectory() as tmp:
+            root = build(Path(tmp) / ".claude", {"a": agent_text}, {"s-dotnet": skill_text}, index_rows)
+            return [e for e in fl.lint(root).errors if "retired skill name" in e]
+
+    def test_backticked_hyphenated_name_is_an_error_naming_the_replacement(self):
+        errors = self.retired_errors(agent_body="Load `creating-xunit-tests` first.\n")
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("'creating-xunit-tests'", errors[0])
+        self.assertIn("'writing-unit-tests-dotnet'", errors[0])
+
+    def test_retired_name_in_a_skill_file_is_an_error(self):
+        self.assertEqual(len(self.retired_errors(skill_body="See `managing-state-with-signals`.\n")), 1)
+
+    def test_retired_path_is_an_error_for_plain_and_hyphenated_names(self):
+        for old, new in (("backend", "backend-dotnet"), ("frontend", "frontend-angular"), ("writing-angular-tests", "writing-component-tests-angular")):
+            errors = self.retired_errors(agent_body=f"Read .claude/skills/{old}/SKILL.md before editing.\n")
+            self.assertEqual(len(errors), 1, (old, errors))
+            self.assertIn(f"use {new!r}", errors[0])
+
+    def test_path_of_the_new_name_is_not_flagged(self):
+        self.assertEqual(self.retired_errors(agent_body="Read .claude/skills/backend-dotnet/SKILL.md and `backend-dotnet`.\n"), [])
+
+    def test_prose_and_backticked_plain_words_are_not_flagged(self):
+        body = "The backend and the frontend share a database. CI job `backend` runs first; `frontend` and `database` too.\n"
+        self.assertEqual(self.retired_errors(agent_body=body, skill_body=body), [])
+
+    def test_plain_word_in_an_index_table_first_column_is_an_error(self):
+        errors = self.retired_errors(index_rows=["s-dotnet", "backend", "`database`"])
+        self.assertEqual(len(errors), 2, errors)
+        self.assertTrue(any("'backend'" in e and "'backend-dotnet'" in e for e in errors), errors)
+
+    def test_backticked_hyphenated_name_in_an_index_first_column_is_reported_once(self):
+        self.assertEqual(len(self.retired_errors(index_rows=["s-dotnet", "`creating-cli-tools`"])), 1)
+
+    def test_stray_backtick_earlier_on_the_line_does_not_hide_the_name(self):
+        errors = self.retired_errors(agent_body="A stray ` tick, then `creating-xunit-tests` and ``writing-angular-tests``.\n")
+        self.assertEqual(len(errors), 2, errors)
+
+    def test_longer_name_containing_a_retired_name_is_not_flagged(self):
+        self.assertEqual(self.retired_errors(agent_body="`creating-cli-tools-dotnet` and `my-creating-cli-tools`.\n"), [])
+
+    def test_one_error_per_line_and_name(self):
+        errors = self.retired_errors(agent_body="`creating-cli-tools` and `creating-cli-tools` and `writing-integration-tests`.\n")
+        self.assertEqual(len(errors), 2, errors)
+
+    def test_hyphenated_name_without_backticks_is_an_error(self):
+        for body in ("Use creating-xunit-tests for tests.\n", "route -> creating-cli-tools\n", "(writing-angular-tests)\n",
+                     "Run creating-cli-tools.\n", "skill: creating-dtos-and-validation, then more\n"):
+            self.assertEqual(len(self.retired_errors(agent_body=body)), 1, body)
+
+    def test_unbackticked_name_in_a_description_is_an_error(self):
+        agent = GOOD_AGENT.format(n="a").replace("Does a thing", "Uses creating-xunit-tests when testing")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = build(Path(tmp) / ".claude", {"a": agent}, {"s-dotnet": GOOD_SKILL.format(n="s-dotnet")})
+            errors = [e for e in fl.lint(root).errors if "retired skill name" in e]
+        self.assertEqual(len(errors), 1, errors)
+
+    def test_unbackticked_successor_and_embedded_names_are_not_flagged(self):
+        body = "creating-cli-tools-dotnet, writing-angular-tests-v2, my-creating-cli-tools, creating-cli-tools_x, writing-integration-tests-dotnet.\n"
+        self.assertEqual(self.retired_errors(agent_body=body), [])
+
+    def test_stack_neutral_wording_is_exempt(self):
+        for body in ("Load the chosen pack's backend skill.\n", "Use the pack's database skill.\n",
+                     "Route to the database skill of the selected pack.\n", "Load the frontend skill of the chosen pack.\n",
+                     "Use the BACKEND SKILL OF THE chosen pack.\n"):
+            self.assertEqual(self.retired_errors(agent_body=body), [], body)
+
+    def test_stack_neutral_exemption_is_narrow(self):
+        for body in ("See the database skill.\n", "See the database skill. The pack's other skills apply.\n",
+                     "Load the pack backend skill.\n", "Load the packs backend skill.\n", "Use the pack's skill, then the backend skill.\n",
+                     "Load the backend skill of theirs.\n", "Load the backend skill off the pack.\n", "Load skill `backend` of the pack.\n",
+                     "Load the pack's backend skill and the database skill.\n",
+                     "The Pack's `backend` skill applies.\n", "Apply the database skill of the template for naming.\n",
+                     "Use the backend skill of the framework.\n", "Load `backend` skill of the dotnet pack.\n"):
+            errors = self.retired_errors(agent_body=body)
+            self.assertEqual(len(errors), 1, (body, errors))
+        # The " of the" tail must reach "pack" within three words: three is exempt, four is flagged.
+        self.assertEqual(self.retired_errors(agent_body="the backend skill of the one two three pack.\n"), [])
+        errors = self.retired_errors(agent_body="the backend skill of the one two three four pack.\n")
+        self.assertEqual(len(errors), 1, errors)
+
+    def test_plain_word_phrased_as_a_skill_reference_is_an_error(self):
+        for body, old in (("Load the `backend` skill.\n", "backend"), ("Load the backend skill.\n", "backend"),
+                          ("Load skill `database` first.\n", "database"), ("See the database skill.\n", "database"),
+                          ("The Frontend Skill applies.\n", "frontend"), ("the `frontend` skill\n", "frontend"),
+                          ("Use the BACKEND SKILL.\n", "backend")):
+            errors = self.retired_errors(agent_body=body)
+            self.assertEqual(len(errors), 1, (body, errors))
+            self.assertIn(f"retired skill name {old!r}", errors[0])
+            self.assertIn(f"use {fl.RETIRED_SKILLS[old]!r}", errors[0])
+
+    def test_plain_word_skill_reference_in_a_skill_file_is_an_error(self):
+        self.assertEqual(len(self.retired_errors(skill_body="// see the database skill\n")), 1)
+
+    def test_plain_word_prose_and_successor_skill_names_are_not_flagged(self):
+        body = ("Use the backend. The skills of the frontend and the database matter.\n"
+                "CI job `backend` and job `frontend`; `backend-dotnet` skill and the database-dotnet skill.\n"
+                "Read skill backend notes. my-backend skill. backend skills differ.\n")
+        self.assertEqual(self.retired_errors(agent_body=body), [])
+
+    def test_skills_path_with_or_without_the_claude_prefix_is_an_error(self):
+        for body in ("Read skills/backend/SKILL.md\n", "Read .claude/skills/database/SKILL.md\n",
+                     "see ../skills/writing-angular-tests/x.md\n", "claude-staging/skills/frontend/SKILL.md\n"):
+            self.assertEqual(len(self.retired_errors(agent_body=body)), 1, body)
+
+    def test_skills_path_of_a_new_or_unrelated_name_is_not_flagged(self):
+        body = "skills/backend-dotnet/SKILL.md, myskills/backend/x, skills/backend.md, src/skills/other/\n"
+        self.assertEqual(self.retired_errors(agent_body=body), [])
+
+    def test_retired_name_in_an_agent_skills_frontmatter_list_is_an_error(self):
+        for fm in ("skills:\n  - backend\n  - evaluating-usability\n", "skills:\n  - creating-xunit-tests\n",
+                   "skills: [database, evaluating-usability]\n", "skills: frontend, evaluating-usability\n",
+                   "skills:\n  - 'writing-angular-tests'\n"):
+            agent = GOOD_AGENT.format(n="a").replace("tools: Read, Grep\n", "tools: Read, Grep\n" + fm)
+            with tempfile.TemporaryDirectory() as tmp:
+                root = build(Path(tmp) / ".claude", {"a": agent}, {"s-dotnet": GOOD_SKILL.format(n="s-dotnet")})
+                errors = [e for e in fl.lint(root).errors if "retired skill name" in e]
+            self.assertEqual(len(errors), 1, (fm, errors))
+
+    def test_retired_name_in_a_skill_file_skills_frontmatter_is_an_error(self):
+        skill = GOOD_SKILL.format(n="s-dotnet").replace("description: Does a thing\n", "description: Does a thing\nskills:\n  - backend\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = build(Path(tmp) / ".claude", {"a": GOOD_AGENT.format(n="a")}, {"s-dotnet": skill})
+            errors = [e for e in fl.lint(root).errors if "retired skill name" in e]
+        self.assertEqual(len(errors), 1, errors)
+
+    def test_valid_skills_frontmatter_and_plain_word_outside_it_are_not_flagged(self):
+        agent = GOOD_AGENT.format(n="a").replace("tools: Read, Grep\n", "tools: Read, Grep\nskills:\n  - backend-dotnet\n  - evaluating-usability\n")
+        agent += "name: backend\n- backend\n"  # after the frontmatter: prose, not a skills list
+        with tempfile.TemporaryDirectory() as tmp:
+            root = build(Path(tmp) / ".claude", {"a": agent}, {"s-dotnet": GOOD_SKILL.format(n="s-dotnet")})
+            errors = [e for e in fl.lint(root).errors if "retired skill name" in e]
+        self.assertEqual(errors, [])
+
+    def test_every_retired_name_has_a_distinct_replacement_that_is_not_retired(self):
+        self.assertEqual(len(fl.RETIRED_SKILLS), 13)
+        self.assertEqual(len(set(fl.RETIRED_SKILLS.values())), 13)
+        self.assertFalse(set(fl.RETIRED_SKILLS) & set(fl.RETIRED_SKILLS.values()))
+
+
+ROOT_GUIDE = "# Guide\n\n## Multi-CLAUDE.md Map\n\n| File | Layer |\n|---|---|\n{rows}\n## Next\n"
+
+
+def agent_with(extra: str) -> str:
+    return GOOD_AGENT.format(n="a").replace("---\n\n#", extra + "---\n\n#", 1)
+
+
+class RepoChecksBase(unittest.TestCase):
+    """A throwaway repository: <tmp>/CLAUDE.md beside <tmp>/.claude/{agents,skills}."""
+
+    def lint_repo(self, files: dict[str, str], agent: str | None = None, root_guide: str | None = None, strict=False):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            build(repo / ".claude", {"a": agent or GOOD_AGENT.format(n="a")}, {"s": GOOD_SKILL.format(n="s")})
+            if root_guide is not None:
+                (repo / "CLAUDE.md").write_text(root_guide, encoding="utf-8")
+            for rel, text in files.items():
+                (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+                (repo / rel).write_text(text, encoding="utf-8")
+            return fl.lint(repo / ".claude", strict)
+
+
+class AgentSkillsTests(RepoChecksBase):
+    def test_a_listed_skill_without_a_folder_is_an_error(self):
+        r = self.lint_repo({}, agent_with("skills:\n  - s\n  - ghost\n"))
+        self.assertEqual(len([e for e in r.errors if "ghost" in e]), 1, r.errors)
+        self.assertFalse(any("'s'" in e for e in r.errors))
+
+    def test_a_skill_folder_without_skill_md_is_an_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = build(Path(tmp) / ".claude", {"a": agent_with("skills: [s, hollow]\n")}, {"s": GOOD_SKILL.format(n="s")})
+            (root / "skills" / "hollow").mkdir()
+            errors = [e for e in fl.lint(root).errors if "hollow" in e and "does not exist" in e]
+        self.assertEqual(len(errors), 1, errors)
+
+    def test_existing_skills_in_list_and_string_forms_pass(self):
+        for extra in ("skills:\n  - s\n", "skills: [s]\n", "skills: s\n"):
+            with self.subTest(extra=extra):
+                self.assertEqual(self.lint_repo({}, agent_with(extra)).errors, [])
+
+
+class ClaudeMapTests(RepoChecksBase):
+    def map_errors(self, files, rows, guide=ROOT_GUIDE):
+        return [e for e in self.lint_repo(files, root_guide=guide.format(rows=rows)).errors if "Multi-CLAUDE.md Map" in e]
+
+    def test_a_claude_md_missing_from_the_map_is_an_error(self):
+        errors = self.map_errors({"src/CLAUDE.md": "x"}, "| `kb/CLAUDE.md` | kb |\n")
+        self.assertTrue(any("src/CLAUDE.md is not listed" in e for e in errors), errors)
+
+    def test_a_listed_file_that_does_not_exist_is_an_error(self):
+        errors = self.map_errors({}, "| [`ghost/CLAUDE.md`](ghost/CLAUDE.md) | x |\n")
+        self.assertTrue(any("ghost/CLAUDE.md but the file does not exist" in e for e in errors), errors)
+
+    def test_a_complete_map_passes_with_links_and_several_files_in_one_cell(self):
+        files = {"src/CLAUDE.md": "x", "kb/CLAUDE.md": "x", "q/CLAUDE.md": "x"}
+        rows = "| [`src/CLAUDE.md`](src/CLAUDE.md) | a |\n| `kb/CLAUDE.md`, `q/CLAUDE.md` | b |\n"
+        self.assertEqual(self.map_errors(files, rows), [])
+
+    def test_a_file_named_only_in_a_later_column_does_not_count_as_listed(self):
+        errors = self.map_errors({"src/CLAUDE.md": "x"}, "| note | `src/CLAUDE.md` |\n")
+        self.assertTrue(any("src/CLAUDE.md is not listed" in e for e in errors), errors)
+
+    def test_a_missing_map_section_is_an_error(self):
+        r = self.lint_repo({}, root_guide="# Guide\n")
+        self.assertTrue(any("no '## Multi-CLAUDE.md Map' section" in e for e in r.errors), r.errors)
+
+    def test_claude_md_under_node_modules_and_worktrees_is_not_a_framework_file(self):
+        files = {"node_modules/pkg/CLAUDE.md": "x", ".claude/worktrees/w/CLAUDE.md": "x"}
+        self.assertEqual(self.map_errors(files, ""), [])
+
+    def test_skipped_without_the_root_claude_md_as_in_the_hooks_partial_copy(self):
+        r = self.lint_repo({"src/CLAUDE.md": "x"}, root_guide=None)
+        self.assertEqual(r.errors, [])
+
+    def test_untracked_files_in_a_git_checkout_count_and_caller_git_variables_are_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            env = {**{k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, **ISOLATED_GIT}
+            subprocess.run(["git", "init", "-q", str(repo)], check=True, env=env)
+            subprocess.run(["git", "-C", str(repo), "config", "core.excludesFile", os.devnull], check=True, env=env)
+            build(repo / ".claude", {"a": GOOD_AGENT.format(n="a")}, {"s": GOOD_SKILL.format(n="s")})
+            (repo / "CLAUDE.md").write_text(ROOT_GUIDE.format(rows=""), encoding="utf-8")
+            (repo / "new").mkdir()
+            (repo / "new" / "CLAUDE.md").write_text("x", encoding="utf-8")
+            (repo / ".gitignore").write_text("ignored/\n", encoding="utf-8")
+            (repo / "ignored").mkdir()
+            (repo / "ignored" / "CLAUDE.md").write_text("x", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"GIT_DIR": str(repo / "nowhere"), "GIT_INDEX_FILE": str(repo / "nowhere")}):
+                errors = [e for e in fl.lint(repo / ".claude").errors if "Multi-CLAUDE.md Map" in e]
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("new/CLAUDE.md", errors[0])
+
+
+class RepoFilesTests(unittest.TestCase):
+    def test_a_git_checkout_without_a_git_binary_falls_back_to_the_walk(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as empty:
+            repo = Path(tmp)
+            (repo / ".git").mkdir()
+            for rel in ("docs/a.md", "node_modules/p/CLAUDE.md", ".claude/agents/b.md"):
+                (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+                (repo / rel).write_text("x\n", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"PATH": empty}):  # an empty directory: no `git` on the path
+                found = fl.repo_files(repo)
+        self.assertEqual(found, [".claude/agents/b.md", "docs/a.md"])
+
+
+class PathCheckTests(RepoChecksBase):
+    GUIDE = ROOT_GUIDE.format(rows="")
+
+    def warnings(self, body, files=None, strict=False, doc="agent"):
+        agent = GOOD_AGENT.format(n="a") + body if doc == "agent" else None
+        files = dict(files or {"src/real.py": "x"})
+        if doc == "claude":
+            files["src/CLAUDE.md"] = body
+        r = self.lint_repo(files, agent, ROOT_GUIDE.format(rows="| `src/CLAUDE.md` | x |\n" if doc == "claude" else ""), strict)
+        return r, [w for w in r.warnings if "resolves to nothing" in w]
+
+    def test_a_backticked_path_under_an_existing_top_level_folder_that_does_not_exist_is_a_warning(self):
+        _, warns = self.warnings("See `src/missing.py` and `src/real.py`.\n")
+        self.assertEqual(len(warns), 1, warns)
+        self.assertIn("`src/missing.py`", warns[0])
+
+    def test_the_warning_is_an_error_with_strict(self):
+        r, _ = self.warnings("See `src/missing.py`.\n", strict=True)
+        self.assertTrue(any("`src/missing.py` resolves to nothing" in e for e in r.errors))
+
+    def test_existing_files_folders_anchors_and_line_suffixes_resolve(self):
+        files = {"src/real.py": "x", "src/sub/readme.md": "x"}
+        body = "`src/real.py`, `src/sub/`, `src/sub`, `src/real.py:12`, `src/sub/readme.md#heading`.\n"
+        self.assertEqual(self.warnings(body, files)[1], [])
+
+    def test_prose_placeholders_globs_urls_commands_and_unknown_top_level_names_are_not_checked(self):
+        body = ("`and/or` `src/*.py` `src/<name>/x.py` `src/{{X}}/y.py` `https://example.com/src/x` `dotnet test src/missing` "
+                "`unknown/x.py` `../src/x.py` `src/.../x` `NOPE`\n")
+        self.assertEqual(self.warnings(body)[1], [])
+
+    def test_fenced_code_is_not_read(self):
+        self.assertEqual(self.warnings("```\nsee `src/missing.py`\n```\n")[1], [])
+
+    def test_a_path_relative_to_the_citing_claude_md_resolves(self):
+        files = {"src/CLAUDE.md": "", "src/app/x.ts": "x"}
+        _, warns = self.warnings("Use `src/app/x.ts`.\n", files, doc="claude")
+        self.assertEqual(warns, [])  # resolves from the repo root
+        _, warns = self.warnings("Use `src/app/gone.ts`.\n", files, doc="claude")
+        self.assertEqual(len(warns), 1, warns)
+
+    def test_a_path_that_resolves_only_from_the_citing_folder_is_not_a_warning(self):
+        files = {"frontend/CLAUDE.md": "Use `src/app/x.ts`.\n", "frontend/src/app/x.ts": "x", "src/other.py": "x"}
+        guide = ROOT_GUIDE.format(rows="| `frontend/CLAUDE.md` | x |\n")
+        r = self.lint_repo(files, root_guide=guide)
+        self.assertEqual((r.errors, r.warnings), ([], []))
+        files["frontend/CLAUDE.md"] = "Use `src/app/gone.ts`.\n"
+        r = self.lint_repo(files, root_guide=guide)
+        self.assertEqual(len([w for w in r.warnings if "`src/app/gone.ts`" in w]), 1, r.warnings)
+
+    def test_skill_files_and_reference_files_are_scanned(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            root = build(repo / ".claude", {"a": GOOD_AGENT.format(n="a")}, {"s": GOOD_SKILL.format(n="s")})
+            (repo / "CLAUDE.md").write_text(self.GUIDE, encoding="utf-8")
+            (repo / "src").mkdir()
+            (repo / "src" / "keep.py").write_text("x", encoding="utf-8")
+            (root / "skills" / "s" / "reference").mkdir()
+            (root / "skills" / "s" / "reference" / "r.md").write_text("`src/gone.py`\n", encoding="utf-8")
+            (root / "skills" / "s" / "SKILL.md").write_text(GOOD_SKILL.format(n="s") + "`src/also-gone.py`\n", encoding="utf-8")
+            warns = [w for w in fl.lint(root).warnings if "resolves to nothing" in w]
+        self.assertEqual(len(warns), 2, warns)
+
+    def test_an_allowlisted_path_and_what_is_below_it_pass(self):
+        with mock.patch.object(fl, "PATH_ALLOWLIST", (("src/later", "created later"),)):
+            warns = self.warnings("`src/later` `src/later/x.py` `src/laterally`\n")[1]
+        self.assertEqual(len(warns), 1, warns)
+        self.assertIn("`src/laterally`", warns[0])
+
+    def test_an_ignored_top_level_folder_is_not_a_top_level_entry_so_results_match_ci(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            env = {**{k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, **ISOLATED_GIT}
+            subprocess.run(["git", "init", "-q", str(repo)], check=True, env=env)
+            subprocess.run(["git", "-C", str(repo), "config", "core.excludesFile", os.devnull], check=True, env=env)
+            agent = GOOD_AGENT.format(n="a") + "`cache/missing.py`\n"
+            root = build(repo / ".claude", {"a": agent}, {"s": GOOD_SKILL.format(n="s")})
+            (repo / "CLAUDE.md").write_text(self.GUIDE, encoding="utf-8")
+            (repo / ".gitignore").write_text("cache/\n", encoding="utf-8")
+            (repo / "cache").mkdir()  # exists on this machine only: never in a clean checkout
+            (repo / "cache" / "other.txt").write_text("x", encoding="utf-8")
+            self.assertEqual([w for w in fl.lint(root).warnings if "resolves to nothing" in w], [])
+
+    def test_skipped_without_the_root_claude_md_as_in_the_hooks_partial_copy(self):
+        r = self.lint_repo({"src/real.py": "x"}, GOOD_AGENT.format(n="a") + "`src/missing.py`\n", root_guide=None)
+        self.assertEqual((r.errors, r.warnings), ([], []))
 
 
 if __name__ == "__main__":

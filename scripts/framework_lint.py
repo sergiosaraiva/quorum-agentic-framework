@@ -3,11 +3,13 @@
 check when it happens to be installed).
 
     python3 scripts/framework_lint.py                 # whole framework; exit 1 on any error
-    python3 scripts/framework_lint.py --strict        # size warnings become errors
+    python3 scripts/framework_lint.py --strict        # warnings (sizes, unknown tools, unresolved paths) become errors
     python3 scripts/framework_lint.py --staged        # only files staged in git, staged deletions included
                                                       # (the pre-commit hook does not use it: it runs --root on a
                                                       # temp copy of the staged index)
-    python3 scripts/framework_lint.py --root <dir>    # directory holding agents/ and skills/
+    python3 scripts/framework_lint.py --root <dir>    # directory holding agents/ and skills/; the map and paths checks
+                                                      # also need the repository's CLAUDE.md in <dir>/.. and skip without it;
+                                                      # they read the whole working tree, also with --staged
 
 Checks
   frontmatter   present, valid YAML (a plain value containing ": " must be quoted), no duplicate keys
@@ -19,6 +21,15 @@ Checks
                 `Task` is an error; `permissionMode` is one of PERMISSION_MODES
   keys          (warning) a frontmatter key outside AGENT_KEYS or SKILL_KEYS is probably a typo
   index         skills/SKILL-INDEX.md lists every skill folder and nothing else
+  packs         every `## Pack: <id> (<tier>)` section of SKILL-INDEX.md lists only skills named `*-<id>`, lists
+                every skill folder named `*-<id>`; any heading starting with `pack`/`packs` that is not exactly that
+                shape is an error; a skill folder ending in a known pack id with no section is an error; the first
+                non-blank line of each section must start with `Paths:` and contain `Verify:`; see check_pack_sections
+  retired       no file under agents/ or skills/ names a retired skill (RETIRED_SKILLS): a hyphenated name anywhere,
+                a plain-word name (backend, database, frontend) phrased as a skill reference (exempt only when
+                unbackticked, and for the pack's slot: "the pack's database skill", or "of the" after `skill` reaching
+                "pack" within three words, "the database skill of the selected pack"), a `skills/<name>/` path, a
+                `skills:` frontmatter entry, or a SKILL-INDEX table first column; see check_retired_names
   slices        (only when docs/slices/INDEX.md sits beside the lint root) each Mermaid `class` line matches
                 the slice's Status column; see check_slice_index
   size          agent file <= 16 KB, skill file <= 7 KB (warning; an error with --strict); measured with CRLF
@@ -26,6 +37,13 @@ Checks
                 16 KB that --strict does not turn into an error
   layout        (warning) .md files in a subfolder of agents/ are not loaded as agents (the agents folder is not
                 searched recursively)
+  skills        every entry of an agent's `skills:` frontmatter has a folder skills/<name>/ with a SKILL.md (error);
+                see check_agent_skills
+  map           (only when CLAUDE.md sits beside the lint root) every CLAUDE.md in the repository other than the root
+                one is listed in a table row of the root CLAUDE.md section "Multi-CLAUDE.md Map" (first cell, as a
+                backticked path), and every file listed there exists (error); see check_map
+  paths         (only when CLAUDE.md sits beside the lint root) a backticked repo-relative path in an agent, a skill or
+                a CLAUDE.md file that resolves to nothing is a warning (an error with --strict); see check_paths
   coherence     (only when agents/_SHARED-PATTERNS.md exists, and it is itself checked as the owner) single
                 owner of two shared rules: rule 7 (KB unreachable fallback) and "What blocks"; see
                 check_shared_rules. It reads the working tree under the lint root, so it does not honour
@@ -41,6 +59,7 @@ if __name__ == "__main__" and not sys.flags.isolated and not getattr(sys.flags, 
     del sys.path[0]  # the script directory: a planted scripts/<stdlib-name>.* must not shadow the standard library (OD-032)
 
 import argparse
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -78,7 +97,58 @@ RETIRED_PHRASE = r"coverage gaps?"
 PROBE_AGENTS = ("requirements-analyst", "solution-architect")
 KB_UNREACHABLE = r"\bKB\b.{0,20}?unreachable"
 BLOCK_WORD = r"\bblock(?:s|ing|ed)?\b"
+# Stack packs (OD-044, TQ-037): a skill tied to one stack is named `<skill>-<pack id>` and listed in the index section
+# `## Pack: <id> (<tier>)`. Pack ids are lowercase [a-z0-9]+; the tier is one of PACK_TIERS.
+PACK_TIERS = ("backend", "frontend")
+# Any heading that starts with the word pack or packs is an attempted pack heading, at any level and spelling, so a
+# typo (`## Packs: ...`, `### Pack: ...`, `## pack: ...`) is an error and never silently disables the check.
+PACK_HEADING_PREFIX = re.compile(r"^#{1,6}\s*packs?\b", re.I)
+PACK_HEADING = re.compile(r"^## Pack: ([a-z0-9]+) \((" + "|".join(PACK_TIERS) + r")\)\s*$")
+# Retired skill name -> replacement. Extend this one mapping when a later pack renames skills again. The plain-word
+# names (backend, database, frontend) are also ordinary prose and may name a CI job, so they are only flagged when
+# phrased as a skill reference (`backend` skill, skill `backend`), in a `skills/<name>/` path, in a `skills:`
+# frontmatter list and in a SKILL-INDEX table first column; hyphenated names are flagged anywhere at word boundaries.
+# Stack-neutral wording is exempt, narrowly: a plain-word skill reference directly preceded by "pack's " ("the pack's
+# database skill") or followed after `skill` by " of the" and, within three words, "pack" ("the database skill of the
+# selected pack") names the slot of a chosen pack, not the retired skill (see retired_name_hits). Only unbackticked
+# matches are exempt: a backticked `backend` is a literal skill id. Reword a real hit to the successor name, or to one
+# of those two forms when the text means "whichever pack is chosen".
+RETIRED_SKILLS = {
+    "backend": "backend-dotnet",
+    "database": "database-dotnet",
+    "writing-postgresql-migrations": "writing-migrations-dotnet",
+    "creating-application-services": "creating-application-services-dotnet",
+    "creating-dtos-and-validation": "creating-dtos-and-validation-dotnet",
+    "creating-xunit-tests": "writing-unit-tests-dotnet",
+    "writing-integration-tests": "writing-integration-tests-dotnet",
+    "running-mutation-tests": "running-mutation-tests-dotnet",
+    "creating-cli-tools": "creating-cli-tools-dotnet",
+    "frontend": "frontend-angular",
+    "managing-state-with-signals": "managing-state-angular",
+    "creating-angular-api-clients": "creating-api-clients-angular",
+    "writing-angular-tests": "writing-component-tests-angular",
+}
 BLOCKING_STATUSES = ("ungrounded", "fabricated-citation", "stale", "conflict", "gate-failure")
+
+# Repository-wide checks (map, paths) need the files of the whole repository, one level above the lint root.
+REPO_MARKER = "CLAUDE.md"  # the root guide beside the lint root: without it the root is a partial copy (the pre-commit hook's temp tree)
+MAP_HEADING = "Multi-CLAUDE.md Map"
+# Never a framework CLAUDE.md: dependency or build output and agent worktrees (git already omits ignored ones). Also the
+# directories the no-git file walk skips.
+SKIP_DIRS = {".git", "node_modules", "bin", "obj", ".venv", "venv", "__pycache__"}
+SKIP_PREFIXES = (".claude/worktrees/",)
+# A backticked repo-relative path is only checked when its first segment is a top-level entry of the repository, so prose such as
+# `and/or`, `read/write` or a path of another repository is never flagged. The allowlist is for paths that name a top-level
+# entry but legitimately do not exist in a clean checkout; an entry matches the path itself and anything below it, and
+# carries its reason. Prefer rewording the doc; remove an entry when its file lands.
+PATH_ALLOWLIST: tuple[tuple[str, str], ...] = (
+    ("frontend/e2e", "created with the first Playwright test (test-automator, writing-playwright-e2e-tests)"),
+    ("frontend/playwright.config.ts", "created with the first Playwright test (test-automator)"),
+    ("tests/perf", "created when the first load test is needed (test-automator, load-and-performance-testing)"),
+    ("docs/datamodel/CONVENTIONS.md", "adopter-supplied data-model conventions, not shipped (database-dotnet)"),
+    ("src/Domain", "design intent in the root CLAUDE.md: the folder appears when logic outgrows CRUD"),
+    ("src/app/shared", "frontend/CLAUDE.md names it relative to frontend/; created when 3+ features share a component"),
+)
 
 
 # ------------------------------------------------------------------ frontmatter
@@ -270,6 +340,7 @@ def check_file(path: Path, kind: str, expected_name: str, report: Report, reader
         if bad:
             report.error(path, f"tools must not list {', '.join(bad)}: subagents cannot spawn agents or ask the user; "
                                "return open items to the calling session instead")
+        check_agent_skills(path, data.get("skills"), report)
         for t in tool_names(data.get("tools")):
             if t in LEGACY_TOOLS:
                 report.error(path, f"tool {t!r} is the legacy name of {LEGACY_TOOLS[t]!r} (and subagents must not list it)")
@@ -280,14 +351,142 @@ def check_file(path: Path, kind: str, expected_name: str, report: Report, reader
                                   f"{', '.join(KNOWN_TOOLS)} or an mcp__<server>__<tool> name")
 
 
-def index_names(index_path: Path, reader=None) -> set[str]:
-    names = set()
-    text = reader(index_path).decode("utf-8", errors="replace") if reader else index_path.read_text(encoding="utf-8")
-    for line in text.splitlines():
-        m = re.match(r"^\|\s*`?([a-z0-9][a-z0-9-]*)`?\s*\|", line)
-        if m and m.group(1) not in ("skill",):
-            names.add(m.group(1))
-    return names
+def index_text(index_path: Path, reader=None) -> str:
+    return reader(index_path).decode("utf-8", errors="replace") if reader else index_path.read_text(encoding="utf-8")
+
+
+def skill_names(value) -> list[str]:
+    """Skill names from an agent's `skills` frontmatter: a list, or a comma or space separated string."""
+    raw = value if isinstance(value, list) else re.split(r"[\s,]+", str(value or ""))
+    return [str(v).strip() for v in raw if str(v).strip()]
+
+
+def check_agent_skills(path: Path, value, report: Report) -> None:
+    """Every entry of an agent's `skills:` has a folder skills/<name>/ with a SKILL.md beside the agent's folder.
+    Reads the working tree (the pre-commit hook lints a temp copy of the staged index, so it sees staged content)."""
+    skills_dir = path.parent.parent / "skills"
+    for name in skill_names(value):
+        if not (skills_dir / name / "SKILL.md").is_file():
+            report.error(path, f"`skills:` names {name!r} but skills/{name}/SKILL.md does not exist")
+
+
+def index_row_name(line: str) -> str | None:
+    """The skill named in the first column of a SKILL-INDEX table row, or None (header, separator, prose)."""
+    m = re.match(r"^\|\s*`?([a-z0-9][a-z0-9-]*)`?\s*\|", line)
+    return m.group(1) if m and m.group(1) != "skill" else None
+
+
+def pack_sections(text: str) -> tuple[dict[str, set[str]], list[str]]:
+    """Parse the `## Pack: <id> (<tier>)` sections of SKILL-INDEX.md: ({pack id: skills in its table}, errors).
+    A section runs to the next heading of any level (`#` to `######`). A heading starting with `pack`/`packs` but not
+    exactly the expected shape is an error and its table is not read. The first non-blank line after a pack heading
+    must start with `Paths:` and contain `Verify:` (agents read the pack's folders and verify command from it); a
+    section without that line is an error."""
+    packs: dict[str, set[str]] = {}
+    errors: list[str] = []
+    current: set[str] | None = None
+    awaiting: tuple[str, int] | None = None  # (pack id, heading line) until its first non-blank line is seen
+
+    def paths_error(pack: str, n: int) -> str:
+        return (f"line {n}: pack section {pack!r} must open with a `Paths: ... Verify: ...` line "
+                f"(first non-blank line after the heading) naming the pack's folders and its verify command")
+
+    for n, line in enumerate(text.splitlines(), 1):
+        if awaiting is not None and line.strip():
+            if not (line.startswith("Paths:") and "Verify:" in line):
+                errors.append(paths_error(*awaiting))
+            awaiting = None
+        if PACK_HEADING_PREFIX.match(line):
+            m = PACK_HEADING.match(line)
+            if m:
+                current = packs.setdefault(m.group(1), set())
+                awaiting = (m.group(1), n)
+            else:
+                current = None
+                errors.append(f"line {n}: malformed pack heading {line.strip()!r}; expected "
+                              f"`## Pack: <id> (<tier>)` with a lowercase [a-z0-9] id and a tier of {', '.join(PACK_TIERS)}")
+        elif re.match(r"^#{1,6}\s", line):
+            current = None
+        elif current is not None and (name := index_row_name(line)):
+            current.add(name)
+    if awaiting is not None:
+        errors.append(paths_error(*awaiting))
+    return packs, errors
+
+
+def check_pack_sections(index: Path, text: str, present: set[str], report: Report) -> None:
+    """Every skill in a pack section ends in `-<id>`; every skill folder (in `present`) ending in `-<id>` for a
+    declared pack id is listed in that pack's section; a malformed pack heading is an error.
+    Safety net: a malformed heading leaves its pack undeclared, so a skill folder ending in the suffix of a replacement
+    in RETIRED_SKILLS (dotnet, angular) while no `Pack: <suffix>` section was parsed is an error too. The known pack
+    ids are the parsed section ids plus those replacement suffixes; a pack added later with a typo'd heading is caught
+    by the malformed-heading error alone until its first renamed skill is added to RETIRED_SKILLS.
+    A pack section without its opening `Paths: ... Verify: ...` line is an error too (reported through pack_sections)."""
+    packs, problems = pack_sections(text)
+    for p in problems:
+        report.error(index, p)
+    for pack in sorted({new.rsplit("-", 1)[1] for new in RETIRED_SKILLS.values()} - set(packs)):
+        for name in sorted(n for n in present if n.endswith(f"-{pack}")):
+            report.error(index, f"skill {name!r} ends in '-{pack}' but SKILL-INDEX.md has no well-formed "
+                                f"'## Pack: {pack} (<tier>)' section")
+    for pack, listed in sorted(packs.items()):
+        for name in sorted(n for n in listed if not n.endswith(f"-{pack}")):
+            report.error(index, f"skill {name!r} is in the pack section {pack!r} but its name does not end in '-{pack}'")
+        for name in sorted(n for n in present if n.endswith(f"-{pack}") and n not in listed):
+            report.error(index, f"skill {name!r} ends in '-{pack}' but is not listed in the 'Pack: {pack}' section of SKILL-INDEX.md")
+
+
+def retired_name_hits(path: Path, is_index: bool) -> list[tuple[int, str]]:
+    """(line number, retired name) for every retired skill name in one file; see check_retired_names."""
+    names = "|".join(re.escape(n) for n in RETIRED_SKILLS)
+    plain = "|".join(re.escape(n) for n in RETIRED_SKILLS if "-" not in n)
+    hyphen_re = re.compile(r"(?<![\w-])(" + "|".join(re.escape(n) for n in RETIRED_SKILLS if "-" in n) + r")(?![\w-])")
+    path_re = re.compile(r"(?<![\w-])skills/(" + names + r")/")
+    # `backend` skill / backend skill / the database skill, and skill `backend` (backticks required: "skill backend" is prose).
+    ref_re = re.compile(r"(?<![\w-])`?(" + plain + r")`?\s+skill\b|\bskill\s+`(" + plain + r")`", re.I)
+    in_skills = False
+    hits: list[tuple[int, str]] = []
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    front_end = 0
+    if lines and lines[0].rstrip() == "---":
+        front_end = next((i for i in range(1, len(lines)) if lines[i].rstrip() == "---"), 0)
+    for n, line in enumerate(lines, 1):
+        found = set(hyphen_re.findall(line)) | set(path_re.findall(line))
+        for m in ref_re.finditer(line):
+            if m.group(1) and "`" not in m.group(0) and (
+                    line[:m.start()].lower().endswith("pack's ")
+                    or re.match(r" of the (?:[\w-]+ ){0,3}pack\b", line[m.end():], re.I)):
+                continue  # stack-neutral prose: "the pack's database skill", "the database skill of the selected pack"
+            found.add((m.group(1) or m.group(2)).lower())
+        if 1 < n <= front_end:  # frontmatter lines, between the two `---` lines (1-based n)
+            m = re.match(r"^skills\s*:(.*)$", line)
+            if m:
+                in_skills, tail = True, m.group(1)
+            elif in_skills and re.match(r"^\s+-\s|^\s*$", line):
+                tail = line
+            else:
+                in_skills, tail = False, ""
+            found |= {t for t in re.split(r"[\s,\[\]\"']+", tail) if t in RETIRED_SKILLS}
+        if is_index and (first := index_row_name(line)) in RETIRED_SKILLS:
+            found.add(first)
+        hits.extend((n, old) for old in sorted(found))
+    return hits
+
+
+def check_retired_names(root: Path, report: Report) -> None:
+    """Retired skill names (RETIRED_SKILLS) must not come back in *.md under agents/ and skills/ (working tree).
+    Flagged: a hyphenated retired name anywhere at word boundaries (`-dotnet`/`-angular` successors and longer names
+    such as `my-creating-cli-tools` are different names); a plain-word name (backend, database, frontend) only as a
+    skill reference (`backend` skill, the database skill, skill `backend`), because it is otherwise prose or a CI job
+    id (exempt only when unbackticked, and only as stack-neutral wording for the skill of whichever pack is chosen:
+    "the pack's database skill", or `skill` followed by " of the" whose tail reaches "pack" within three words, "the
+    database skill of the selected pack"); a `skills/<retired>/` path with or without `.claude/`; any retired name in a
+    `skills:` frontmatter list; and,
+    in SKILL-INDEX.md, a table first column. One error per line and name; it names the replacement."""
+    files = [f for sub in ("agents", "skills") if (root / sub).is_dir() for f in sorted((root / sub).rglob("*.md"))]
+    for path in files:
+        for n, old in retired_name_hits(path, path == root / "skills" / "SKILL-INDEX.md"):
+            report.error(path, f"line {n}: retired skill name {old!r}; use {RETIRED_SKILLS[old]!r}")
 
 
 def staged_paths(repo: Path = REPO_ROOT) -> list[str]:
@@ -372,16 +571,117 @@ def lint(root: Path, strict: bool = False, only: set[Path] | None = None, reader
     index = skills_dir / "SKILL-INDEX.md"
     if index.exists() and (only is None or index.resolve() in only
                                 or any(skills_dir.resolve() in p.parents for p in only)):
-        listed, present = index_names(index, reader if only is not None and index.resolve() in only else None), {d.name for d in skill_dirs if (d / "SKILL.md").exists() and in_index(d / "SKILL.md")}
+        index_reader = reader if only is not None and index.resolve() in only else None
+        text = index_text(index, index_reader)
+        listed = {n for n in map(index_row_name, text.splitlines()) if n}
+        present = {d.name for d in skill_dirs if (d / "SKILL.md").exists() and in_index(d / "SKILL.md")}
         for missing in sorted(present - listed):
             report.error(index, f"skill {missing!r} exists but is not listed in SKILL-INDEX.md")
         for ghost in sorted(listed - present):
             report.error(index, f"SKILL-INDEX.md lists {ghost!r} but skills/{ghost}/SKILL.md does not exist")
+        check_pack_sections(index, text, present, report)
     elif not index.exists() and skill_dirs:
         report.error(skills_dir, "SKILL-INDEX.md is missing")
+    check_retired_names(root, report)
     check_shared_rules(root, report)
     check_slice_index(root, report)
+    repo = root.parent
+    if (repo / REPO_MARKER).is_file():  # a partial copy of the repository (the hook's temp tree) has no root CLAUDE.md: skipped
+        files = repo_files(repo)
+        check_map(repo, files, report)
+        check_paths(repo, files, report, root)
     return report
+
+
+# ------------------------------------------------------------------ repository checks: map and paths
+
+
+def repo_files(repo: Path) -> list[str]:
+    """Repo-relative POSIX paths of the existing files: tracked and untracked-but-not-ignored when `repo` is a git
+    checkout, else a walk without SKIP_DIRS. Untracked files count so the checks work before a commit. GIT_* variables
+    of the caller (a hook sets GIT_INDEX_FILE) are not passed on. scripts/check_line_cites.py and
+    scripts/check_preservation.py carry the same listing (standalone scripts do not import each other)."""
+    if (repo / ".git").exists():
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        try:
+            proc = subprocess.run(["git", "-C", str(repo), "ls-files", "-co", "--exclude-standard", "-z"],
+                                  capture_output=True, env=env)
+        except OSError:  # no git binary on PATH: walk the tree instead
+            proc = None
+        if proc is not None and proc.returncode == 0:
+            names = (n for n in proc.stdout.decode("utf-8", errors="replace").split("\0") if n)
+            return sorted(n for n in names if (repo / n).is_file())
+    found = []
+    for base, dirs, files in os.walk(repo):
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        found += [(Path(base) / f).relative_to(repo).as_posix() for f in files]
+    return sorted(found)
+
+
+def framework_claude_files(files: list[str]) -> list[str]:
+    return [f for f in files if Path(f).name == "CLAUDE.md" and not f.startswith(SKIP_PREFIXES)]
+
+
+def check_map(repo: Path, files: list[str], report: Report) -> None:
+    """The root CLAUDE.md section "Multi-CLAUDE.md Map" lists every other CLAUDE.md of the repository, and every file it
+    lists exists. A listed file is a backticked path ending in CLAUDE.md in the first cell of a table row (a link around
+    it is fine; one cell may hold several). A missing section is an error."""
+    root_md = repo / REPO_MARKER
+    text = root_md.read_text(encoding="utf-8", errors="replace")
+    section = re.search(rf"^## {re.escape(MAP_HEADING)}[ \t]*$(.*?)(?=^## |\Z)", text, re.M | re.S)
+    if not section:
+        report.error(root_md, f"no '## {MAP_HEADING}' section")
+        return
+    listed: set[str] = set()
+    for line in section.group(1).splitlines():
+        if line.lstrip().startswith("|"):
+            first_cell = line.strip().strip("|").split("|")[0]
+            listed |= {p for p in re.findall(r"`([^`\n]+)`", first_cell) if p.endswith("CLAUDE.md")}
+    for rel in sorted(set(framework_claude_files(files)) - {REPO_MARKER} - listed):
+        report.error(root_md, f"{rel} is not listed in the '{MAP_HEADING}' section")
+    for rel in sorted(listed):
+        if not (repo / rel).is_file():
+            report.error(root_md, f"the '{MAP_HEADING}' section lists {rel} but the file does not exist")
+
+
+FENCE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$", re.M | re.S)
+PATH_SHAPE = re.compile(r"[A-Za-z0-9_.@-]+(?:/[A-Za-z0-9_.@-]+)+")
+
+
+def path_candidate(span: str) -> str | None:
+    """A backticked span reduced to a repo-relative path (no `#anchor`, `:line`, trailing `/`), or None when it is not
+    one: it needs a `/`, only path characters (so no glob, placeholder, URL or command) and no `..` segment."""
+    tok = re.sub(r":\d+(?:-\d+)?$", "", re.sub(r"#.*$", "", span.strip())).rstrip("/")
+    if not PATH_SHAPE.fullmatch(tok) or any(seg in ("", ".", "..") or seg.startswith("...") for seg in tok.split("/")):
+        return None
+    return tok
+
+
+def check_paths(repo: Path, files: list[str], report: Report, root: Path) -> None:
+    """Warn on a backticked repo-relative path, in an agent, skill or CLAUDE.md file, that resolves to nothing.
+    Only a path whose first segment is a top-level entry of the repository (a top-level name in `files`, so ignored
+    folders count the same on every machine) is checked; a skill's `reference/x.md` or `<skill>/SKILL.md` is therefore
+    never checked. It resolves from the repo root or from the folder of the citing file (or any folder above it: a
+    CLAUDE.md that names `src/app/x.ts` relative to its own folder). Fenced code blocks are not read: they hold
+    illustrative samples. PATH_ALLOWLIST holds the exceptions."""
+    tops = {f.split("/")[0] for f in files}
+    framework = (root / "agents", root / "skills")
+    docs = [repo / f for f in files if f.endswith(".md")
+            and (Path(f).name == "CLAUDE.md" or any(d in (repo / f).parents for d in framework))]
+    allow = [path for path, _reason in PATH_ALLOWLIST]
+    for doc in sorted(docs):
+        seen: set[str] = set()
+        text = FENCE.sub("", doc.read_text(encoding="utf-8", errors="replace"))
+        for span in re.findall(r"`([^`\n]+)`", text):
+            cand = path_candidate(span)
+            if cand is None or cand in seen or cand.split("/")[0] not in tops:
+                continue
+            seen.add(cand)
+            if any((d / cand).exists() for d in (doc.parent, *doc.parent.parents) if d == repo or repo in d.parents):
+                continue
+            if any(cand == a or cand.startswith(a + "/") for a in allow):
+                continue
+            report.warn(doc, f"`{cand}` resolves to nothing (fix it, or add it to PATH_ALLOWLIST in framework_lint.py with a reason)")
 
 
 def _rule7(shared: str) -> str | None:
@@ -552,7 +852,7 @@ def check_slice_index(root: Path, report: Report) -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", help="directory holding agents/ and skills/ (default: .claude, else claude-staging)")
-    ap.add_argument("--strict", action="store_true", help="treat size warnings as errors")
+    ap.add_argument("--strict", action="store_true", help="treat warnings (sizes, unknown tools, unresolved paths) as errors")
     ap.add_argument("--staged", action="store_true", help="lint only files staged in git")
     args = ap.parse_args(argv)
 

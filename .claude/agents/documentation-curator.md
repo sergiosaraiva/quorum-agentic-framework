@@ -47,7 +47,7 @@ Never mix styles inside one file. No emojis. No AI-slop (stock openers, hedging 
 
 | Change | Docs |
 |--------|------|
-| New endpoint, DTO, contract | API doc, Angular client notes, slice status in `docs/slices/INDEX.md` |
+| New endpoint, DTO, contract | API doc, frontend client notes, slice status in `docs/slices/INDEX.md` |
 | New or changed command, script, env var | README, nearest `CLAUDE.md` |
 | Architecture or pattern change | Root and layer `CLAUDE.md`, `docs/concepts/` |
 | Business rule or behaviour change | KB chunk (per `kb/CLAUDE.md`), never prose only |

@@ -5,7 +5,7 @@ topics: [grounding, process, gate]
 links: [QF-015, QF-012, QF-014, QF-006]
 sources: [".claude/agents/_SHARED-PATTERNS.md", "docs/concepts/04-never-invent.md"]
 ---
-The pre-development alignment gate checks the specification against the current knowledge bases before the first line of a change to `src/`, `frontend/src/` or `tests/` that implements specified behaviour. It runs once per change, because the knowledge base can change while work is queued.
+The pre-development alignment gate checks the specification against the current knowledge bases before the first line of a change to product code or tests that implements specified behaviour. It runs once per change, because the knowledge base can change while work is queued.
 
 | Step | Action |
 |------|--------|

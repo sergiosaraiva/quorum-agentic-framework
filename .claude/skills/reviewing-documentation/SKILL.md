@@ -36,7 +36,7 @@ For claims that were once grounded, check whether the cited code changed since (
 
 ### 4. Completeness
 
-Public surface with no documentation (exported Angular services, public endpoints, deployment configuration, scripts) is reported as an `incomplete` finding (category `completeness`; `claim` carries the surface name, for example the endpoint), separately from findings against existing text. A design or proposal doc must state the simplest viable option, why each extra layer or config is needed (or "none"), and what is deferred; flag unjustified layers and environment-specific hard-coded values in examples.
+Public surface with no documentation (exported frontend services, public endpoints, deployment configuration, scripts) is reported as an `incomplete` finding (category `completeness`; `claim` carries the surface name, for example the endpoint), separately from findings against existing text. A design or proposal doc must state the simplest viable option, why each extra layer or config is needed (or "none"), and what is deferred; flag unjustified layers and environment-specific hard-coded values in examples.
 
 ### 5. Confidence and status
 

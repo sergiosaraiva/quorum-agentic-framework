@@ -305,6 +305,69 @@ describe('App (the create form above the list)', () => {
     expect(createAlert()).not.toBe('');
   });
 
+  // ---- focus after the reload (RD-2, QG-1) ----
+
+  async function loadFailed(): Promise<void> {
+    fixture.detectChanges();
+    const first = listRequest();
+    await settle();
+    first.flush('boom', { status: 500, statusText: 'Server Error' });
+    await settle();
+  }
+
+  it('AP-12 (54, RD-2): after a success the reload removes the list\'s Try again, and focus stays on the form\'s Customer name, not the Results heading', async () => {
+    await loadFailed();
+    expect([...el.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Try again')).toBe(true);
+
+    await fillAndSubmitCreate();
+    createRequest().flush(order('9', 'Acme Ltd'), { status: 201, statusText: 'Created' });
+    await settle();
+    listRequest().flush(pageOf([order('9', 'Acme Ltd')], 1));
+    await settle();
+
+    expect([...el.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Try again')).toBe(false);
+    expect(document.activeElement).toBe(control(createForm(), 'Customer name'));
+  });
+
+  it('AP-13 (60, RD-2): after an unknown outcome with focus on Create order, the reload moves focus nowhere', async () => {
+    await loadFailed();
+    await type(createForm(), 'Customer name', 'Acme Ltd');
+    await type(createForm(), 'Currency', 'EUR');
+    await type(createForm(), 'Total', '1250');
+    const submitButton = must(createForm().querySelector<HTMLButtonElement>('button[type="submit"]'), 'create button');
+    submitButton.focus();
+    createForm().requestSubmit();
+    await settle();
+
+    createRequest().flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await settle();
+    listRequest().flush(pageOf([order('1')], 1));
+    await settle();
+
+    expect(createAlert()).toBe(UNKNOWN);
+    expect(document.activeElement).toBe(submitButton);
+  });
+
+  it('AP-14 (RD-2): when the user moved focus to the list\'s Try again while the create was in flight, the reload moves focus to Results, not the body', async () => {
+    await loadFailed();
+    await fillAndSubmitCreate();
+    const request = createRequest();
+    const tryAgain = must(
+      [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Try again'),
+      'Try again',
+    );
+    tryAgain.focus();
+
+    request.flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await settle();
+    listRequest().flush(pageOf([order('1')], 1));
+    await settle();
+
+    expect(tryAgain.isConnected).toBe(false);
+    expect(document.activeElement).toBe(must(el.querySelector('app-orders h2'), 'results heading'));
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
   it('AP-11: a create that is refused leaves the list untouched, then a corrected submit reloads it once', async () => {
     await loaded();
     await fillAndSubmitCreate();

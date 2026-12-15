@@ -30,6 +30,11 @@ const NO_BREAK_SPACE = ' ';
 
 type FieldMessages = Partial<Record<CreateOrderField, string>>;
 
+interface AlertMessage {
+  key: string;
+  text: string;
+}
+
 interface FormValue {
   customerName: string;
   currency: string;
@@ -92,7 +97,9 @@ export class OrderCreateComponent {
   /** One in-flight guard for the button and Enter; it is read and set in the same call, so a second submit event cannot pass. */
   protected readonly submitting = signal(false);
   protected readonly statusText = signal('');
-  protected readonly alertMessages = signal<readonly string[]>([]);
+  /** Each message carries a key that is new for every alert shown, so the paragraphs are re-created even when the text repeats. */
+  protected readonly alertMessages = signal<readonly AlertMessage[]>([]);
+  private alertRun = 0;
   protected readonly fieldMessages = signal<FieldMessages>({});
 
   protected invalid(key: CreateOrderField): 'true' | null {
@@ -118,7 +125,7 @@ export class OrderCreateComponent {
     const problems = clientErrors(value);
     if (Object.keys(problems).length > 0) {
       this.fieldMessages.set(problems);
-      this.alertMessages.set([TEXT_FIELDS_SUMMARY]);
+      this.showAlert([TEXT_FIELDS_SUMMARY]);
       this.afterRender(() => this.focusFirstInvalid());
       return;
     }
@@ -153,33 +160,42 @@ export class OrderCreateComponent {
           messages[key] = entries.join(' ');
         }
         this.fieldMessages.set(messages);
-        this.alertMessages.set([TEXT_FIELDS_SUMMARY, ...outcome.otherMessages]);
+        this.showAlert([TEXT_FIELDS_SUMMARY, ...outcome.otherMessages]);
         this.afterRender(() => this.focusFirstInvalid());
         break;
       }
       case 'request':
-        this.alertMessages.set([TEXT_NOT_CREATED, ...outcome.messages]);
+        this.showAlert([TEXT_NOT_CREATED, ...outcome.messages]);
         break;
       case 'unauthenticated':
-        this.alertMessages.set([TEXT_UNAUTHENTICATED]);
+        this.showAlert([TEXT_UNAUTHENTICATED]);
         break;
       case 'forbidden':
-        this.alertMessages.set([TEXT_FORBIDDEN]);
+        this.showAlert([TEXT_FORBIDDEN]);
         break;
       case 'too-large':
-        this.alertMessages.set([TEXT_TOO_LARGE]);
+        this.showAlert([TEXT_TOO_LARGE]);
         break;
       case 'rate-limited':
-        this.alertMessages.set([`${TEXT_RATE_LIMITED} ${waitText(outcome.retryAfterSeconds)}, then try again.`]);
+        this.showAlert([`${TEXT_RATE_LIMITED} ${waitText(outcome.retryAfterSeconds)}, then try again.`]);
         break;
       case 'rejected':
-        this.alertMessages.set([TEXT_NOT_CREATED]);
+        this.showAlert([TEXT_NOT_CREATED]);
         break;
       case 'unknown':
-        this.alertMessages.set([this.withFilterSentence(TEXT_UNKNOWN)]);
+        this.showAlert([this.withFilterSentence(TEXT_UNKNOWN)]);
         this.created.emit();
         break;
     }
+  }
+
+  /**
+   * Shows the alert paragraphs with keys that no earlier alert used. Two failed submits in a row can set the same text in one
+   * synchronous call; without new keys no node would change and a screen reader would announce nothing (UX-1).
+   */
+  private showAlert(texts: readonly string[]): void {
+    this.alertRun += 1;
+    this.alertMessages.set(texts.map((text, index) => ({ key: `${this.alertRun}-${index}`, text })));
   }
 
   /** Read when the answer arrives and kept in the text: the status stays unchanged until the next submit. */

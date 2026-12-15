@@ -19,8 +19,9 @@ A user can create an order (customer name, total amount, currency) and see it in
 | Any authenticated caller may see orders; creating also needs a token with a usable subject claim | `OD-011`; `BQ-021`, `OD-040`, narrowed by `BQ-018`; a NUL in the id is unusable `TQ-035` |
 | `orders` is the policy seam for all orders endpoints; from R2 `orders-create` is where create-only rights attach | `OD-011`, `BQ-021` (History) |
 | The customer name is personal data; its client handling | `OD-012`, `BQ-010`, `BQ-023` |
+| When a create refreshes the list while a filter error shows: the alert clears and the "not applied yet" hint stays visible, also for an incomplete date (an exception to `VS-004` UXA-5 for that refresh only) | `BQ-030` |
 
-Gaps: every question found by the S1 analysis is answered (`BQ-016` to `BQ-023`, `TQ-027` to `TQ-032`), as are those of the S2b pass (`BQ-024` to `BQ-026`), the `BC-005` chunk follow-up (`BQ-027`) and the name length (`BQ-028`). Four questions are open and non-blocking: retention of `created_by` (`BQ-029`); whether Immutable Rule 4 applies to test projects (`TQ-036`, raised 2026-12-01 in the R3 review); and, raised by the security review of R3 on 2026-12-15, whether the rate-limit partition treats a blank `NameIdentifier` as absent (`TQ-049`) and whether per-process rate limits are acceptable with several instances (`TQ-050`). The S3 design recorded what the R2 migration does with existing rows: it aborts (`TQ-033`). A defect in the built concurrency limiter is recorded as `TQ-034`, fixed in R3. R2 recorded that a subject id containing U+0000 is unusable for create (`TQ-035`).
+Gaps: every question found by the S1 analysis is answered (`BQ-016` to `BQ-023`, `TQ-027` to `TQ-032`), as are those of the S2b pass (`BQ-024` to `BQ-026`), the `BC-005` chunk follow-up (`BQ-027`) and the name length (`BQ-028`); the R4 review added the list refresh while a filter error shows (`BQ-030`, answered 2026-12-15). Four questions are open and non-blocking: retention of `created_by` (`BQ-029`); whether Immutable Rule 4 applies to test projects (`TQ-036`, raised 2026-12-01 in the R3 review); and, raised by the security review of R3 on 2026-12-15, whether the rate-limit partition treats a blank `NameIdentifier` as absent (`TQ-049`) and whether per-process rate limits are acceptable with several instances (`TQ-050`). The S3 design recorded what the R2 migration does with existing rows: it aborts (`TQ-033`). A defect in the built concurrency limiter is recorded as `TQ-034`, fixed in R3. R2 recorded that a subject id containing U+0000 is unusable for create (`TQ-035`).
 
 ## Rungs ladder
 
@@ -234,6 +235,7 @@ Each rung merges on its own and leaves the product working. R2 changes the creat
 | 2026-12-15 | R3 pickup delta row added to the Pickup delta log, recorded at the merge of `main` (`4575b1a`) into the R3 branch, not at pickup; result: deltas, none material, no change to any criterion; `TQ-036` now quotes the reworded Immutable Rule 4 (documentation-curator) |
 | 2026-12-15 | R3 security review: `TQ-049` (blank `NameIdentifier` in the rate-limit partition) and `TQ-050` (per-process rate limits with several instances) recorded as open and non-blocking; added to Gaps, the S1 open-records row and the S5 table; the Risks row on `PartitionKey` points at `TQ-049`; no criterion, status, Rung or PR change (documentation-curator) |
 | 2026-12-15 | Rungs table: the PR of R3 set to #30 (merge commit `197480e`) (session) |
+| 2026-12-15 | R4 (commit `6a4874d`) in review: R4 pickup delta row added; `BQ-030` (list refresh while a filter error shows, answered, option 1) added to Grounding, Gaps, the S2b state matrix (dated note) and the S5 table; no criterion changed, none marked met, the manual browser check is still pending; the R4 PR column stays `-` until the PR exists (documentation-curator) |
 
 ---
 
@@ -364,6 +366,8 @@ No `Try again` button in the form: Create order is the only way to send (`TQ-030
 
 Messages and `aria-invalid` clear when the next submit starts; the success text stays until then.
 
+[Added 2026-12-15, `BQ-030`] If the list was showing a field-level 400 or an incomplete-date error when the refresh after Success or Unknown outcome starts, the refresh clears the list's alert and field marks, and the "not applied yet" hint is visible while a typed filter differs from the applied one and also while a date input holds an incomplete date. This is an exception to `VS-004` UXA-5 for a refresh started by the create form only; a later submit or Clear filters behaves as in `VS-004`.
+
 ### Focus, keyboard, ARIA, responsive
 
 | Rule | Detail |
@@ -443,6 +447,7 @@ Follow-on: `VS-002` pickup must resolve order lines first (`BQ-019`). `VS-004` c
 | TQ-036 | TQ | tech-lead | none (working assumption: the rule applies to tests; new test code avoids `!`) | no: open, non-blocking; the 9 existing lines (10 uses) in `tests/` wait for the answer |
 | TQ-049 | TQ | tech-lead | none (working assumption: `PartitionKey` stays as built, `OD-026`) | no: open, non-blocking; raised by the security review of R3 on 2026-12-15 |
 | TQ-050 | TQ | tech-lead | none (working assumption: per-process counting stays) | no: open, non-blocking; raised by the security review of R3 on 2026-12-15; decide with the deployment target |
+| BQ-030 | BQ | product-owner | none (raised in the R4 review) | yes: option 1, answered 2026-12-15 under the owner's in-session delegation: the refresh clears the alert, the "not applied yet" hint stays visible, also for an incomplete date (exception to `VS-004` UXA-5 for that refresh only) |
 
 Accepted risks for the owner to see (all expire 2027-05-29): `OD-038` non-existent currency code; `OD-039` caller-entered total; `OD-040` any authenticated caller with a usable subject claim creates; `OD-041` duplicate drafts; `OD-042` no export or alarms; `OD-043` no browser journey.
 
@@ -524,3 +529,4 @@ Priority (2*5 + 2*5 + 3) / 3 = 7.67, as in `INDEX.md`.
 | 2026-11-29 | `main` `8ca36e9` (first analysis) | n/a |
 | 2026-11-30 | `main` `ae1e267` against the baseline `8ca36e9` (R2 pickup) | unchanged code: only the planning docs landed, no code delta |
 | 2026-12-15 | `main` `4575b1a` (R3, recorded at the merge of `main` into the R3 branch, after R3 was built (commit `bd42963`), not at pickup) | deltas, none material: Immutable Rules reworded per pack (`OD-044`, `TQ-038`; effect: the wording of `TQ-036` is updated); skills renamed (`TQ-047`; the retired names in this spec stay, see `docs/slices/CLAUDE.md`); slice closure test and test-run rule added (`TQ-048`); `Microsoft.Bcl.Cryptography` pinned in `Directory.Packages.props`. No conflict; the merge changed no criterion and no source code of R3 |
+| 2026-12-15 | `main` `4a232d6` (R4, recorded at the merge of `main` into the R4 branch, after R4 was built (commit `6a4874d`), not at pickup; the branch was cut from `main` `51d753d`) | deltas, none material: since the R3 pickup row (`4575b1a`), `main` gained R3 itself ([#30](https://github.com/sergiosaraiva/quorum-agentic-framework/pull/30)), the index follow-up (#31) and records only (#32: `OD-047`, `TQ-051`; history lines on `OD-023` and `OD-032`). No conflict; no criterion changed. `BQ-030`, raised in the R4 review, is recorded in Grounding, Gaps, the state matrix and S5 |

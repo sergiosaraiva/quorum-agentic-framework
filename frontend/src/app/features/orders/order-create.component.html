@@ -2,7 +2,7 @@
   <h2 id="new-order-heading">New order</h2>
 
   <form class="create" aria-labelledby="new-order-heading" [formGroup]="form" (ngSubmit)="submit()">
-    <p id="new-required-hint" class="hint wide">All fields are required.</p>
+    <p id="new-required-hint" class="hint required-hint">All fields are required.</p>
 
     <div class="field">
       <label for="new-customerName">Customer name</label>
@@ -67,16 +67,18 @@
       <button type="submit" class="primary" [attr.aria-disabled]="submitting() ? 'true' : null">Create order</button>
     </div>
 
-    <p role="status" class="status wide">{{ statusText() }}</p>
+    <div class="live">
+      <p role="status" class="status">{{ statusText() }}</p>
 
-    <div role="alert" class="wide">
-      @if (alertMessages().length > 0) {
-        <div class="alert-box">
-          @for (message of alertMessages(); track $index) {
-            <p>{{ message }}</p>
-          }
-        </div>
-      }
+      <div role="alert">
+        @if (alertMessages().length > 0) {
+          <div class="alert-box">
+            @for (message of alertMessages(); track message.key) {
+              <p>{{ message.text }}</p>
+            }
+          </div>
+        }
+      </div>
     </div>
   </form>
 </section>

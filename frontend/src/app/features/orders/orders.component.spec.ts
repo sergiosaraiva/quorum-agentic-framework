@@ -945,4 +945,205 @@ describe('OrdersComponent', () => {
     expect(fixture.componentInstance.filtersApplied()).toBe(true);
     expect(fixture.componentInstance['applied']()).toEqual({ page: 1, ...NO_FILTERS, customerName: 'A' });
   });
+
+  // ---- refresh() and focus (RD-2, QG-1) ----
+
+  function resultsHeading(): HTMLElement {
+    return must(el.querySelector('h2'), 'results heading');
+  }
+
+  it('RF-7: refresh() while Try again has focus moves focus to Results, not the body', async () => {
+    await loaded();
+    await type('Customer name', 'acme');
+    await click(button(SEARCH));
+    failWith(sent(), 500, 'boom');
+    await settle();
+    button(TRY_AGAIN).focus();
+    expect(document.activeElement).toBe(button(TRY_AGAIN));
+
+    fixture.componentInstance.refresh();
+    await settle();
+
+    expect(buttons(TRY_AGAIN).length).toBe(0);
+    expect(document.activeElement).toBe(resultsHeading());
+    sent().flush(pageOf([order('1')]));
+  });
+
+  it.each([
+    ['Clear filters in the empty box', 'nobody', (): HTMLButtonElement => must(el.querySelector<HTMLButtonElement>('.empty-box button'), 'empty-box button'), pageOf([])],
+    ['Go to page 1 in the past-the-end box', 'acme', (): HTMLButtonElement => button('Go to page 1'), pageOf([], 100, 7)],
+  ])('RF-8: refresh() while %s has focus moves focus to Results, not the body', async (_name, typed, target, answerPage) => {
+    await loaded();
+    await type('Customer name', typed);
+    await click(button(SEARCH));
+    sent().flush(answerPage);
+    await settle();
+    target().focus();
+    expect(document.activeElement).toBe(target());
+
+    fixture.componentInstance.refresh();
+    await settle();
+
+    expect(el.querySelector('.empty-box')).toBeNull();
+    expect(document.activeElement).toBe(resultsHeading());
+    sent().flush(pageOf([order('1')]));
+  });
+
+  it('RF-9: refresh() does not take focus from outside the list, from a control that stays, or from nothing', async () => {
+    await loaded([order('1')], 100);
+    const outside = document.createElement('input');
+    document.body.appendChild(outside);
+    try {
+      outside.focus();
+      fixture.componentInstance.refresh();
+      await settle();
+      expect(document.activeElement).toBe(outside);
+      sent().flush(pageOf([order('1')], 100));
+      await settle();
+
+      button('Next').focus();
+      fixture.componentInstance.refresh();
+      await settle();
+      expect(document.activeElement).toBe(button('Next'));
+      sent().flush(pageOf([order('1')], 100));
+      await settle();
+
+      (document.activeElement as HTMLElement | null)?.blur();
+      fixture.componentInstance.refresh();
+      await settle();
+      expect(document.activeElement).toBe(document.body);
+      sent().flush(pageOf([order('1')], 100));
+    } finally {
+      outside.remove();
+    }
+  });
+
+  // ---- refresh() and an incomplete date (RD-1, QG-2, BQ-030) ----
+
+  /** Sets what the date input reports: jsdom has no validity.badInput, so a test defines it (OD-036), then fires the input event a browser fires. */
+  async function setBadInput(label: string, badInput: boolean): Promise<void> {
+    const input = control(label);
+    Object.defineProperty(input, 'validity', { value: { badInput }, configurable: true });
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+  }
+
+  async function refreshAndAnswer(): Promise<void> {
+    fixture.componentInstance.refresh();
+    await settle();
+    sent().flush(pageOf([order('1')]));
+    await settle();
+  }
+
+  const FROM = 'Created from (UTC date)';
+
+  it('RF-10: after the incomplete-date error, refresh() reloads, clears the alert and the mark, and shows the not-applied hint while the date stays incomplete', async () => {
+    await loaded();
+    flagBadInput(FROM);
+    await click(button(SEARCH));
+    expect(alertText()).toContain(FIELDS_SUMMARY);
+    expect(bodyText()).not.toContain(NOT_APPLIED);
+
+    await refreshAndAnswer();
+
+    expect(alertText().trim()).toBe('');
+    expect(el.querySelector('#createdFrom-error')).toBeNull();
+    expect(control(FROM).hasAttribute('aria-invalid')).toBe(false);
+    expect(bodyText()).toContain(NOT_APPLIED);
+  });
+
+  it('RF-11: the kept hint goes away when the date is cleared, when it is completed and searched, and on Clear filters', async () => {
+    await loaded();
+    flagBadInput(FROM);
+    await click(button(SEARCH));
+    await refreshAndAnswer();
+    expect(bodyText()).toContain(NOT_APPLIED);
+
+    // Emptied by keyboard, as Chromium does it: badInput turns false, the value stays '', and no input or change event fires,
+    // so the hint stays until the input loses focus (a blur does fire).
+    Object.defineProperty(control(FROM), 'validity', { value: { badInput: false }, configurable: true });
+    await settle();
+    expect(bodyText()).toContain(NOT_APPLIED);
+    control(FROM).dispatchEvent(new FocusEvent('blur'));
+    await settle();
+    expect(bodyText()).not.toContain(NOT_APPLIED);
+
+    // completed and searched
+    await setBadInput(FROM, true);
+    await refreshAndAnswer();
+    expect(bodyText()).toContain(NOT_APPLIED);
+    await setBadInput(FROM, false);
+    await type(FROM, '2026-11-01');
+    await click(button(SEARCH));
+    sent().flush(pageOf([order('1')]));
+    await settle();
+    expect(bodyText()).not.toContain(NOT_APPLIED);
+
+    // Clear filters
+    await setBadInput(FROM, true);
+    await refreshAndAnswer();
+    expect(bodyText()).toContain(NOT_APPLIED);
+    await click(button(CLEAR));
+    sent().flush(pageOf([order('1')]));
+    await settle();
+    expect(bodyText()).not.toContain(NOT_APPLIED);
+  });
+
+  it('RF-11b: a blur keeps the hint while the date is still incomplete, and the other date input does the same recheck', async () => {
+    await loaded();
+    flagBadInput(FROM);
+    await click(button(SEARCH));
+    await refreshAndAnswer();
+
+    control(FROM).dispatchEvent(new FocusEvent('blur'));
+    await settle();
+    expect(bodyText()).toContain(NOT_APPLIED);
+
+    Object.defineProperty(control(FROM), 'validity', { value: { badInput: false }, configurable: true });
+    control('Created to (UTC date)').dispatchEvent(new FocusEvent('blur')); // the other date input's blur reads both dates
+    await settle();
+    expect(bodyText()).not.toContain(NOT_APPLIED);
+  });
+
+  it('RF-11c: a blur never shows the hint by itself, when no refresh kept it', async () => {
+    await loaded();
+    flagBadInput(FROM);
+
+    control(FROM).dispatchEvent(new FocusEvent('blur'));
+    await settle();
+
+    expect(bodyText()).not.toContain(NOT_APPLIED);
+  });
+
+  it('RF-12: refresh() with no incomplete date shows no hint, and an incomplete date typed with no refresh shows none (the list behaves as before)', async () => {
+    await loaded();
+    await setBadInput(FROM, true);
+    expect(bodyText()).not.toContain(NOT_APPLIED);
+
+    await setBadInput(FROM, false);
+    await refreshAndAnswer();
+
+    expect(bodyText()).not.toContain(NOT_APPLIED);
+  });
+
+  it('RF-13: after a server field-level 400, refresh() reloads the shown query, clears the alert and the mark, and shows the not-applied hint', async () => {
+    await loaded();
+    await type('Customer name', 'B');
+    await click(button(SEARCH));
+    failWith(sent(), 400, { errors: { customerName: ['customerName is bad.'] } });
+    await settle();
+    expect(bodyText()).not.toContain(NOT_APPLIED);
+
+    fixture.componentInstance.refresh();
+    await settle();
+    const reload = sent();
+    expect(reload.request.urlWithParams).toBe('/api/orders?page=1');
+    reload.flush(pageOf([order('1')]));
+    await settle();
+
+    expect(alertText().trim()).toBe('');
+    expect(el.querySelector('#customerName-error')).toBeNull();
+    expect(control('Customer name').value).toBe('B');
+    expect(bodyText()).toContain(NOT_APPLIED);
+  });
 });

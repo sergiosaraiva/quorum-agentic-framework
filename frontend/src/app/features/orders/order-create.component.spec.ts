@@ -67,6 +67,8 @@ describe('OrderCreateComponent', () => {
     el.remove();
     vi.useRealTimers();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(navigator, 'sendBeacon');
   });
 
   // ---- helpers ----
@@ -549,24 +551,37 @@ describe('OrderCreateComponent', () => {
 
   // ---- 61: privacy ----
 
-  /** Spies on every place a typed name could leak to; the returned function asserts that none was written. */
+  /**
+   * Watches the places a typed name could reach besides the one POST body: the page URL, history, web storage, cookies,
+   * every console method, the document title, `fetch` and `navigator.sendBeacon` (SEC-001). The returned function asserts
+   * that none of them was written or called. It cannot see a third-party telemetry SDK: there is none in this app, and
+   * the same rule applies if one is added (`frontend/CLAUDE.md`, "Errors and telemetry").
+   */
   function watchPrivacySinks(): () => void {
     const href = location.href;
     const cookie = document.cookie;
+    const title = document.title;
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
     const pushState = vi.spyOn(history, 'pushState');
     const replaceState = vi.spyOn(history, 'replaceState');
     const consoles = (Object.keys(console) as (keyof Console)[])
       .filter((method) => typeof console[method] === 'function')
       .map((method) => vi.spyOn(console, method as 'log'));
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    const beaconSpy = vi.fn();
+    Object.defineProperty(navigator, 'sendBeacon', { value: beaconSpy, configurable: true, writable: true }); // jsdom has none
     return () => {
       expect(location.href).toBe(href);
       expect(document.cookie).toBe(cookie);
+      expect(document.title).toBe(title);
       expect(setItem).not.toHaveBeenCalled();
       expect(pushState).not.toHaveBeenCalled();
       expect(replaceState).not.toHaveBeenCalled();
       expect(consoles.length).toBeGreaterThan(0);
       consoles.forEach((spy) => expect(spy).not.toHaveBeenCalled());
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(beaconSpy).not.toHaveBeenCalled();
       expect(localStorage.length).toBe(0);
       expect(sessionStorage.length).toBe(0);
     };
@@ -611,6 +626,137 @@ describe('OrderCreateComponent', () => {
     expect(el.querySelectorAll('a').length).toBe(0);
     expect(el.querySelector('[routerLink], [href], [formaction]')).toBeNull();
     expect(el.innerHTML).not.toContain('Acme Ltd');
+  });
+
+  it('CR-39 (61, SEC-001): a client-invalid submit with a typed name writes it nowhere and sends nothing', async () => {
+    const expectNothingWritten = watchPrivacySinks();
+    await fill('Secret Person', 'EUR', '1,5');
+
+    await submit();
+
+    http.expectNone(() => true);
+    expect(alertParagraphs()).toEqual([FIELDS_SUMMARY]);
+    expectNothingWritten();
+  });
+
+  it.each([
+    ['a failure that is not an HTTP error', () => throwError(() => new URIError('URI malformed Secret Person'))],
+    ['a synchronous throw of the API client', () => { throw new URIError('URI malformed Secret Person'); }],
+  ])('CR-40 (61, SEC-001): %s writes the name nowhere and renders no error text', async (_name, create) => {
+    vi.spyOn(OrdersApiService.prototype, 'create').mockImplementation(create);
+    const expectNothingWritten = watchPrivacySinks();
+    await fill('Secret Person', 'EUR', '10');
+
+    await submit();
+
+    expect(alertParagraphs()).toEqual([UNKNOWN]);
+    expect(el.textContent).not.toContain('URI malformed');
+    expectNothingWritten();
+  });
+
+  // ---- UX-1, QG-3, SEC-002, SEC-003 ----
+
+  it('CR-41 (64, UX-1): a second identical client failure re-creates the alert paragraph with the same text, and the alert element stays', async () => {
+    const alert = alertEl();
+    await submit();
+    const first = must(alert.querySelector('p'), 'first paragraph');
+    expect(first.textContent).toBe(FIELDS_SUMMARY);
+
+    await submit();
+
+    const second = must(alert.querySelector('p'), 'second paragraph');
+    expect(second.textContent).toBe(FIELDS_SUMMARY);
+    expect(second).not.toBe(first);
+    expect(first.isConnected).toBe(false);
+    expect(alertEl()).toBe(alert);
+    expect(alert.querySelectorAll('p').length).toBe(1);
+  });
+
+  it('CR-42 (64, QG-3a): a client-invalid submit after a success clears the old success text', async () => {
+    await submitAndAnswer((request) => answer(request, 201, order()));
+    expect(statusText()).toContain('Order created as a draft');
+
+    await submit(); // the fields are empty after a success: the client checks fail
+
+    http.expectNone(() => true);
+    expect(statusText()).toBe('');
+    expect(alertParagraphs()).toEqual([FIELDS_SUMMARY]);
+  });
+
+  it('CR-43 (54, 60, QG-3b): the filter sentence is fixed when the answer arrives and does not follow later changes of filtersApplied', async () => {
+    await submitAndAnswer((request) => answer(request, 201, order()));
+    const withoutSentence = `Order created as a draft: Acme Ltd, EUR${NBSP}1,250.00.`;
+    expect(statusText()).toBe(withoutSentence);
+
+    fixture.componentRef.setInput('filtersApplied', true);
+    fixture.detectChanges();
+    await settle();
+    expect(statusText()).toBe(withoutSentence);
+
+    await submit(); // invalid: clears the status
+    await fill();
+    await submit();
+    answer(post(), 503, null);
+    await settle();
+    expect(alertParagraphs()).toEqual([`${UNKNOWN} ${FILTER_SENTENCE}`]);
+
+    fixture.componentRef.setInput('filtersApplied', false);
+    fixture.detectChanges();
+    await settle();
+    expect(alertParagraphs()).toEqual([`${UNKNOWN} ${FILTER_SENTENCE}`]);
+  });
+
+  it('CR-44 (60, QG-3d): a synchronous throw from the API client is an unknown outcome and the form stays usable', async () => {
+    const create = vi.spyOn(OrdersApiService.prototype, 'create').mockImplementation(() => {
+      throw new URIError('URI malformed');
+    });
+    await fill();
+
+    await submit();
+
+    expect(alertParagraphs()).toEqual([UNKNOWN]);
+    expect(values()).toEqual(['Acme Ltd', 'EUR', '1250.00']);
+    expect(emitted).toHaveBeenCalledTimes(1);
+    expect(button().hasAttribute('aria-disabled')).toBe(false);
+    expect(control(NAME).hasAttribute('readonly')).toBe(false);
+    http.expectNone(() => true);
+
+    create.mockRestore();
+    await submit();
+
+    expect(alertParagraphs()).toEqual([]);
+    answer(post(), 201, order());
+    await settle();
+    expect(statusText()).toContain('Order created as a draft');
+  });
+
+  it('CR-45 (SEC-002): the submit event is default-prevented, so the browser never navigates with the name in a URL, and no input has a name attribute', async () => {
+    const invalid = new Event('submit', { cancelable: true, bubbles: true });
+    form().dispatchEvent(invalid);
+    await settle();
+    expect(invalid.defaultPrevented).toBe(true);
+
+    await fill('Secret Person', 'EUR', '10');
+    const valid = new Event('submit', { cancelable: true, bubbles: true });
+    form().dispatchEvent(valid);
+    await settle();
+
+    expect(valid.defaultPrevented).toBe(true);
+    expect(post().request.urlWithParams).not.toContain('Secret');
+    expect(el.querySelectorAll('input').length).toBe(3);
+    expect(el.querySelectorAll('[name]').length).toBe(0);
+    expect(form().hasAttribute('action')).toBe(false);
+    expect(form().hasAttribute('method')).toBe(false);
+  });
+
+  it('CR-46 (SEC-003): a success body whose customerName holds markup is shown as literal text, with no child element in the status', async () => {
+    const hostile = '<img src=x onerror=alert(1)><b>bold</b>';
+
+    await submitAndAnswer((request) => answer(request, 201, order({ customerName: hostile })));
+
+    expect(statusText()).toBe(`Order created as a draft: ${hostile}, EUR${NBSP}1,250.00.`);
+    expect(statusEl().children.length).toBe(0);
+    expect(el.querySelector('img, b')).toBeNull();
   });
 
   // ---- 63: roles and labels ----

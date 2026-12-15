@@ -123,6 +123,7 @@ Hard: `VS-001` (all rungs; waived for R1 by `OD-006` and for R2 by `OD-008`; wai
 | 2026-11-30 | CM-6 catalogue row updated with VS-001 R2: the list's total cell shows the currency before the amount (`BQ-017`, VS-001 criterion 32). No VS-004 criterion changed beyond the 2026-11-29 clarification of criterion 13 and WA-10 (code-engineer) |
 | 2026-11-30 | Dated notes added for VS-001 R2 on the R3 contract's `OrderResponse` snippet, the `isOrderPage` rule and the RS-9 catalogue row: `currency` is a required string (`BQ-017`). No VS-004 criterion changed (documentation-curator) |
 | 2026-11-30 | Dated note added for VS-001 R3 on the contract line "Rate limit: the list endpoint only": `POST /api/orders` now has its own limits, counted separately (`TQ-028`). The list's limits and every VS-004 criterion are unchanged (code-engineer) |
+| 2026-12-15 | Dated notes added for VS-001 R4 (in review): `BQ-030` on UXA-5, UX-7 and the S3 (R3) state model (a refresh from the create form clears a filter error; the not-applied hint stays visible, also for an incomplete date); the public `refresh()` noted next to the state model's action table; `DISPLAY_LOCALE` and `TOTAL_FORMAT` now live in `orders-response.ts`, shared by the list and the create form. No criterion changed (documentation-curator) |
 
 ---
 
@@ -647,7 +648,7 @@ The filter form stays usable in every state. Clear filters is visible while a co
 | UXA-2 | A field-level 400 (or an incomplete date, `BQ-013`) hides the old rows and the paging | rows for the earlier filters would read as results for the rejected ones (WA-13) |
 | UXA-3 | 429, 503, 401, 403 and other errors replace the rows ("error state", criteria 19-23); only the alert-level 400 keeps them (criterion 18) | one rule per class of error |
 | UXA-4 | The alert-level 400 offers no Try again | the same request returns the same 400 |
-| UXA-5 | Field errors stay until the next submit or Clear filters | simplest model; the next submit re-validates |
+| UXA-5 | Field errors stay until the next submit or Clear filters. [Note 2026-12-15, `BQ-030`, VS-001 R4: one exception. A refresh started by the VS-001 create form clears the alert and the field mark even while a field error or an incomplete date shows, so the new order is visible] | simplest model; the next submit re-validates |
 | UXA-6 | The paging bar shows even on a single page | stable layout; criterion 25 |
 | UXA-7 | `Retry-After` is shown as fixed seconds; no countdown; Try again never disabled | WA-7; the header may be unreadable (`TQ-023`), so the "a moment" wording is the common case |
 | UXA-8 | Status label = wire value, first letter upper-cased | `BC-001` terms; no second vocabulary |
@@ -676,7 +677,7 @@ Decided by the owner's delegation on 2026-11-28: `BQ-013` (option 1: on an incom
 | UX-4 | After Clear filters, Customer name has focus; after Try again or Go to page 1, the Results heading has focus; focus is never left on `body` after a control disappears | component |
 | UX-5 | On the last page, Next has `aria-disabled="true"`, keeps focus, and activating it sends no request | component |
 | UX-6 | The `role="status"` and `role="alert"` containers exist from first render and are never removed | component |
-| UX-7 | While typed filters differ from applied, `Your changes are not applied yet. Search to apply them.` is visible; after a submit it is not. [Amended 2026-11-28, P-4: the hint is also hidden while a field-level 400 or an incomplete-date error is shown. Amended again 2026-11-28, local AI review round 1: that error stays until the next submit or Clear filters (UXA-5), so the hint stays hidden until then; an edit alone does not bring it back] | component |
+| UX-7 | While typed filters differ from applied, `Your changes are not applied yet. Search to apply them.` is visible; after a submit it is not. [Amended 2026-11-28, P-4: the hint is also hidden while a field-level 400 or an incomplete-date error is shown. Amended again 2026-11-28, local AI review round 1: that error stays until the next submit or Clear filters (UXA-5), so the hint stays hidden until then; an edit alone does not bring it back. Note 2026-12-15, `BQ-030`, VS-001 R4: after a refresh started by the VS-001 create form clears such an error, the hint is visible while typed filters differ from the applied ones and also while a date input holds an incomplete date] | component |
 | UX-8 | Customer name has `autocomplete="off"`; after a search `location.href` is unchanged | component |
 | UX-9 | At a 320 px viewport the document has no horizontal scroll; the table region is focusable and named by its caption | Playwright (deferred with the journey, `TQ-024`). [Updated 2026-11-28, RD-2: a Playwright rung with `page.route` mocks (`OD-036`); the authenticated journey waits for the token source (`TQ-024`)] |
 | UX-10 | Axe scan of each state: no serious or critical violation | Playwright + axe (deferred) |
@@ -865,6 +866,8 @@ Focus mechanics [added 2026-11-28, pre-push gate QG-3]: every focus move in the 
 | Go to page 1 | `{ ...shown.query, page: 1 }` (criterion 26) | Results heading, before sending |
 | Try again | `applied()` (criterion 24) | Results heading, before sending |
 
+[Note 2026-12-15, VS-001 R4] The component also has a public `refresh()` that the table above does not list. The app shell calls it after the VS-001 create form reports a success or an unknown outcome. It sends page 1 with the applied filters, not the typed ones, through `send`, and supersedes a request in flight (VS-001 Design, "Create form placement", and the R4 test list). Because `send` clears `error`, a refresh clears a `fields` or `incomplete-date` error; the not-applied hint then follows `BQ-030` (below the View rules table).
+
 View rules (all `computed`):
 
 | Element | Rule |
@@ -878,7 +881,9 @@ View rules (all `computed`):
 | Not-applied hint | the typed filters differ from `applied` (blank equals `''`), and `error.kind` is neither `fields` nor `incomplete-date` (P-4: the alert already says the search was not run) |
 | Clear filters (form) | a typed or an applied filter is non-blank |
 
-Named UI constants in the component: `DISPLAY_LOCALE = 'en-US'`, `TOTAL_FORMAT = '1.2-2'`, `CREATED_FORMAT = 'yyyy-MM-dd HH:mm'`, `CREATED_TIME_ZONE = 'UTC'`. Markup, ids, microcopy and tokens follow S2b exactly; status options come from `ORDER_STATUSES` with `titlecase`, plus `All statuses` (value `''`).
+[Note 2026-12-15, `BQ-030`, VS-001 R4] Not-applied hint after a refresh from the create form: it is visible while typed filters differ from `applied` and also while a date input holds an incomplete date, although the refresh has cleared the `fields` or `incomplete-date` error. The P-4 exclusion in the "Not-applied hint" row applies while that error shows, and the exception covers the refresh only.
+
+Named UI constants in the component: `DISPLAY_LOCALE = 'en-US'`, `TOTAL_FORMAT = '1.2-2'`, `CREATED_FORMAT = 'yyyy-MM-dd HH:mm'`, `CREATED_TIME_ZONE = 'UTC'`. Markup, ids, microcopy and tokens follow S2b exactly; status options come from `ORDER_STATUSES` with `titlecase`, plus `All statuses` (value `''`). [Updated 2026-12-15, VS-001 R4: `DISPLAY_LOCALE` and `TOTAL_FORMAT` now live in `frontend/src/app/features/orders/orders-response.ts`, shared by the list and the create form; `CREATED_FORMAT` and `CREATED_TIME_ZONE` stay in the component. The values are unchanged]
 
 ### Implementation plan for code-engineer (R3)
 

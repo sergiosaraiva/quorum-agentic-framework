@@ -65,6 +65,35 @@ describe('authInterceptor', () => {
     expect(controller.expectOne('https://api.example.com.evil.org/orders').request.headers.has('Authorization')).toBe(false);
   });
 
+  it('adds the bearer header to a POST to the API (the create order request), and keeps the body', () => {
+    const { http, controller } = setup('abc123');
+
+    http.post('/api/orders', { customerName: 'Acme' }).subscribe();
+
+    const request = controller.expectOne('/api/orders').request;
+    expect(request.method).toBe('POST');
+    expect(request.headers.get('Authorization')).toBe('Bearer abc123');
+    expect(request.body).toEqual({ customerName: 'Acme' });
+  });
+
+  it('adds the bearer header to a POST under an absolute API base URL', () => {
+    const { http, controller } = setup('abc123', 'https://api.example.com/v1');
+
+    http.post('https://api.example.com/v1/orders', {}).subscribe();
+
+    expect(controller.expectOne('https://api.example.com/v1/orders').request.headers.get('Authorization')).toBe('Bearer abc123');
+  });
+
+  it('adds no header to a POST to an untrusted host, so the token and the body go nowhere else (SEC-004)', () => {
+    const { http, controller } = setup('abc123');
+
+    http.post('https://evil.example.org/orders', { customerName: 'Acme' }).subscribe();
+
+    const request = controller.expectOne('https://evil.example.org/orders').request;
+    expect(request.method).toBe('POST');
+    expect(request.headers.has('Authorization')).toBe(false);
+  });
+
   it('adds no header for a protocol-relative URL to another host', () => {
     const { http, controller } = setup('abc123');
 

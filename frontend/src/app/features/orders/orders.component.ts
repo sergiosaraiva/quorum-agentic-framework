@@ -123,6 +123,8 @@ export class OrdersComponent implements OnInit {
   private readonly showRows = signal(false);
   protected readonly loading = signal(true);
   private readonly error = signal<ScreenError | null>(null);
+  /** Set by `refresh()` while a date input reports `badInput`; any search, Clear filters or page request resets it (BQ-030). */
+  private readonly incompleteDateKept = signal(false);
 
   /** Whether the applied query holds a filter (not the typed one): the create form says then that the list may not show a new order. */
   readonly filtersApplied = computed(() => hasFilter(this.applied()));
@@ -226,7 +228,12 @@ export class OrdersComponent implements OnInit {
   /** UXA-10, P-4: typed filters differ from the applied ones; hidden while the alert says the search was not run. */
   protected readonly notApplied = computed(() => {
     const kind = this.error()?.kind;
-    return kind !== 'fields' && kind !== 'incomplete-date' && !sameFilters(this.typed(), this.applied());
+    if (kind === 'fields' || kind === 'incomplete-date') {
+      return false;
+    }
+    // A completed date fires an input event, so `typed()` changes and this re-runs with the DOM check below. A half-typed
+    // date emptied by keyboard fires no event (the value is '' before and after), so `recheckIncompleteDate` runs on blur.
+    return !sameFilters(this.typed(), this.applied()) || (this.incompleteDateKept() && this.hasIncompleteDate());
   });
 
   protected readonly showClear = computed(() => hasFilter(this.typed()) || hasFilter(this.applied()));
@@ -259,7 +266,36 @@ export class OrdersComponent implements OnInit {
    * OD-010: a new order lands at the top of page 1). It goes through `send`, so it supersedes a request in flight.
    */
   refresh(): void {
+    // The reload clears the error and shows the loading state at once, which can remove the focused control (Try again, or
+    // the empty-box buttons): then focus goes to Results, never to the body. Focus outside the list (the create form) stays.
+    const focused = this.document.activeElement;
+    if (focused !== null && this.host.contains(focused)) {
+      this.afterRender(() => {
+        const now = this.document.activeElement;
+        if (now === null || now === this.document.body) {
+          this.restoreFocusIfLost(focused);
+        }
+      });
+    }
+    // An incomplete date is a DOM state that the reload does not apply: keep the "not applied yet" hint while it lasts (BQ-030).
+    const incompleteDate = this.hasIncompleteDate();
     this.send({ ...this.applied(), page: 1 });
+    this.incompleteDateKept.set(incompleteDate);
+  }
+
+  /**
+   * Blur of a date input: while the hint is kept for an incomplete date, read `badInput` again. Emptying a half-typed date
+   * with the keyboard changes no value and fires neither `input` nor `change`, so no signal changed (BQ-030). Does nothing
+   * when the hint is not kept, so a partial date never shows the hint by itself.
+   */
+  protected recheckIncompleteDate(): void {
+    if (this.incompleteDateKept()) {
+      this.incompleteDateKept.set(this.hasIncompleteDate());
+    }
+  }
+
+  private hasIncompleteDate(): boolean {
+    return DATE_KEYS.some((key) => this.dateInput(key).validity.badInput);
   }
 
   protected invalid(key: FilterKey): 'true' | null {
@@ -320,6 +356,7 @@ export class OrdersComponent implements OnInit {
   }
 
   private send(query: OrderListQuery): void {
+    this.incompleteDateKept.set(false);
     this.applied.set(query);
     this.loading.set(true);
     this.error.set(null);

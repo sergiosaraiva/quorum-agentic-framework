@@ -59,7 +59,7 @@ A slice is built as a ladder of small, independently mergeable PRs, each leaving
 | R3 | Angular client and component with loading, error, empty and data states | Frontend tests green |
 | R4 | End-to-end journey, observability, docs | Slice `Done` |
 
-R0 to R4 are the default ladder. A slice whose increments are not layers defines its own ladder in the `Rungs` table of its spec (VS-004: R1 date and name filters, R2 status filter), and the INDEX and PR titles then use it. Status triggers and splitting a slice: `docs/slices/IMPLEMENTATION-GUIDE.md`, sections 4b and 4c.
+R0 to R4 are the default ladder. A slice whose increments are not layers defines its own ladder in the `Rungs` table of its spec (VS-004: R1 date and name filters, R2 status filter, R3 Angular screen), and the INDEX and PR titles then use it. Status triggers and splitting a slice: `docs/slices/IMPLEMENTATION-GUIDE.md`, sections 4b and 4c.
 
 A small slice may need fewer rungs. Branches: `main` for releases and an optional `integration` branch where rung PRs land (`docs/slices/IMPLEMENTATION-GUIDE.md`, section 3). Small PRs matter for agents as much as for people: AI review quality and the size limits of review tooling both degrade on large diffs.
 
@@ -72,7 +72,7 @@ The first four of the five slices in `docs/slices/INDEX.md` (VS-005, order statu
 | VS-001 | Orders: create and list | none | 5 | 5 | 3 | 3 | 7.67 |
 | VS-002 | Invoices: generate from order | VS-001 | 4 | 3 | 2 | 3 | 5.33 |
 | VS-003 | Refunds: partial refund | VS-002 | 3 | 2 | 1 | 5 | 2.20 |
-| VS-004 | Order search and filters | VS-001 | 3 | 2 | 0 | 2 | 5.00 |
+| VS-004 | Order search and filters | VS-001 | 3 | 2 | 0 | 3 | 3.33 |
 
 ```mermaid
 graph LR
@@ -81,7 +81,7 @@ graph LR
   VS001 --> VS004[VS-004 Order search]
 ```
 
-Reading it. VS-001 is picked first: highest priority and nothing before it. Once it is `Done`, VS-002 (5.33) and VS-004 (5.00) are both startable and VS-002 goes first. VS-003 scores lowest and waits for VS-002. The critical path is the longest dependency chain: VS-001, VS-002, VS-003. Slip anywhere on it and the end date slips; VS-004 has slack and can be built in parallel with VS-002 or VS-003.
+Reading it. VS-001 is picked first: highest priority and nothing before it. Once it is `Done`, VS-002 (5.33) and VS-004 (3.33) are both startable and VS-002 goes first. VS-003 scores lowest and waits for VS-002. The critical path is the longest dependency chain: VS-001, VS-002, VS-003. Slip anywhere on it and the end date slips; VS-004 has slack and can be built in parallel with VS-002 or VS-003.
 
 Before VS-003 starts, its readiness analysis finds that `BC-003` (refund window) is silent on digital goods. The analyst records `BQ-001` (the shipped example record), sets the product owner as decider and marks the answer as blocking rung R2 only. The analysis can then say `Ready for R1`: R1 (entity and migration) proceeds, and VS-003 stays `Analysed` for R2 until `BQ-001` is answered.
 

@@ -125,6 +125,7 @@ Hard: `VS-001` (all rungs; waived for R1 by `OD-006` and for R2 by `OD-008`; wai
 | 2026-11-30 | Dated note added for VS-001 R3 on the contract line "Rate limit: the list endpoint only": `POST /api/orders` now has its own limits, counted separately (`TQ-028`). The list's limits and every VS-004 criterion are unchanged (code-engineer) |
 | 2026-12-15 | Dated notes added for VS-001 R4 (in review): `BQ-030` on UXA-5, UX-7 and the S3 (R3) state model (a refresh from the create form clears a filter error; the not-applied hint stays visible, also for an incomplete date); the public `refresh()` noted next to the state model's action table; `DISPLAY_LOCALE` and `TOTAL_FORMAT` now live in `orders-response.ts`, shared by the list and the create form. No criterion changed (documentation-curator) |
 | 2026-12-15 | `BQ-030` notes corrected to the built scope after the documentation review of `b20cfa5`: one full statement under the View rules table of "State model (R3)", with the UXA-5 and UX-7 notes pointing to it; `incompleteDateKept`, its effect in `send()` and `refresh()`, the blur recheck `recheckIncompleteDate()` and the "Not-applied hint" row added to the State model. No criterion changed (documentation-curator) |
+| 2026-12-15 | Dated note in the Pickup conditions of R1 and of "S4 Dependencies (R3)": VS-001 is `Done` in `INDEX.md` since 2026-12-15 (its close-out). No criterion, status, rung or PR of this slice changes; the `INDEX.md` status of VS-004 stays `In progress` (criteria deferred to a browser rung, `OD-036`) (documentation-curator) |
 
 ---
 
@@ -160,7 +161,7 @@ Designed 2026-11-19 against baseline `f1b0adc` plus the uncommitted VS-004 recor
 
 Pipeline: full lane (new query contract on an API) · requirements-analyst done (readiness above) · ux-usability-specialist skip (no UI) · code-engineer -> quality-guardian || regression-detective -> test-automator · security-engineer applies (user input reaches a query; see Security notes) · infrastructure-engineer skip (no resource) · docs: this spec and the `INDEX.md` row in the R1 PR · Alignment Gate: applies (`src/`, `tests/`).
 
-Pickup condition: `docs/slices/CLAUDE.md` says a slice cannot start while a hard dependency is below `Done`, and `VS-001` is `In progress` in `INDEX.md`. The owner granted an exception for R1 on the landed list endpoint (`OD-006`). It does not cover R2; `OD-008` (2026-11-20) grants the same exception for R2 and VS-005.
+Pickup condition: `docs/slices/CLAUDE.md` says a slice cannot start while a hard dependency is below `Done`, and `VS-001` is `In progress` in `INDEX.md`. The owner granted an exception for R1 on the landed list endpoint (`OD-006`). It does not cover R2; `OD-008` (2026-11-20) grants the same exception for R2 and VS-005. [Note 2026-12-15: `VS-001` is `Done`.]
 
 #### Alignment check (steps 1-5)
 
@@ -1106,7 +1107,7 @@ No new BQ or TQ: each choice above is conventional and changes no behaviour in t
 
 Result for R3: S1-S5 done (S2b included; S3 on 2026-11-28, "S3 Design (R3)"). No readiness blocker is open (`TQ-017` is open and non-blocking), so R3 is `Ready for R3`. The S2b UX pass was approved by the owner under the in-session delegation of 2026-11-28; the owner approved the mockup the same way, and the mockup file is not in the repository. The slice status in `INDEX.md` stays `In progress` (R1 and R2 are merged).
 
-Pickup condition (updated 2026-11-28): the hard dependency VS-001 is below `Done`, and the exception for R3 is `OD-035` (answering `BQ-011`), which names slice VS-004 and rung R3. With it the first R3 code PR may start once R3 is `Ready for R3`. The exception does not move VS-001 to `Done`. The merge condition on `BQ-010` is met by its answer. The deployment-side redaction of `OD-012` and `OD-027` stays a follow-up for the chosen deployment target.
+Pickup condition (updated 2026-11-28): the hard dependency VS-001 is below `Done`, and the exception for R3 is `OD-035` (answering `BQ-011`), which names slice VS-004 and rung R3. With it the first R3 code PR may start once R3 is `Ready for R3`. The exception does not move VS-001 to `Done`. [Note 2026-12-15: VS-001 is `Done` in `INDEX.md` since 2026-12-15, so this hard dependency is no longer below `Done`; the text of this paragraph is the state of 2026-11-28.] The merge condition on `BQ-010` is met by its answer. The deployment-side redaction of `OD-012` and `OD-027` stays a follow-up for the chosen deployment target.
 
 ## Priority inputs (R3)
 

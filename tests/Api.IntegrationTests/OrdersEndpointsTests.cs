@@ -645,6 +645,22 @@ public class OrdersEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory
         Assert.Equal(before, await CountAllAsync());
     }
 
+    // What the create form sends for a total of about 30 digits or more: a number beyond decimal, or null once it overflows to
+    // Infinity. The body cannot be read, so the 400 names no field and the form shows "The order was not created." (OD-016).
+    [Theory]
+    [InlineData("1e+30")]
+    [InlineData("null")]
+    public async Task Create_TotalBeyondDecimalOrNull_ReturnsBadRequestWithoutFieldKeysAndStoresNothing(string amount)
+    {
+        var before = await CountAllAsync();
+
+        var response = await PostRawAsync(Body($"\"{UniqueName()}\"", amount));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(await response.Content.ReadAsStringAsync(Ct));
+        Assert.Equal(before, await CountAllAsync());
+    }
+
     private async Task<int> CountAllAsync()
     {
         using var scope = factory.Services.CreateScope();

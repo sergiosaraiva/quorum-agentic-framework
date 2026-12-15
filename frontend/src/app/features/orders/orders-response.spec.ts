@@ -1,6 +1,6 @@
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { FILTER_KEYS } from './models';
-import { classifyOrdersError, isOrderPage } from './orders-response';
+import { classifyOrdersError, isOrder, isOrderPage, waitText } from './orders-response';
 
 function httpError(status: number, body: unknown = null, headers: Record<string, string> = {}): HttpErrorResponse {
   return new HttpErrorResponse({ status, error: body, headers: new HttpHeaders(headers), url: '/api/orders?customerName=secret' });
@@ -91,6 +91,26 @@ describe('classifyOrdersError', () => {
   it('RS-8: a filter key with no string message is not a field error', () => {
     expect(classifyOrdersError(httpError(400, { errors: { status: [1, ''], page: ['page is bad.'] } })))
       .toEqual({ kind: 'request', messages: ['page is bad.'] });
+  });
+});
+
+describe('waitText', () => {
+  it('RS-10: words the wait in whole seconds, singular for 1, and "a moment" without a value', () => {
+    expect(waitText(7)).toBe('Wait 7 seconds');
+    expect(waitText(1)).toBe('Wait 1 second');
+    expect(waitText(null)).toBe('Wait a moment');
+  });
+});
+
+describe('isOrder', () => {
+  const order = { id: 'a', customerName: 'Acme', totalAmount: 10, currency: 'EUR', status: 'paid', createdAt: '2026-11-28T23:30:00Z' };
+
+  it('RS-11: accepts a valid order and rejects a missing currency, a non-record and an unparseable createdAt', () => {
+    expect(isOrder(order)).toBe(true);
+    expect(isOrder({ ...order, currency: undefined })).toBe(false);
+    expect(isOrder(null)).toBe(false);
+    expect(isOrder([order])).toBe(false);
+    expect(isOrder({ ...order, createdAt: 'x' })).toBe(false);
   });
 });
 

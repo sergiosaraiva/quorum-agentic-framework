@@ -26,11 +26,10 @@ import {
   PagedResponse,
 } from './models';
 import { OrdersApiService } from './orders-api.service';
-import { FieldErrors, OrdersError, classifyOrdersError, isOrderPage } from './orders-response';
+import { DISPLAY_LOCALE, FieldErrors, OrdersError, TOTAL_FORMAT, classifyOrdersError, isOrderPage, waitText } from './orders-response';
 
-// Fixed UI constants (S3 Design R3, "Named UI constants"); not configuration.
-const DISPLAY_LOCALE = 'en-US';
-const TOTAL_FORMAT = '1.2-2';
+// Fixed UI constants (S3 Design R3, "Named UI constants"); not configuration. The locale and the total format are shared
+// with the create form (`orders-response.ts`).
 const COUNT_FORMAT = '1.0-0';
 const CREATED_FORMAT = 'yyyy-MM-dd HH:mm';
 const CREATED_TIME_ZONE = 'UTC';
@@ -76,14 +75,6 @@ function hasFilter(filters: OrderListFilters): boolean {
 
 function sameFilters(a: OrderListFilters, b: OrderListFilters): boolean {
   return FILTER_KEYS.every((key) => blankToEmpty(a[key]) === blankToEmpty(b[key]));
-}
-
-/** "Wait 7 seconds", "Wait 1 second" or "Wait a moment" (UXA-7: fixed seconds, no countdown). */
-function waitText(seconds: number | null): string {
-  if (seconds === null) {
-    return 'Wait a moment';
-  }
-  return `Wait ${seconds} ${seconds === 1 ? 'second' : 'seconds'}`;
 }
 
 @Component({
@@ -132,6 +123,15 @@ export class OrdersComponent implements OnInit {
   private readonly showRows = signal(false);
   protected readonly loading = signal(true);
   private readonly error = signal<ScreenError | null>(null);
+  /**
+   * Set by `refresh()` while a date input reports `badInput`. A page request or Try again keeps it while that input still
+   * reports `badInput`, because its rows still ignore the date; a search (which cannot start while `badInput` is true) and
+   * Clear filters end it, and a blur re-reads it (BQ-030).
+   */
+  private readonly incompleteDateKept = signal(false);
+
+  /** Whether the applied query holds a filter (not the typed one): the create form says then that the list may not show a new order. */
+  readonly filtersApplied = computed(() => hasFilter(this.applied()));
 
   private readonly result = computed<ResultKind | null>(() => {
     const shown = this.shown();
@@ -229,10 +229,15 @@ export class OrdersComponent implements OnInit {
     return messages;
   });
 
-  /** UXA-10, P-4: typed filters differ from the applied ones; hidden while the alert says the search was not run. */
+  /** Typed filters differ from the applied ones, or a refresh kept an incomplete date (BQ-030); hidden while the alert says the search was not run (UXA-10, P-4). */
   protected readonly notApplied = computed(() => {
     const kind = this.error()?.kind;
-    return kind !== 'fields' && kind !== 'incomplete-date' && !sameFilters(this.typed(), this.applied());
+    if (kind === 'fields' || kind === 'incomplete-date') {
+      return false;
+    }
+    // A completed date fires an input event, so `typed()` changes and this re-runs with the DOM check below. A half-typed
+    // date emptied by keyboard fires no event (the value is '' before and after), so `recheckIncompleteDate` runs on blur.
+    return !sameFilters(this.typed(), this.applied()) || (this.incompleteDateKept() && this.hasIncompleteDate());
   });
 
   protected readonly showClear = computed(() => hasFilter(this.typed()) || hasFilter(this.applied()));
@@ -260,6 +265,43 @@ export class OrdersComponent implements OnInit {
     this.send(this.applied());
   }
 
+  /**
+   * Requests page 1 again with the applied filters, never the typed ones, after the create form added an order (VS-001 R4,
+   * OD-010: a new order lands at the top of page 1). It goes through `send`, so it supersedes a request in flight.
+   */
+  refresh(): void {
+    // The reload clears the error and shows the loading state at once, which can remove the focused control (Try again, or
+    // the empty-box buttons): then focus goes to Results, never to the body. Focus outside the list (the create form) stays.
+    const focused = this.document.activeElement;
+    if (focused !== null && this.host.contains(focused)) {
+      this.afterRender(() => {
+        const now = this.document.activeElement;
+        if (now === null || now === this.document.body) {
+          this.restoreFocusIfLost(focused);
+        }
+      });
+    }
+    // An incomplete date is a DOM state that the reload does not apply: keep the "not applied yet" hint while it lasts (BQ-030).
+    const incompleteDate = this.hasIncompleteDate();
+    this.send({ ...this.applied(), page: 1 });
+    this.incompleteDateKept.set(incompleteDate);
+  }
+
+  /**
+   * Blur of a date input: while the hint is kept for an incomplete date, read `badInput` again. Emptying a half-typed date
+   * with the keyboard changes no value and fires neither `input` nor `change`, so no signal changed (BQ-030). Does nothing
+   * when the hint is not kept, so a partial date never shows the hint by itself.
+   */
+  protected recheckIncompleteDate(): void {
+    if (this.incompleteDateKept()) {
+      this.incompleteDateKept.set(this.hasIncompleteDate());
+    }
+  }
+
+  private hasIncompleteDate(): boolean {
+    return DATE_KEYS.some((key) => this.dateInput(key).validity.badInput);
+  }
+
   protected invalid(key: FilterKey): 'true' | null {
     return this.fieldMessages()[key] === undefined ? null : 'true';
   }
@@ -282,6 +324,7 @@ export class OrdersComponent implements OnInit {
   protected clear(): void {
     this.afterRender(() => this.customerNameInput().nativeElement.focus());
     this.form.reset();
+    this.incompleteDateKept.set(false);
     this.send({ page: 1, ...NO_FILTERS });
   }
 
@@ -318,6 +361,7 @@ export class OrdersComponent implements OnInit {
   }
 
   private send(query: OrderListQuery): void {
+    this.incompleteDateKept.update((kept) => kept && this.hasIncompleteDate());
     this.applied.set(query);
     this.loading.set(true);
     this.error.set(null);

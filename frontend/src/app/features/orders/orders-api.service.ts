@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../../core/api-config';
-import { FILTER_KEYS, OrderListQuery, OrderResponse, PagedResponse } from './models';
+import { CreateOrderRequest, FILTER_KEYS, OrderListQuery, OrderResponse, PagedResponse } from './models';
 
 /** Resource path under the API base URL (a protocol constant, not configuration). */
 const ORDERS_PATH = '/orders';
@@ -25,5 +25,14 @@ export class OrdersApiService {
       }
     }
     return this.http.get<PagedResponse<OrderResponse>>(`${this.baseUrl}${ORDERS_PATH}`, { params, cache: 'no-store' });
+  }
+
+  /**
+   * Creates an order: one POST with a JSON body, never retried (TQ-030, OD-041: no idempotency, so a repeat creates a second
+   * draft). The name travels only in the body, never in the URL (BQ-023). The answer is not trusted: the caller checks the
+   * shape (`order-create-response.ts`). Errors are not caught here.
+   */
+  create(request: CreateOrderRequest): Observable<OrderResponse> {
+    return this.http.post<OrderResponse>(`${this.baseUrl}${ORDERS_PATH}`, request);
   }
 }

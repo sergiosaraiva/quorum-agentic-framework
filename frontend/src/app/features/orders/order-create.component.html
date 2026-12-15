@@ -1,0 +1,84 @@
+<section class="new-order" aria-labelledby="new-order-heading">
+  <h2 id="new-order-heading">New order</h2>
+
+  <form class="create" aria-labelledby="new-order-heading" [formGroup]="form" (ngSubmit)="submit()">
+    <p id="new-required-hint" class="hint required-hint">All fields are required.</p>
+
+    <div class="field">
+      <label for="new-customerName">Customer name</label>
+      <input
+        id="new-customerName"
+        #customerNameInput
+        type="text"
+        formControlName="customerName"
+        autocomplete="off"
+        spellcheck="false"
+        aria-required="true"
+        [readOnly]="submitting()"
+        [attr.aria-invalid]="invalid('customerName')"
+        [attr.aria-describedby]="describedBy('customerName', null)"
+      />
+      @if (fieldMessages().customerName; as message) {
+        <p id="new-customerName-error" class="field-error">{{ message }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="new-currency">Currency</label>
+      <input
+        id="new-currency"
+        type="text"
+        formControlName="currency"
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        aria-required="true"
+        [readOnly]="submitting()"
+        [attr.aria-invalid]="invalid('currency')"
+        [attr.aria-describedby]="describedBy('currency', 'new-currency-hint')"
+      />
+      <p id="new-currency-hint" class="hint">The 3-letter ISO 4217 code, in capital letters.</p>
+      @if (fieldMessages().currency; as message) {
+        <p id="new-currency-error" class="field-error">{{ message }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="new-totalAmount">Total</label>
+      <input
+        id="new-totalAmount"
+        type="text"
+        inputmode="decimal"
+        formControlName="totalAmount"
+        autocomplete="off"
+        spellcheck="false"
+        aria-required="true"
+        [readOnly]="submitting()"
+        [attr.aria-invalid]="invalid('totalAmount')"
+        [attr.aria-describedby]="describedBy('totalAmount', 'new-totalAmount-hint')"
+      />
+      <p id="new-totalAmount-hint" class="hint">Use a point for decimals, such as 1250.00. No commas or currency sign.</p>
+      @if (fieldMessages().totalAmount; as message) {
+        <p id="new-totalAmount-error" class="field-error">{{ message }}</p>
+      }
+    </div>
+
+    <div class="actions">
+      <button type="submit" class="primary" [attr.aria-disabled]="submitting() ? 'true' : null">Create order</button>
+    </div>
+
+    <div class="live">
+      <p role="status" class="status">{{ statusText() }}</p>
+
+      <div role="alert">
+        @if (alertMessages().length > 0) {
+          <div class="alert-box">
+            @for (message of alertMessages(); track message.key) {
+              <p>{{ message.text }}</p>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </form>
+</section>

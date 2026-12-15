@@ -38,27 +38,27 @@ Search, filters and the list screen are specified in [VS-004](VS-004-order-searc
 | # | Given / when / then | Test |
 |---|---------------------|------|
 | 1 | Given an authenticated caller and a valid body, when `POST /api/orders` is called, then 201 and the order can be read by its id (as built at `8ca36e9`) | integration: `Create_ValidRequest_ReturnsCreatedAndIsReadable` |
-| 2 | Given a create, then the 201 has `Location: /api/orders/{id}` (as built at `8ca36e9`) | integration: new in R3 |
+| 2 | Given a create, then the 201 has `Location: /api/orders/{id}` (as built at `8ca36e9`) | integration: `Create_Created_HasLocationOfTheNewOrder` |
 | 3 | Given a create, then the 201 body equals what `GET /api/orders/{id}` returns (as built per the baseline audit; `createdAt` text equal, P-2) | integration: `Create_TwoDecimalPlaces_ResponseEqualsStoredValue` (total only); `Create_ResponseBody_EqualsGetById_IncludingTheCreatedAtText` (all fields, `createdAt` text included; new in R3) |
 | 4 | Given a create, then the status is `draft` (`OD-007`) | integration: `Create_ValidRequest_ReturnsCreatedAndIsReadable` |
-| 5 | Given a create, then `createdAt` and `updatedAt` come from the injected `TimeProvider` and are equal (as built at `8ca36e9`) | integration: new in R3 |
-| 6 | Given a body that also sends `id`, `status` or `createdAt`, then they are ignored (as built at `8ca36e9`) | integration: new in R3 |
-| 7 | Given a name with surrounding whitespace, then it is stored trimmed (as built at `8ca36e9`) | integration: new in R3 |
-| 8 | Given a name of 200 characters, then it is accepted (`BQ-028`) | integration: new in R3 |
-| 9 | Given a name of 201 characters, then 400 (`BQ-028`) | integration: `Create_CustomerNameOf201Characters_ReturnsValidationProblem` (asserts the status only; the `customerName` key is new in R3) |
-| 10 | Given an empty or whitespace-only name, then 400 keyed `customerName` (as built at `8ca36e9`) | integration: `Create_InvalidRequest_ErrorKeysAreExactlyTheCamelCaseMemberNames` (empty); whitespace-only new in R3 |
+| 5 | Given a create, then `createdAt` and `updatedAt` come from the injected `TimeProvider` and are equal (as built at `8ca36e9`) | integration: `Create_Timestamps_ComeFromTheClockAndAreEqual` |
+| 6 | Given a body that also sends `id`, `status` or `createdAt`, then they are ignored (as built at `8ca36e9`) | integration: `Create_BodyWithIdStatusAndCreatedAt_IgnoresThem` |
+| 7 | Given a name with surrounding whitespace, then it is stored trimmed (as built at `8ca36e9`) | integration: `Create_NameWithSurroundingWhitespace_IsStoredTrimmed` |
+| 8 | Given a name of 200 characters, then it is accepted (`BQ-028`) | integration: `Create_NameOf200CharactersAfterTrimming_IsAcceptedAndStoredTrimmed` (padding 0 and 5) |
+| 9 | Given a name of 201 characters, then 400 (`BQ-028`) | integration: `Create_CustomerNameOf201Characters_ReturnsValidationProblem` (asserts the status only); the `customerName` key: `Create_NameOver200CharactersAfterTrimming_ReturnsValidationProblemKeyedCustomerName` (padding 0 is the unpadded 201 characters) |
+| 10 | Given an empty or whitespace-only name, then 400 keyed `customerName` (as built at `8ca36e9`) | integration: `Create_InvalidRequest_ErrorKeysAreExactlyTheCamelCaseMemberNames` (empty); whitespace-only: `Create_NameMissingNullOrWhitespaceOnly_ReturnsValidationProblemKeyedCustomerName` |
 | 11 | Given a missing or `null` name, then 400 keyed `customerName` (as built per the baseline audit; confirmed by P-3) | integration: `Create_NameMissingNullOrWhitespaceOnly_ReturnsValidationProblemKeyedCustomerName` (new in R3) |
-| 12 | Given a name containing NUL, then 400 keyed `customerName` (`OD-020`); other control and bidirectional characters are accepted (`BQ-022`) | integration: `Create_CustomerNameWithNul_ReturnsValidationProblemKeyedCustomerName`; unit: `NoNulCharacter_RejectsOnlyU0000` (covers a control character; a bidirectional one is new in R3) |
+| 12 | Given a name containing NUL, then 400 keyed `customerName` (`OD-020`); other control and bidirectional characters are accepted (`BQ-022`) | integration: `Create_CustomerNameWithNul_ReturnsValidationProblemKeyedCustomerName`; unit: `NoNulCharacter_RejectsOnlyU0000` (its cases include a control character and a bidirectional one, U+202E) |
 | 13 | Given a total with more than two decimals, then 400 keyed `totalAmount` (`BC-005`, `BQ-020`) | integration: `Create_MoreThanTwoDecimalPlaces_ReturnsValidationProblem` |
-| 14 | Given a total of 0.01 or 1000000000, then accepted; negative, 0 or 1000000000.01, then 400 (`BQ-020`) | integration: `Create_InvalidAmount_ReturnsValidationProblem` (0, status only); the other values new in R3 |
+| 14 | Given a total of 0.01 or 1000000000, then accepted; negative, 0 or 1000000000.01, then 400 (`BQ-020`) | integration: `Create_InvalidAmount_ReturnsValidationProblem` (0, status only); the bounds with the key `totalAmount`: `Create_AmountAtABound_IsAccepted` (0.01, 1000000000) and `Create_AmountOutsideTheBounds_ReturnsValidationProblemKeyedTotalAmount` (-0.01, -10, 0, 1000000000.01) |
 | 15 | Given several invalid fields, then one 400 whose keys are the camelCase field names (`OD-019`) | integration: `Create_InvalidRequest_ErrorKeysAreExactlyTheCamelCaseMemberNames` |
 | 16 | Given invalid JSON in the Development environment, then 400 problem details without exception text (`OD-016`) | integration: `Post_InvalidJsonBody_InDevelopment_Returns400ProblemDetailsWithoutExceptionText` |
 | 17 | Given no credentials, when create, get or list is called, then 401 (`OD-011`) | integration: `Create_WithoutCredentials_ReturnsUnauthorized`, `GetById_WithoutCredentials_ReturnsUnauthorized`, `List_WithoutCredentials_ReturnsUnauthorized` |
 | 18 | Given the orders endpoints, then each carries the `orders` policy, which requires an authenticated user (`OD-011`, `BQ-021`); from R2 `POST` also carries `orders-create` (`BQ-018`) | integration: `OrdersEndpoints_AllCarryTheNamedOrdersPolicy`, `OrdersPolicy_IsRegisteredAndRequiresAnAuthenticatedUser`, `EveryMappedEndpoint_InDevelopment_OutsideTheAnonymousAllowList_RequiresAuthorization`, `OrdersEndpoints_OnlyCreateCarriesTheOrdersCreatePolicy` (new, R2) |
 | 19 | Given an unknown order id, then 404 (as built at `8ca36e9`) | integration: `GetById_Unknown_ReturnsNotFoundWithCacheControlNoStore` |
-| 20 | Given an id that is not a GUID, then 404 (as built at `8ca36e9`) | integration: new in R3 |
-| 21 | Given a response produced inside the orders group's filter chain (200, 201, a handler's 400, 404), then it has `Cache-Control: no-store` (`TQ-025`); 401, 403, 413, 429, 503 and a 400 from a binding failure raised before the filters are produced outside it and carry no order data | integration: `Create_Created_HasCacheControlNoStore`, `List_Ok_HasCacheControlNoStore`, `List_InvalidFilter_HasCacheControlNoStore`, `GetById_Unknown_ReturnsNotFoundWithCacheControlNoStore`; a 200 get and a create 400 are new in R3 |
-| 22 | Given a created order, when listed, then it appears (as built at `8ca36e9`) | integration: new in R3 |
+| 20 | Given an id that is not a GUID, then 404 (as built at `8ca36e9`) | integration: `GetById_NotAGuid_ReturnsNotFound` |
+| 21 | Given a response produced inside the orders group's filter chain (200, 201, a handler's 400, 404), then it has `Cache-Control: no-store` (`TQ-025`); 401, 403, 413, 429, 503 and a 400 from a binding failure raised before the filters are produced outside it and carry no order data | integration: `Create_Created_HasCacheControlNoStore`, `List_Ok_HasCacheControlNoStore`, `List_InvalidFilter_HasCacheControlNoStore`, `GetById_Unknown_ReturnsNotFoundWithCacheControlNoStore`, `GetById_Existing_HasCacheControlNoStore` (a 200 get), `Create_ValidationProblem_HasCacheControlNoStore` (a create 400) |
+| 22 | Given a created order, when listed, then it appears (as built at `8ca36e9`) | integration: `List_AfterCreate_ContainsTheCreatedOrder` |
 | 23 | Given orders, when listed, then newest first, then by id (`OD-010`) | integration: `List_NoFilter_ReturnsSameAsUnfilteredOrderAndTotal`, `List_EqualCreatedAt_AreOrderedByIdAscending` |
 | 24 | Given paging values, then defaults and clamping apply, and malformed values or a page above the cap give 400 (`OD-016`, `OD-025`, `OD-030`) | unit: `NormalizePaging_*`, `ComputeSkip_HugePage_DoesNotOverflow`; integration: `List_EmptyPaging_UsesDefaults`, `List_PageSizeOutOfRange_IsClampedNotRejected`, `List_MalformedPaging_ReturnsValidationProblemKeyedByParameter`, `List_PageAboveMaxPageNumber_Returns400KeyedPageWithFixedMessage` |
 | 25 | Given a user over the list rate or concurrency limit, then 429 problem details (`OD-018`, `OD-029`) | integration: `List_BeyondPermitLimit_Returns429ProblemDetailsWithRetryAfter`, `List_LimitIsPerUser_AnotherUserIsUnaffected`, `List_ConcurrentRequestsOverTheLimit_Returns429AndOtherUsersAreUnaffected` |
@@ -154,7 +154,32 @@ Deferred:
 | Playwright journey, 320 px, axe, real Enter key | `TQ-032`, `OD-043` (`TQ-023`, `TQ-024`) | a Playwright rung |
 | Stricter name characters | `BQ-022` | on a recorded need |
 
-Close-out docs PR also fixes drift found by the baseline audit: the `README.md` "What is tested vs not" frontend row, the `VS-004` row in `docs/concepts/06-vertical-slices-and-planning.md`, the endpoint-rule excerpt in `docs/presentation/quorum-framework.md`, and the `VS-004` figures in `kb/chunks/QF-022-priority-scoring.md` (effort 2, priority 5.00; `INDEX.md` has 3 and 3.33).
+Close-out docs PR also fixes drift found by the baseline audit: the `README.md` "What is tested vs not" frontend row, the `VS-004` row in `docs/concepts/06-vertical-slices-and-planning.md`, the endpoint-rule excerpt in `docs/presentation/quorum-framework.md`, and the `VS-004` figures in `kb/chunks/QF-022-priority-scoring.md` (effort 2, priority 5.00; `INDEX.md` has 3 and 3.33). [Done 2026-12-15: all four are fixed in the close-out.]
+
+## Carried items
+
+Closure test of 2026-12-15 (guide, section 7, "Closing a slice"). The independent closure audit found 65 of 66 criteria proven; the last, the `text-transform` clause of criterion 51, is covered by `CR-47` in `frontend/src/app/features/orders/order-create.component.spec.ts`, which this close-out PR carries. Carried: none. Waived: none (`OD-038` to `OD-043` accept risks but waive no criterion). 18 items remain: 9 optional and 9 open and non-blocking. The class "not blocking" is not in the guide; it is the working assumption of `TQ-052` (open, tech lead), used because each of those items touches a security, access, personal-data or data-integrity control, so the guide does not allow "optional", while the control decided for this slice is present and tested and no one carries or waives the rest. Each row is removed by the slice or record that finishes the item.
+
+| Item | Class | Owner slice or record | Why it does not block |
+|------|-------|-----------------------|-----------------------|
+| Amount filter | Optional | `OD-015` | never an acceptance criterion; reconsidered as a new scope item (Deferred) |
+| User-facing wording of the server validation messages | Optional | `BQ-024` | shown as is by decision; revisited at the real-user test due before release (`BQ-015`) |
+| Stricter name characters | Optional | `BQ-022` | only NUL is rejected by decision; revisit on a recorded need |
+| Metric export, dashboards and alarms | Optional | `TQ-031`, `OD-042` | built-in meters are in place (criterion 50); export waits for the deployment target |
+| Playwright journey; axe scan, screen-reader, phone-keyboard and forced-colours checks not run in R4 | Optional | `TQ-032`, `OD-043` | no criterion needs a browser (`TQ-032`); the R4 manual check is recorded under "Manual browser check (R4)" |
+| The S2b "Deferred" polish items (name-length hint, unsaved-typing warning, highlighting the new row, automatic clearing of filters) | Optional | none | polish; never an acceptance criterion |
+| A total of about 30 digits or more probably gets a 400 that names no field, so the screen says only "The order was not created." | Optional | none | criterion 55 covers that screen state; the server mechanism was read, not run |
+| Bare 400 or 413 for unreadable or chunked bodies | Optional | `OD-016`, `TQ-029` | accepted by those records; nothing is stored (P-1, P-8) |
+| `CR-47` does not see the global `src/styles.css`, which sets no `text-transform` today; a Chromium check on 2026-12-15 showed the typed value unchanged | Optional | none | the component stylesheet is covered; no rule exists in the global file |
+| Retention of `created_by` | Not blocking (open, `TQ-052`) | `BQ-029` (privacy-owner) | working assumption: kept as long as the order; answer before the first deployment holding real data |
+| Blank `NameIdentifier` in the limiter partition | Not blocking (open, `TQ-052`) | `TQ-049` | as built (`OD-026`); the effect is coarser throttling, not a bypass |
+| Rate and concurrency limits counted per process | Not blocking (open, `TQ-052`) | `TQ-050` | per-process counting is the working assumption; decide with the deployment target |
+| `!` in test projects (Immutable Rule 4) | Not blocking (open, `TQ-052`) | `TQ-036` | working assumption: the rule applies, new test code avoids `!`; the 9 existing lines wait for the answer |
+| Per-caller rights to create | Not blocking (open, `TQ-052`) | `OD-040`, `BQ-021` | any authenticated caller with a usable subject claim may create by decision; rights attach at `orders-create` before non-staff identities get tokens |
+| Deployment-side log redaction, and criterion 49 holding only at the shipped log levels | Not blocking (open, `TQ-052`) | `OD-027`, `OD-012` | the shipped levels are tested; redaction is deployment work (R3 accepted risk (a)) |
+| Duplicate drafts after an unknown outcome | Not blocking (open, `TQ-052`) | `OD-041` | accepted risk; the screen says to check the list before trying again |
+| Currency membership (ISO 4217) | Not blocking (open, `TQ-052`) | `OD-038` | only the three-letter shape is checked, by decision (`BQ-017`) |
+| Caller-entered total without order lines | Not blocking (open, `TQ-052`) | `OD-039` | accepted risk; bounds and two decimals are enforced (`BQ-020`); lines wait for `VS-002` |
 
 ## Design
 
@@ -238,6 +263,7 @@ Each rung merges on its own and leaves the product working. R2 changes the creat
 | 2026-12-15 | R4 (commit `6a4874d`) in review: R4 pickup delta row added; `BQ-030` (list refresh while a filter error shows, answered, option 1) added to Grounding, Gaps, the S2b state matrix (dated note) and the S5 table; no criterion changed, none marked met, the manual browser check is still pending; the R4 PR column stays `-` until the PR exists (documentation-curator) |
 | 2026-12-15 | R4 review fixes (commit `b20cfa5` and later work): the `BQ-030` note in the S2b state matrix and the Grounding row now state the built scope and ends of the incomplete-date hint (`incompleteDateKept`, the blur recheck); the Rungs R4 Files cell adds `orders.component.html`, `auth.interceptor.spec.ts` (tests only), and `DISPLAY_LOCALE` and `TOTAL_FORMAT` in `orders-response.ts`; the manual headless-browser check is now done and recorded under "Manual browser check (R4)" (axe scan, screen readers and phone keyboards not run), which supersedes "still pending" in the previous row; no criterion changed, none marked met; the R4 PR column stays `-` (documentation-curator) |
 | 2026-12-15 | Rungs table: the PR of R4 set to #33 (merge commit `8bdda77`); the S2b "Manual only" row notes the checks that were not run in R4 (session) |
+| 2026-12-15 | Close-out (closure test, guide section 7): new section "Carried items" (18 items remain: 9 optional, 9 open and non-blocking under the `TQ-052` working assumption; nothing carried or waived); the Scope drift paragraph notes all four fixes are in the close-out; the placeholders "new in R3" in the test column of criteria 2, 5-8, 14, 20, 22 and the partial ones in 9, 10, 12 and 21 replaced by the test names found in `tests/`; criterion 51's `text-transform` clause is covered by `CR-47`, which this PR adds, so the 66 criteria are proven by the closure audit's count (65 of 66 before it). The slice is `Done` in `INDEX.md` (documentation-curator) |
 
 ---
 

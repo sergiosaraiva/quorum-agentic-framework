@@ -20,7 +20,7 @@ A user can create an order (customer name, total amount, currency) and see it in
 | `orders` is the policy seam for all orders endpoints; from R2 `orders-create` is where create-only rights attach | `OD-011`, `BQ-021` (History) |
 | The customer name is personal data; its client handling | `OD-012`, `BQ-010`, `BQ-023` |
 
-Gaps: every question found by the S1 analysis is answered (`BQ-016` to `BQ-023`, `TQ-027` to `TQ-032`), as are those of the S2b pass (`BQ-024` to `BQ-026`), the `BC-005` chunk follow-up (`BQ-027`) and the name length (`BQ-028`). Two questions are open and non-blocking: retention of `created_by` (`BQ-029`) and whether Immutable Rule 4 applies to test projects (`TQ-036`, raised 2026-12-01 in the R3 review). The S3 design recorded what the R2 migration does with existing rows: it aborts (`TQ-033`). A defect in the built concurrency limiter is recorded as `TQ-034`, fixed in R3. R2 recorded that a subject id containing U+0000 is unusable for create (`TQ-035`).
+Gaps: every question found by the S1 analysis is answered (`BQ-016` to `BQ-023`, `TQ-027` to `TQ-032`), as are those of the S2b pass (`BQ-024` to `BQ-026`), the `BC-005` chunk follow-up (`BQ-027`) and the name length (`BQ-028`). Four questions are open and non-blocking: retention of `created_by` (`BQ-029`); whether Immutable Rule 4 applies to test projects (`TQ-036`, raised 2026-12-01 in the R3 review); and, raised by the security review of R3 on 2026-12-15, whether the rate-limit partition treats a blank `NameIdentifier` as absent (`TQ-049`) and whether per-process rate limits are acceptable with several instances (`TQ-050`). The S3 design recorded what the R2 migration does with existing rows: it aborts (`TQ-033`). A defect in the built concurrency limiter is recorded as `TQ-034`, fixed in R3. R2 recorded that a subject id containing U+0000 is unusable for create (`TQ-035`).
 
 ## Rungs ladder
 
@@ -195,7 +195,7 @@ Test identity: `TestAuthHandler` reads a new header, `X-Test-Subject-Claim`: `su
 | Body cap not observable in `TestServer` | case (2) is middleware, so `TestServer` sees it; case (1) is checked with a factory using `UseKestrel()` (present in `Microsoft.AspNetCore.Mvc.Testing` 10.0.14); P-4, P-8 |
 | Meter measurements from parallel test hosts, or recorded after the response | filter on the host's `IMeterFactory` scope; await the measurement with a timeout, never sleep |
 | `LoadMeasurementTests` is explicit, so CI never runs its seed | R2 amends the `INSERT`; P-9 runs it small |
-| `OrdersRateLimit.PartitionKey` takes a blank `NameIdentifier` as present; `CreatorId` skips it (`WA-1`) | not changed: `OD-026` keeps the partition as built. The two differ only for a token with a blank `NameIdentifier`; the effect is coarser throttling, not a bypass |
+| `OrdersRateLimit.PartitionKey` takes a blank `NameIdentifier` as present; `CreatorId` skips it (`WA-1`) | not changed: `OD-026` keeps the partition as built. The two differ only for a token with a blank `NameIdentifier`; the effect is coarser throttling, not a bypass. Whether to revisit it is asked in `TQ-049` |
 | Two components on one page both use `/api/orders` | the form is a sibling, so `orders.component.spec.ts` still renders the list alone; `app.spec.ts` covers the wiring |
 
 ## Dependencies
@@ -231,6 +231,8 @@ Each rung merges on its own and leaves the product working. R2 changes the creat
 | 2026-11-30 | R2: `TQ-035` (U+0000 in the subject id, 403, no fallback) recorded and added to criterion 36, WA-1, Grounding, Design, the R2 test list and S5; the Risks row on the limiter's blank-claim handling states why it is not changed (`OD-026`); two built R2 tests named (criterion 18, R2 test list); probe outcomes P-5, P-6 and P-9 and the R2 pickup delta recorded (documentation-curator) |
 | 2026-11-30 | Rungs table: the PR of R2 set to #23 (merge commit `dac2150`) (session) |
 | 2026-12-01 | R3 (create hardening and observability) in review: probe outcomes P-1 to P-4, P-7 and P-8 recorded; "pending" wording cleared in criteria 3 and 11, the P-1 section, the Meters row and the S3 risk "Body cap in the test host"; "R3 accepted risks and limits" note added; `TQ-036` (Immutable Rule 4 in tests, open, non-blocking) recorded and listed in Gaps, S1 and S5; the R3 PR column stays `-` until the PR exists (documentation-curator) |
+| 2026-12-15 | R3 pickup delta row added to the Pickup delta log, recorded at the merge of `main` (`4575b1a`) into the R3 branch, not at pickup; result: deltas, none material, no change to any criterion; `TQ-036` now quotes the reworded Immutable Rule 4 (documentation-curator) |
+| 2026-12-15 | R3 security review: `TQ-049` (blank `NameIdentifier` in the rate-limit partition) and `TQ-050` (per-process rate limits with several instances) recorded as open and non-blocking; added to Gaps, the S1 open-records row and the S5 table; the Risks row on `PartitionKey` points at `TQ-049`; no criterion, status, Rung or PR change (documentation-curator) |
 
 ---
 
@@ -244,7 +246,7 @@ Baseline commit: `8ca36e9` (2026-11-29, `main`). Analyst: `requirements-analyst`
 |----------|---------|--------|
 | What must the product do? | A draft is edited freely (no initial state is named; `OD-007` makes it `draft`); state changes record time and acting user; amounts have two decimals and a currency; one currency per order; the total is the sum of rounded line totals; an invoice copies lines and currency | `BC-001`, `BC-005`, `BC-002`, `OD-007` |
 | Prior decisions that apply | Money type and currency column; NUL rejection; camelCase error keys; explicit parsing and 400s; visibility; limits and timeouts; partition claim; no API version; client handling of the name; no-store | `OD-001`, `OD-020`, `OD-019`, `OD-016`, `OD-011`, `OD-018`, `OD-025`, `OD-029`, `OD-030`, `OD-026`, `OD-024`, `OD-012`, `BQ-010`, `TQ-025` |
-| Open records touching this slice | `TQ-017` (search index; open, non-blocking, belongs to `VS-004`); `BQ-029` (retention of `created_by`; open, non-blocking); `TQ-036` (Immutable Rule 4 in tests; open, non-blocking, added 2026-12-01) | `TQ-017`, `BQ-029`, `TQ-036` |
+| Open records touching this slice | `TQ-017` (search index; open, non-blocking, belongs to `VS-004`); `BQ-029` (retention of `created_by`; open, non-blocking); `TQ-036` (Immutable Rule 4 in tests; open, non-blocking, added 2026-12-01); `TQ-049` (blank `NameIdentifier` in the rate-limit partition; open, non-blocking, added 2026-12-15); `TQ-050` (per-process rate limits with several instances; open, non-blocking, added 2026-12-15) | `TQ-017`, `BQ-029`, `TQ-036`, `TQ-049`, `TQ-050` |
 | Silent or conflicting | Silent: who creates, amount bounds, name length, characters and trimming, retention of the creator id, create limits, body size, idempotency, observability scope, create screen, browser tests, and (from S2b) form error wording, client checks and frequency of use. Conflicting: no currency and no acting user in the code; caller-entered total | `BQ-016` to `BQ-026`, `BQ-028`, `BQ-029`, `TQ-027` to `TQ-032` |
 
 Business KB: `stats` shows 39 chunks; searches on creation, who may create, customer name, currency, lines and acting user returned no rule beyond `BC-001`, `BC-002` and `BC-005`.
@@ -438,6 +440,8 @@ Follow-on: `VS-002` pickup must resolve order lines first (`BQ-019`). `VS-004` c
 | TQ-034 | TQ | tech-lead | R3 | yes: the built limiter key collision is fixed in R3 (criterion 66) |
 | TQ-035 | TQ | tech-lead | R2 | yes: a subject id containing U+0000 is unusable, 403, no fallback (recorded during R2) |
 | TQ-036 | TQ | tech-lead | none (working assumption: the rule applies to tests; new test code avoids `!`) | no: open, non-blocking; the 9 existing lines (10 uses) in `tests/` wait for the answer |
+| TQ-049 | TQ | tech-lead | none (working assumption: `PartitionKey` stays as built, `OD-026`) | no: open, non-blocking; raised by the security review of R3 on 2026-12-15 |
+| TQ-050 | TQ | tech-lead | none (working assumption: per-process counting stays) | no: open, non-blocking; raised by the security review of R3 on 2026-12-15; decide with the deployment target |
 
 Accepted risks for the owner to see (all expire 2027-05-29): `OD-038` non-existent currency code; `OD-039` caller-entered total; `OD-040` any authenticated caller with a usable subject claim creates; `OD-041` duplicate drafts; `OD-042` no export or alarms; `OD-043` no browser journey.
 
@@ -518,3 +522,4 @@ Priority (2*5 + 2*5 + 3) / 3 = 7.67, as in `INDEX.md`.
 |------|---------------|-----------------------------|
 | 2026-11-29 | `main` `8ca36e9` (first analysis) | n/a |
 | 2026-11-30 | `main` `ae1e267` against the baseline `8ca36e9` (R2 pickup) | unchanged code: only the planning docs landed, no code delta |
+| 2026-12-15 | `main` `4575b1a` (R3, recorded at the merge of `main` into the R3 branch, after R3 was built (commit `bd42963`), not at pickup) | deltas, none material: Immutable Rules reworded per pack (`OD-044`, `TQ-038`; effect: the wording of `TQ-036` is updated); skills renamed (`TQ-047`; the retired names in this spec stay, see `docs/slices/CLAUDE.md`); slice closure test and test-run rule added (`TQ-048`); `Microsoft.Bcl.Cryptography` pinned in `Directory.Packages.props`. No conflict; the merge changed no criterion and no source code of R3 |

@@ -834,4 +834,115 @@ describe('OrdersComponent', () => {
     expect(must(el.querySelector('#createdTo-error'), 'field error').textContent).toBe(INCOMPLETE_DATE);
     expect(alertText()).toContain(FIELDS_SUMMARY);
   });
+
+  // ---- refresh() and filtersApplied (VS-001 R4, criteria 54 and 60) ----
+
+  it('RF-1: refresh() sends page 1 with the applied filters, not the typed ones, from a later page', async () => {
+    await loaded();
+    await type('Customer name', 'acme');
+    await click(button(SEARCH));
+    sent().flush(pageOf([order('1')], 100));
+    await settle();
+    await click(button('Next'));
+    sent().flush(pageOf([order('2')], 100, 2));
+    await settle();
+    await type('Customer name', 'typed but not submitted');
+    await type('Status', 'paid');
+
+    fixture.componentInstance.refresh();
+    await settle();
+
+    const request = sent();
+    expect(request.request.urlWithParams).toBe('/api/orders?page=1&customerName=acme');
+    expect(statusText()).toBe('Loading orders...');
+    request.flush(pageOf([order('9', 'Fresh row')], 1));
+    await settle();
+    expect(bodyText()).toContain('Fresh row');
+    expect(control('Customer name').value).toBe('typed but not submitted');
+    expect(bodyText()).toContain(NOT_APPLIED);
+  });
+
+  it('RF-2: refresh() with no filter sends page 1 only', async () => {
+    await loaded([order('1')], 100);
+    await click(button('Next'));
+    sent().flush(pageOf([order('2')], 100, 2));
+    await settle();
+
+    fixture.componentInstance.refresh();
+    await settle();
+
+    expect(sent().request.urlWithParams).toBe('/api/orders?page=1');
+  });
+
+  it('RF-3: refresh() supersedes a request in flight: the older one is cancelled and only the newer answer is shown', async () => {
+    await loaded();
+    await type('Customer name', 'first');
+    await click(button(SEARCH));
+    const older = sent();
+
+    fixture.componentInstance.refresh();
+    await settle();
+
+    expect(older.cancelled).toBe(true);
+    const newer = sent();
+    expect(newer.request.urlWithParams).toBe('/api/orders?page=1&customerName=first');
+    newer.flush(pageOf([order('2', 'Newest answer')]));
+    await settle();
+    expect(bodyText()).toContain('Newest answer');
+  });
+
+  it('RF-4: a refresh() that fails shows the list\'s own error with Try again, which re-sends the same query', async () => {
+    await loaded();
+    await type('Customer name', 'acme');
+    await click(button(SEARCH));
+    sent().flush(pageOf([order('1')]));
+    await settle();
+
+    fixture.componentInstance.refresh();
+    await settle();
+    failWith(sent(), 500, 'server secret text');
+    await settle();
+
+    expect(alertText()).toContain(FAILED_TEXT);
+    expect(buttons(TRY_AGAIN).length).toBe(1);
+    await click(button(TRY_AGAIN));
+    expect(sent().request.urlWithParams).toBe('/api/orders?page=1&customerName=acme');
+  });
+
+  it('RF-5: filtersApplied follows the applied query: not the typed one, true after a filtered search, false after Clear filters', async () => {
+    await loaded();
+    expect(fixture.componentInstance.filtersApplied()).toBe(false);
+
+    await type('Customer name', 'acme');
+    expect(fixture.componentInstance.filtersApplied()).toBe(false);
+
+    await click(button(SEARCH));
+    sent().flush(pageOf([order('1')]));
+    await settle();
+    expect(fixture.componentInstance.filtersApplied()).toBe(true);
+
+    await type('Customer name', '');
+    expect(fixture.componentInstance.filtersApplied()).toBe(true);
+
+    await click(button(CLEAR));
+    sent().flush(pageOf([order('1')]));
+    await settle();
+    expect(fixture.componentInstance.filtersApplied()).toBe(false);
+  });
+
+  it('RF-6: filtersApplied falls back to the shown query after a field-level 400 on new filters', async () => {
+    await loaded();
+    await type('Customer name', 'A');
+    await click(button(SEARCH));
+    sent().flush(pageOf([order('1')]));
+    await settle();
+    await type('Customer name', '');
+    await type('Status', 'paid');
+    await click(button(SEARCH));
+    failWith(sent(), 400, { errors: { status: ['status is bad.'] } });
+    await settle();
+
+    expect(fixture.componentInstance.filtersApplied()).toBe(true);
+    expect(fixture.componentInstance['applied']()).toEqual({ page: 1, ...NO_FILTERS, customerName: 'A' });
+  });
 });

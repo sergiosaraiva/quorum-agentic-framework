@@ -26,11 +26,10 @@ import {
   PagedResponse,
 } from './models';
 import { OrdersApiService } from './orders-api.service';
-import { FieldErrors, OrdersError, classifyOrdersError, isOrderPage } from './orders-response';
+import { DISPLAY_LOCALE, FieldErrors, OrdersError, TOTAL_FORMAT, classifyOrdersError, isOrderPage, waitText } from './orders-response';
 
-// Fixed UI constants (S3 Design R3, "Named UI constants"); not configuration.
-const DISPLAY_LOCALE = 'en-US';
-const TOTAL_FORMAT = '1.2-2';
+// Fixed UI constants (S3 Design R3, "Named UI constants"); not configuration. The locale and the total format are shared
+// with the create form (`orders-response.ts`).
 const COUNT_FORMAT = '1.0-0';
 const CREATED_FORMAT = 'yyyy-MM-dd HH:mm';
 const CREATED_TIME_ZONE = 'UTC';
@@ -76,14 +75,6 @@ function hasFilter(filters: OrderListFilters): boolean {
 
 function sameFilters(a: OrderListFilters, b: OrderListFilters): boolean {
   return FILTER_KEYS.every((key) => blankToEmpty(a[key]) === blankToEmpty(b[key]));
-}
-
-/** "Wait 7 seconds", "Wait 1 second" or "Wait a moment" (UXA-7: fixed seconds, no countdown). */
-function waitText(seconds: number | null): string {
-  if (seconds === null) {
-    return 'Wait a moment';
-  }
-  return `Wait ${seconds} ${seconds === 1 ? 'second' : 'seconds'}`;
 }
 
 @Component({
@@ -132,6 +123,9 @@ export class OrdersComponent implements OnInit {
   private readonly showRows = signal(false);
   protected readonly loading = signal(true);
   private readonly error = signal<ScreenError | null>(null);
+
+  /** Whether the applied query holds a filter (not the typed one): the create form says then that the list may not show a new order. */
+  readonly filtersApplied = computed(() => hasFilter(this.applied()));
 
   private readonly result = computed<ResultKind | null>(() => {
     const shown = this.shown();
@@ -258,6 +252,14 @@ export class OrdersComponent implements OnInit {
 
   ngOnInit(): void {
     this.send(this.applied());
+  }
+
+  /**
+   * Requests page 1 again with the applied filters, never the typed ones, after the create form added an order (VS-001 R4,
+   * OD-010: a new order lands at the top of page 1). It goes through `send`, so it supersedes a request in flight.
+   */
+  refresh(): void {
+    this.send({ ...this.applied(), page: 1 });
   }
 
   protected invalid(key: FilterKey): 'true' | null {

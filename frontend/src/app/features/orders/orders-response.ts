@@ -12,21 +12,34 @@ export type OrdersError =
   | { kind: 'forbidden' }
   | { kind: 'failed' };
 
-const STATUS_BAD_REQUEST = 400;
-const STATUS_UNAUTHORIZED = 401;
-const STATUS_FORBIDDEN = 403;
-const STATUS_TOO_MANY_REQUESTS = 429;
+// Fixed UI constants shared by the list and the create form: the locale and format of an amount (BC-005: two decimals).
+export const DISPLAY_LOCALE = 'en-US';
+export const TOTAL_FORMAT = '1.2-2';
+
+export const STATUS_BAD_REQUEST = 400;
+export const STATUS_UNAUTHORIZED = 401;
+export const STATUS_FORBIDDEN = 403;
+export const STATUS_PAYLOAD_TOO_LARGE = 413;
+export const STATUS_TOO_MANY_REQUESTS = 429;
 const STATUS_SERVICE_UNAVAILABLE = 503;
 const RETRY_AFTER_HEADER = 'Retry-After';
 const WHOLE_SECONDS = /^\d+$/;
 const MIN_RETRY_AFTER_SECONDS = 1;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** "Wait 7 seconds", "Wait 1 second" or "Wait a moment" (UXA-7: fixed seconds, no countdown). */
+export function waitText(seconds: number | null): string {
+  if (seconds === null) {
+    return 'Wait a moment';
+  }
+  return `Wait ${seconds} ${seconds === 1 ? 'second' : 'seconds'}`;
+}
+
 /** Non-empty string entries only; anything else is ignored. */
-function messagesOf(value: unknown): string[] {
+export function messagesOf(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string' && entry !== '') : [];
 }
 
@@ -35,7 +48,7 @@ function isFilterKey(key: string): key is FilterKey {
 }
 
 /** Whole seconds of the Retry-After header, or null when absent, unreadable (cross-origin, TQ-023) or not a whole number of at least 1. */
-function retryAfterSecondsOf(error: HttpErrorResponse): number | null {
+export function retryAfterSecondsOf(error: HttpErrorResponse): number | null {
   const raw = error.headers.get(RETRY_AFTER_HEADER);
   if (raw === null || !WHOLE_SECONDS.test(raw)) {
     return null;
@@ -100,7 +113,8 @@ function isWholeNumberAtLeast(value: unknown, minimum: number): boolean {
   return typeof value === 'number' && Number.isInteger(value) && value >= minimum;
 }
 
-function isOrder(value: unknown): value is OrderResponse {
+/** Guard for one order, shared by the list page and the create answer. */
+export function isOrder(value: unknown): value is OrderResponse {
   return (
     isRecord(value) &&
     typeof value['id'] === 'string' &&

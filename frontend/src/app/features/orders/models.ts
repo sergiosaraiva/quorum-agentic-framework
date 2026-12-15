@@ -15,6 +15,20 @@ export const ORDER_RESPONSE_FIELDS = ['id', 'customerName', 'totalAmount', 'curr
 type NoneLeft<T extends never> = T;
 export type UnlistedOrderResponseFields = NoneLeft<Exclude<keyof OrderResponse, (typeof ORDER_RESPONSE_FIELDS)[number]>>;
 
+// Mirrors CreateOrderRequest in src/Api/Features/Orders/Dtos.cs (BQ-017, BQ-025); change both in the same PR.
+export interface CreateOrderRequest {
+  customerName: string;
+  totalAmount: number;
+  currency: string;
+}
+
+// CreateOrderRequest (Dtos.cs), field for field, in declaration order; checked by tests/Api.UnitTests/OrdersFrontendParityTests.cs. Keep it on one line.
+export const CREATE_ORDER_FIELDS = ['customerName', 'totalAmount', 'currency'] as const satisfies readonly (keyof CreateOrderRequest)[];
+export type CreateOrderField = (typeof CREATE_ORDER_FIELDS)[number];
+
+// Compile-time only: the build fails when the interface has a field that the line above does not list.
+export type UnlistedCreateOrderFields = NoneLeft<Exclude<keyof CreateOrderRequest, CreateOrderField>>;
+
 export interface PagedResponse<T> {
   items: T[];
   page: number;
